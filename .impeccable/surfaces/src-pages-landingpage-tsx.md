@@ -2,23 +2,34 @@
 version: 1
 slug: "src-pages-landingpage-tsx"
 primary_target: "src/pages/LandingPage.tsx"
-related_targets: ["src/pages/landing.css"]
+related_targets: ["src/pages/LandingCourse.tsx", "src/pages/landing.css"]
 ---
 
 # Public landing page
 
-Mode: Persuade. For runners who want a structured week that fits their training and schedule. The primary action opens the existing sign-in flow. The week map and workout detail use the portal components with illustrative data and read-only interactions. The preview loads locally and updates immediately when a day is selected.
+Mode: Persuade. The audience is runners who want a structured training week
+that fits their schedule and goal. The primary action opens the existing
+sign-in flow. A local sample gives visitors the actual week map and workout
+detail with read-only, illustrative data.
 
 ## Direction contract
 
-**Thesis** — Start with the question the runner needs answered, then let the actual week map and workout detail answer it.
+**Thesis** — The line a runner follows on the road becomes the baseline that
+organizes the training week.
 
-**Own world** — Coastal road photography with the portal’s pine field, lime selection, Barlow Condensed and DM Sans. The Sunday long-run link ties the runner in the image to a specific prescribed workout.
+**World** — Blue-hour road photography, a cobalt plotting surface, a single
+yellow course line, and Barlow Condensed type at poster scale.
 
-**Story** — Learn where the plan comes from, explore the week, compare a recorded run with its plan, then see the steps to get started.
+**Story** — Follow the course line past the runner. The photograph wipes away
+as the line straightens and the planned week plots itself. Monday’s recorded
+duration appears beside its plan. The visitor can then work through the actual
+week controls before following the runner out into daylight.
 
-**First viewport** — The promise, explanation and filled action share one axis. On mobile they lead the photograph so the action fits on short screens. A workout link sits over the road and opens Sunday in the live preview.
+**Form** — Taste’s One Motif (seed 2131155358). The course line carries the
+composition from the opening to the plot. Screen-specific paths and photography
+place the runner above the headline on phones. The reduced-motion version
+presents the opening and chart inline.
 
-**Form** — Taste’s pinned poster (seed 739968969). The week map holds position on wide, tall screens while the story moves from prescription to recorded activity. On smaller screens the interactive sample follows the introduction in reading order. Reduced motion keeps the stage in the normal flow.
-
-**Finish** — Verify the sign-in action on short screens, keyboard and touch day selection, planned and recorded values, and the reduced-motion layout.
+**Finish** — Keep the plan and sign-in actions reachable on short screens.
+Check the full scroll in both directions, the Monday comparison and other
+day states, keyboard and touch, and the static reduced-motion chart.

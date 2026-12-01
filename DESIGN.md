@@ -10,7 +10,10 @@ colors:
   field-muted: "#c0cdbb"
   field-accent: "#dceda2"
   strava: "#fc5200"
-  landing-night: "#161e18"
+  landing-night: "#09172d"
+  landing-board: "#132d5d"
+  landing-paper: "#edf0e9"
+  landing-signal: "#e4fa62"
 typography:
   display:
     fontFamily: "Barlow Condensed"
@@ -81,23 +84,18 @@ use the existing workflow.
 
 ## Public landing page
 
-The landing page introduces the weekly plan before the coastal image on small
-screens and alongside it on wide screens. The image links directly to the
-sample Sunday workout. A warm paper field frames the shared week map and
-workout detail, with a footfall photograph introducing the comparison between
-planned and recorded training. The three setup steps lead to Google sign-in.
+Course Trace uses a full-bleed running photograph, Barlow Condensed display
+type and a yellow course line on a blue field. As the page scrolls, a diagonal
+wipe exposes the training story. The course line straightens into the baseline
+for seven planned days, then Monday’s recorded duration appears beside its
+planned duration. The composition uses its own portrait photograph and path
+on phones. Reduced motion presents an inline photograph and a static chart.
 
-The public page uses the portal's Barlow Condensed, DM Sans, pine and lime.
-The deep pine hero and closing section use a darker mix of the field ground.
-On wide, tall screens the sample plan stays in view as its supporting story
-scrolls. Photo reframing, the introductory motion and the shared workout
-transitions respect reduced motion.
-
-The sample uses seven illustrative sessions. Visitors can select a day using
-the same keyboard, touch and pointer controls as the shared week map. The
-preview shows example completion and recorded-activity data and runs entirely
-locally. The coastal run and footfall are ImageGen imagery. The mobile hero is
-a crop of the coastal image. Setup uses the existing trail photograph.
+The pale field that follows contains the shared week map and workout detail with
+clearly labeled illustrative sessions. The sample supports keyboard, touch and
+pointer input and runs locally. A closing photograph returns to the runner
+and leads to the existing sign-in flow. The opening, portrait and closing
+photographs are ImageGen campaign imagery.
 
 Login uses the existing split composition. Privacy and the fallback route use
 the reading layout. These surfaces use the shared system above.

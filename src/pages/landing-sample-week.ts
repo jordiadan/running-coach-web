@@ -2,7 +2,7 @@ import type { WeeklyCoachSession } from "@/lib/portal-api";
 
 export const sampleWeekStart = "2026-11-30";
 
-export const sampleLongRun: WeeklyCoachSession = {
+const sampleLongRun: WeeklyCoachSession = {
   day: "SUN",
   modality: "RUN",
   type: "LONG_RUN",
