@@ -234,8 +234,10 @@ test("onboarding draft exit guard and keyboard access", async ({ page }) => {
   await page.getByRole("button", { name: "Keep editing", exact: true }).click();
   await expect(page.getByLabel("Display name")).toHaveValue("Unsaved runner");
   await page.getByRole("link", { name: "Running Coach home" }).click();
-  await expect(page.getByRole("alertdialog")).toBeVisible();
+  const exitDialog = page.getByRole("alertdialog");
+  await expect(exitDialog.getByRole("button", { name: "Keep editing", exact: true })).toBeFocused();
   await page.keyboard.press("Escape");
+  await expect(exitDialog).toBeHidden();
   await page.getByRole("button", { name: /Race date:/ }).click();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: /Race date:/ })).toBeFocused();
