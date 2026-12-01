@@ -149,9 +149,8 @@ describe("weekly training redesign regressions", () => {
     expect(
       within(today).queryByRole("button", { name: /complete/i }),
     ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Mark Easy run as complete" }),
-    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Mark Easy run as complete" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: /Tuesday.*Easy run/ }));
     expect(
       screen.getAllByRole("button", { name: "Mark Easy run as complete" }),
     ).toHaveLength(1);
@@ -164,14 +163,11 @@ describe("weekly training redesign regressions", () => {
     data.nextWeekStartDate = "2026-10-19";
     open(data);
     fireEvent.click(
-      await screen.findByRole("button", { name: "Mark as complete" }),
+      await screen.findByRole("button", { name: "Mark Easy run as complete" }),
     );
-    expect(
-      await screen.findByRole("button", { name: "Saving…" }),
-    ).toBeDisabled();
-    expect(
-      screen.getByRole("button", { name: "Mark Easy run as incomplete" }),
-    ).toBeDisabled();
+    const action = await screen.findByRole("button", { name: "Mark Easy run as incomplete" });
+    expect(action).toBeDisabled();
+    expect(action).toHaveTextContent("Saving…");
     expect(api.complete).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("button", { name: "Next week" })).toBeDisabled();
   });
@@ -180,13 +176,13 @@ describe("weekly training redesign regressions", () => {
     api.complete.mockRejectedValueOnce(new Error("Unavailable"));
     open();
     fireEvent.click(
-      await screen.findByRole("button", { name: "Mark as complete" }),
+      await screen.findByRole("button", { name: "Mark Easy run as complete" }),
     );
     expect(
       await screen.findByText("Could not save completion. Please try again."),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Mark as complete" }),
+      screen.getByRole("button", { name: "Mark Easy run as complete" }),
     ).toBeEnabled();
     expect(
       screen.getByRole("button", { name: "Mark Easy run as complete" }),
@@ -195,13 +191,7 @@ describe("weekly training redesign regressions", () => {
 
   it("handles missing structured workouts without falling back to legacy running notes", async () => {
     open(payload([{ ...run, instructions: undefined, notes: "5 × 3 min hard" }]));
-    const trigger = await screen.findByRole("button", {
-      name: "Details for Easy run",
-    });
-    fireEvent.click(trigger);
-    const panel = document.getElementById(
-      trigger.getAttribute("aria-controls")!,
-    );
+    const panel = await screen.findByRole("tabpanel", { name: /Easy run/ });
     expect(panel).toBeVisible();
     expect(
       within(panel!).getByText("Structured workout instructions are unavailable for this session."),
@@ -209,7 +199,7 @@ describe("weekly training redesign regressions", () => {
     expect(screen.queryByText("5 × 3 min hard")).not.toBeInTheDocument();
   });
 
-  it("renders canonical intervals and keeps approved coaching notes separate in both session views", async () => {
+  it("renders canonical intervals and approved notes in the selected workout", async () => {
     const instructions = [
       "- Warm-up: 15 min", "", "Repeat 4 times:",
       "- Work: 3 min at 5:15/km", "- Recovery: 3 min", "",
@@ -228,11 +218,7 @@ describe("weekly training redesign regressions", () => {
     })).toBeVisible();
     expect(within(workout).queryByText("Run with relaxed shoulders.")).not.toBeInTheDocument();
     expect(within(today).getByRole("region", { name: "Coaching notes" })).toHaveTextContent("Run with relaxed shoulders.");
-    const trigger = screen.getByRole("button", { name: "Details for Tempo run" });
-    fireEvent.click(trigger);
-    const panel = document.getElementById(trigger.getAttribute("aria-controls")!);
-    expect(within(panel!).getByRole("region", { name: "Workout instructions" })).toHaveTextContent("Total: 52 min");
-    expect(within(panel!).getByRole("region", { name: "Coaching notes" })).toHaveTextContent("Run with relaxed shoulders.");
+    expect(screen.getAllByRole("region", { name: "Workout instructions" })).toHaveLength(1);
   });
 
   it("preserves backend approved coaching when an older session has no structured workout", async () => {
@@ -244,30 +230,22 @@ describe("weekly training redesign regressions", () => {
     expect(within(today).getByRole("region", { name: "Coaching notes" })).toHaveTextContent("Run with relaxed shoulders.");
   });
 
-  it("opens and focuses the matching session from the dated day strip", async () => {
-    open(
-      payload([
-        run,
-        {
-          ...run,
-          day: "TUE",
-          title: "Strength",
-          modality: "STRENGTH",
-          strengthFocus: ["Core"],
-        },
-      ]),
-    );
-    fireEvent.click(
-      await screen.findByRole("button", {
-        name: "Tuesday, October 13: Strength",
-      }),
-    );
-    const trigger = screen.getByRole("button", {
-      name: "Details for Strength",
-    });
-    await waitFor(() => expect(trigger).toHaveFocus());
-    expect(trigger).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText("Core")).toBeVisible();
+  it("changes the selected workout with arrow keys and keeps focus on its day", async () => {
+    open(payload([
+      run,
+      { ...run, day: "THU", title: "Strength", modality: "STRENGTH", strengthFocus: ["Core"] },
+    ]));
+    const first = await screen.findByRole("tab", { name: /Monday.*Easy run/ });
+    first.focus();
+    fireEvent.keyDown(first, { key: "ArrowRight" });
+    const strength = screen.getByRole("tab", { name: /Thursday.*Strength/ });
+    expect(strength).toHaveFocus();
+    expect(strength).toHaveAttribute("aria-selected", "true");
+    expect(first).toHaveAttribute("tabindex", "-1");
+    expect(within(screen.getByRole("tabpanel", { name: /Strength/ })).getByText("Core")).toBeVisible();
+    fireEvent.keyDown(strength, { key: "Home" });
+    expect(first).toHaveFocus();
+    expect(screen.getByRole("tabpanel", { name: /Easy run/ })).toBeVisible();
   });
 
   it("keeps recorded metrics distinct from planned duration and manual completion", async () => {
@@ -285,10 +263,7 @@ describe("weekly training redesign regressions", () => {
         },
       ]),
     );
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Details for Easy run" }),
-    );
-    const recorded = screen.getByRole("region", { name: "Recorded activity" });
+    const recorded = await screen.findByRole("region", { name: "Recorded activity" });
     expect(within(recorded).getByText("8.2 km")).toBeVisible();
     expect(within(recorded).getByText("47 min")).toBeVisible();
     expect(screen.getAllByText("45 min").length).toBeGreaterThan(0);
@@ -301,7 +276,7 @@ describe("weekly training redesign regressions", () => {
     open(payload([]));
     expect(await screen.findByText("No sessions in this plan")).toBeVisible();
     expect(
-      screen.queryByRole("navigation", { name: "Sessions by day" }),
+      screen.queryByRole("tablist", { name: "Sessions by day" }),
     ).not.toBeInTheDocument();
   });
 
@@ -347,16 +322,16 @@ describe("weekly training redesign regressions", () => {
     });
     expect(within(schedule).getByText("75 min")).toBeInTheDocument();
     expect(
-      within(schedule).getByText("Bars compare planned minutes."),
+      within(schedule).getByText("Scale 0–63 min"),
     ).toBeInTheDocument();
     expect(
-      within(schedule).getByRole("button", { name: "Details for Easy run" }),
+      within(schedule).getByRole("tab", { name: /Easy run/ }),
     ).toHaveAccessibleDescription(/45 min planned/);
     expect(
-      within(schedule).getByRole("button", { name: "Details for Strength" }),
+      within(schedule).getByRole("tab", { name: /Strength/ }),
     ).toHaveAccessibleDescription(/30 min planned/);
     fireEvent.click(
-      within(schedule).getByRole("button", { name: "Details for Easy run" }),
+      within(schedule).getByRole("tab", { name: /Easy run/ }),
     );
     const recorded = within(schedule).getByRole("region", {
       name: "Recorded activity",
@@ -372,28 +347,24 @@ describe("weekly training redesign regressions", () => {
 
   it("keeps a partial plan in chronological order without inventing the missing days", async () => {
     open(payload([{ ...run, day: "SUN", title: "Long run" }, run]));
-    const schedule = await screen.findByRole("list", {
-      name: "Weekly schedule",
-    });
-    const days = within(schedule).getAllByRole("listitem");
+    const schedule = await screen.findByRole("tablist", { name: "Sessions by day" });
+    const tabs = within(schedule).getAllByRole("tab");
+    expect(tabs).toHaveLength(7);
+    const days = tabs.filter(tab => tab.getAttribute("aria-disabled") !== "true");
     expect(days).toHaveLength(2);
-    expect(
-      within(days[0]).getByRole("button", { name: "Details for Easy run" }),
-    ).toBeInTheDocument();
-    expect(
-      within(days[1]).getByRole("button", { name: "Details for Long run" }),
-    ).toBeInTheDocument();
+    expect(within(schedule).getByRole("tab", { name: /Tuesday.*No session/ })).toHaveAttribute("aria-disabled", "true");
+    expect(days[0]).toHaveAccessibleName(/Monday.*Easy run/);
+    expect(days[1]).toHaveAccessibleName(/Sunday.*Long run/);
     expect(within(schedule).queryByText("Rest day")).not.toBeInTheDocument();
   });
 
   it("shows the next session when the current day has no prescription", async () => {
     open(payload([{ ...run, day: "TUE", title: "Next easy run" }]));
     const next = await screen.findByRole("region", { name: "Next session" });
-    expect(within(next).getByText("No session scheduled today.")).toBeVisible();
-    fireEvent.click(within(next).getByRole("button", { name: /Next easy run/ }));
-    expect(
-      screen.getByRole("button", { name: "Details for Next easy run" }),
-    ).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("No session scheduled today.")).toBeVisible();
+    expect(screen.getByRole("tab", { name: /Monday.*No session/ })).toHaveAttribute("aria-current", "date");
+    expect(within(next).getByRole("heading", { name: "Next easy run" })).toBeVisible();
+    expect(screen.getByRole("tab", { name: /Next easy run/ })).toHaveAttribute("aria-selected", "true");
   });
 
   it("describes an all-rest plan without a zero-of-zero completion target or prescribed training time", async () => {
@@ -414,7 +385,7 @@ describe("weekly training redesign regressions", () => {
     expect(within(schedule).getByText("1 rest day")).toBeInTheDocument();
     expect(within(schedule).queryByText(/complete$/)).not.toBeInTheDocument();
     expect(
-      within(schedule).queryByText("Bars compare planned minutes."),
+      within(schedule).queryByText(/Scale 0/),
     ).not.toBeInTheDocument();
     expect(
       within(schedule).queryByRole("button", { name: /Mark/ }),
@@ -426,12 +397,10 @@ describe("weekly training redesign regressions", () => {
     const schedule = await screen.findByRole("region", {
       name: "Your schedule",
     });
-    const detail = within(schedule).getByRole("button", {
-      name: "Details for Strength session",
-    });
+    const detail = within(schedule).getByRole("tab", { name: /Strength session/ });
     expect(detail).toHaveAccessibleDescription(/0 min planned/);
     expect(
-      within(schedule).queryByText("Bars compare planned minutes."),
+      within(schedule).queryByText(/Scale 0/),
     ).not.toBeInTheDocument();
     fireEvent.click(detail);
     expect(
@@ -453,27 +422,16 @@ describe("weekly training redesign regressions", () => {
         },
       ]),
     );
-    const first = await screen.findByRole("button", {
-      name: "Details for Easy run",
-    });
-    const second = screen.getByRole("button", { name: "Details for Strength" });
-    fireEvent.click(first);
-    expect(
-      document.getElementById(first.getAttribute("aria-controls")!),
-    ).toHaveAttribute("aria-hidden", "false");
+    const first = await screen.findByRole("tab", { name: /Easy run/ });
+    const second = screen.getByRole("tab", { name: /Strength/ });
+    expect(first).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tabpanel", { name: /Easy run/ })).toBeVisible();
     fireEvent.click(second);
-    expect(first).toHaveAttribute("aria-expanded", "false");
-    expect(
-      document.getElementById(first.getAttribute("aria-controls")!),
-    ).toHaveAttribute("aria-hidden", "true");
-    expect(
-      document.getElementById(second.getAttribute("aria-controls")!),
-    ).toHaveAttribute("aria-hidden", "false");
-    fireEvent.click(second);
-    expect(second).toHaveAttribute("aria-expanded", "false");
-    expect(
-      document.getElementById(second.getAttribute("aria-controls")!),
-    ).toHaveAttribute("aria-hidden", "true");
+    expect(first).toHaveAttribute("aria-selected", "false");
+    expect(second).toHaveAttribute("aria-selected", "true");
+    expect(screen.getAllByRole("tabpanel")).toHaveLength(1);
+    expect(within(screen.getByRole("tabpanel", { name: /Strength/ })).getByText("Work with control.")).toBeVisible();
+    expect(screen.queryByRole("region", { name: "Workout instructions" })).not.toBeInTheDocument();
   });
 
   it("updates the weekly time and resets details when navigating to a historical plan", async () => {
@@ -486,24 +444,22 @@ describe("weekly training redesign regressions", () => {
     past.plan!.weekStartDate = "2026-10-05";
     open(data);
     fireEvent.click(
-      await screen.findByRole("button", { name: "Details for Easy run" }),
+      await screen.findByRole("tab", { name: /Easy run/ }),
     );
     api.getScreen.mockResolvedValue(past);
     fireEvent.click(screen.getByRole("button", { name: "Previous week" }));
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: "Details for Easy run" }),
+        screen.getByRole("tab", { name: /Easy run/ }),
       ).toHaveAccessibleDescription(/25 min planned/),
     );
     const schedule = screen.getByRole("region", { name: "Your schedule" });
     expect(
-      within(schedule).getByRole("button", { name: "Details for Easy run" }),
-    ).toHaveAttribute("aria-expanded", "false");
+      within(schedule).getByRole("tab", { name: /Easy run/ }),
+    ).toHaveAttribute("aria-selected", "true");
     expect(
-      within(schedule).getByRole("button", {
-        name: "Mark Easy run as complete",
-      }),
-    ).toBeDisabled();
+      within(schedule).queryByRole("button", { name: "Mark Easy run as complete" }),
+    ).not.toBeInTheDocument();
   });
 
   it.each(["2026-10-05", "2026-10-19"])(

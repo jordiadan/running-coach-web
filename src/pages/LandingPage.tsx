@@ -96,9 +96,9 @@ export default function LandingPage() {
               <figure>
                 <img
                   src={scheduleImage}
-                  alt="A seven-day plan with running, strength and rest, followed by planned duration and completion status"
-                  width={846}
-                  height={315}
+                  alt="A seven-day schedule with outlined planned durations, solid recorded durations and separate completion checks"
+                  width={378}
+                  height={273}
                   loading="lazy"
                 />
                 <figcaption>Sample week and completion status</figcaption>
@@ -107,8 +107,8 @@ export default function LandingPage() {
                 <img
                   src={recordedImage}
                   alt="A 42-minute prescription compared with an 8.4-kilometre run recorded in 43.2 minutes"
-                  width={823}
-                  height={274}
+                  width={342}
+                  height={286}
                   loading="lazy"
                 />
                 <figcaption>Sample activity compared with its prescription</figcaption>

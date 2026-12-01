@@ -208,7 +208,7 @@ describe("WeeklyPlanScreen race goal outcome", () => {
     }];
     renderWeeklyPlan(data);
 
-    expect(await screen.findAllByRole("link", { name: "View on Intervals (opens in a new tab)" })).toHaveLength(2);
+    expect(await screen.findAllByRole("link", { name: "View on Intervals (opens in a new tab)" })).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Mark Easy run as complete" })).toBeInTheDocument();
   });
 
