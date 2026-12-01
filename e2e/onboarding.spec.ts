@@ -228,14 +228,16 @@ test("failed generation retries, interruption recovery, and reduced motion", asy
 
 test("onboarding draft exit guard and keyboard access", async ({ page }) => {
   const model = await open(page, "profile");
+  const exitDialog = page.getByRole("alertdialog");
   await page.getByLabel("Display name").fill("Unsaved runner");
   await page.getByRole("button", { name: "Log out", exact: true }).click();
-  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await expect(exitDialog).toBeVisible();
   await page.getByRole("button", { name: "Keep editing", exact: true }).click();
+  await expect(exitDialog).toBeHidden();
   await expect(page.getByLabel("Display name")).toHaveValue("Unsaved runner");
   await page.getByRole("link", { name: "Running Coach home" }).click();
-  const exitDialog = page.getByRole("alertdialog");
   await expect(exitDialog.getByRole("button", { name: "Keep editing", exact: true })).toBeFocused();
+  await exitDialog.evaluate((dialog) => Promise.all(dialog.getAnimations().map((animation) => animation.finished)));
   await page.keyboard.press("Escape");
   await expect(exitDialog).toBeHidden();
   await page.getByRole("button", { name: /Race date:/ }).click();
