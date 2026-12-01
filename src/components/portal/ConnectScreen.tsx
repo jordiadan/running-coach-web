@@ -427,7 +427,7 @@ export default function ConnectScreen({
           <details className="onboarding-source-details"><summary>What’s shared?</summary><p>Strava shares runs and activity history, with limited readiness context. Intervals.icu also shares structured workouts, fitness, fatigue and readiness context.</p></details>
         </div> : <aside className="connect-guidance" aria-label="About your connection">
           <Link2 size={22} strokeWidth={1.5} aria-hidden="true" />
-          <h2>One source.<br />Your full focus.</h2>
+          <h2>Switching sources</h2>
           <p>Only one activity source (Strava or Intervals.icu) can be active at a time.</p>
           <p>Switch sources whenever you need. Your existing data stays; new activities come from your new source.</p>
           <div className="connect-authorization-note">

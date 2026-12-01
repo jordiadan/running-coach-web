@@ -251,8 +251,9 @@ describe("weekly training redesign regressions", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "Details for Easy run" }),
     );
-    expect(screen.getByText("Recorded activity")).toBeVisible();
-    expect(screen.getByText(/8.2 km/)).toHaveTextContent("8.2 km · 47 min");
+    const recorded = screen.getByRole("region", { name: "Recorded activity" });
+    expect(within(recorded).getByText("8.2 km")).toBeVisible();
+    expect(within(recorded).getByText("47 min")).toBeVisible();
     expect(screen.getAllByText("45 min").length).toBeGreaterThan(0);
     expect(
       screen.getByRole("button", { name: "Mark Easy run as complete" }),
@@ -320,9 +321,15 @@ describe("weekly training redesign regressions", () => {
     fireEvent.click(
       within(schedule).getByRole("button", { name: "Details for Easy run" }),
     );
-    expect(within(schedule).getByText(/8.2 km/)).toHaveTextContent(
-      "8.2 km · 63 min",
+    const recorded = within(schedule).getByRole("region", {
+      name: "Recorded activity",
+    });
+    expect(within(recorded).getByText("8.2 km")).toBeVisible();
+    const durations = within(recorded).getByLabelText(
+      "Planned and recorded duration",
     );
+    expect(durations).toHaveTextContent("Planned45 min");
+    expect(durations).toHaveTextContent("Recorded63 min");
     expect(within(schedule).getByText("75 min")).toBeInTheDocument();
   });
 
@@ -340,6 +347,16 @@ describe("weekly training redesign regressions", () => {
       within(days[1]).getByRole("button", { name: "Details for Long run" }),
     ).toBeInTheDocument();
     expect(within(schedule).queryByText("Rest day")).not.toBeInTheDocument();
+  });
+
+  it("shows the next session when the current day has no prescription", async () => {
+    open(payload([{ ...run, day: "TUE", title: "Next easy run" }]));
+    const next = await screen.findByRole("region", { name: "Next session" });
+    expect(within(next).getByText("No session scheduled today.")).toBeVisible();
+    fireEvent.click(within(next).getByRole("button", { name: /Next easy run/ }));
+    expect(
+      screen.getByRole("button", { name: "Details for Next easy run" }),
+    ).toHaveAttribute("aria-expanded", "true");
   });
 
   it("describes an all-rest plan without a zero-of-zero completion target or prescribed training time", async () => {

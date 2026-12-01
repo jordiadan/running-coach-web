@@ -120,7 +120,6 @@ export default function OnboardingScreen({ bootstrap, onRefresh, onEnterPortal, 
                 <span className="onboarding-step-number" aria-hidden="true">{step.completed ? <motion.span initial={reduceMotion ? false : { scale: 0.7 }} animate={{ scale: 1 }}><Check size={14} /></motion.span> : index + 1}</span>
                 <span className="onboarding-step-label">{stepLabels[step.id]}</span>
                 <span className="sr-only">{step.completed ? ", complete" : step.current ? ", current step" : ", upcoming"}</span>
-                {step.current && <motion.span className="onboarding-step-position" layoutId="setup-position" transition={stepSpring} />}
               </li>)}
             </ol>
           </nav>
