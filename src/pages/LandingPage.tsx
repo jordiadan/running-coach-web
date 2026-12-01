@@ -1,140 +1,139 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowDown, ArrowRight, Check, Dumbbell, Footprints } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight } from "lucide-react";
 import RunningCoachBrand from "@/components/RunningCoachBrand";
-import ThemeSwitcher from "@/components/ThemeSwitcher";
-import heroImage from "@/assets/hero-running.jpg";
-import scheduleImage from "@/assets/sample-schedule.webp";
-import recordedImage from "@/assets/sample-recorded.webp";
-import "./public.css";
+import coastalRun from "@/assets/landing/coastal-run.webp";
+import coastalRunMobile from "@/assets/landing/coastal-run-mobile.webp";
+import stride from "@/assets/landing/running-stride.webp";
+import trail from "@/assets/hero-running.jpg";
+import schedule from "@/assets/sample-schedule.webp";
+import recorded from "@/assets/sample-recorded.webp";
+import "./landing.css";
 
-const sampleSessions = [
+const previews = [
   {
-    label: "Easy run",
-    title: "Easy aerobic run",
-    prescription: "42 min planned · Low intensity",
-    notes: "Keep the effort conversational from start to finish.",
-    icon: Footprints,
-  },
-  {
-    label: "Strength",
-    title: "Single-leg strength",
-    prescription: "30 min planned · Moderate intensity",
-    notes: "Focus on single-leg stability, calves and glutes.",
-    icon: Dumbbell,
+    label: "Week schedule",
+    image: schedule,
+    height: 1226,
+    description: "See how easy miles, harder efforts, strength and rest fit together across seven days.",
+    alt: "The Running Coach week schedule, with completed Monday and Tuesday sessions, threshold intervals on Wednesday, and an 85-minute Sunday long run.",
   },
   {
     label: "Recorded run",
-    title: "Easy aerobic run",
-    prescription: "8.4 km recorded · 43.2 min",
-    notes: "View the synced activity alongside the original 42-minute prescription.",
-    icon: Check,
+    image: recorded,
+    height: 1150,
+    description: "See what you ran alongside what was planned. This easy run was planned for 42 minutes and covered 8.4 km in 43.2 minutes.",
+    alt: "The Running Coach workout detail showing a synced 8.4-kilometre run, its planned and recorded durations, and the original plan.",
   },
 ] as const;
 
 export default function LandingPage() {
   const [selected, setSelected] = useState(0);
-  const session = sampleSessions[selected];
-  const SessionIcon = session.icon;
+  const preview = previews[selected];
 
   return (
-    <div className="public-site">
-      <header className="public-header">
+    <div className="landing" id="landing-top">
+      <a className="landing-skip" href="#landing-main">Skip to content</a>
+      <header className="landing-header">
         <RunningCoachBrand />
         <nav aria-label="Main navigation">
-          <Link className="public-privacy-link" to="/privacy">Privacy</Link>
-          <ThemeSwitcher />
-          <Link className="public-login-link" to="/login">Log in</Link>
+          <a href="#sample-plan">The plan</a>
+          <a className="landing-nav-setup" href="#how-it-works">How it works</a>
+          <Link to="/login">Log in <ArrowUpRight size={15} aria-hidden="true" /></Link>
         </nav>
       </header>
 
-      <main className="public-stage">
-        <div className="public-first">
-          <section className="public-intro">
-            <h1>A week built<br />to run.</h1>
-            <p>A personalized running plan shaped by your goal, your schedule and the training you already do.</p>
-            <div className="public-intro-actions">
-              <Link className="public-action" to="/login">Start training <ArrowRight size={18} aria-hidden="true" /></Link>
-              <a className="public-text-link" href="#sample-plan">See a sample <ArrowDown size={16} aria-hidden="true" /></a>
-            </div>
-          </section>
-        </div>
+      <main id="landing-main" tabIndex={-1}>
+        <section className="landing-hero" aria-labelledby="landing-title">
+          <div className="landing-poster">
+            <picture className="landing-hero-image">
+              <source media="(max-width: 700px)" srcSet={coastalRunMobile} width={660} height={782} />
+              <img src={coastalRun} width={1536} height={1024} fetchPriority="high" alt="A distance runner on an open coastal road at dawn" />
+            </picture>
+            <h1 id="landing-title" className="landing-title">
+              <span><span>Running</span></span>{" "}
+              <span><span>Coach</span></span>
+            </h1>
+          </div>
+          <div className="landing-hero-note">
+            <p>A weekly running plan built around your goal, your schedule and the miles you already run.</p>
+            <Link className="landing-action" to="/login">
+              Build your plan <ArrowRight size={20} aria-hidden="true" />
+            </Link>
+          </div>
+        </section>
 
-        <figure className="public-photo">
-          <img src={heroImage} alt="A runner following a trail across an open mountainside" fetchPriority="high" />
-        </figure>
-
-        <div className="public-reading">
-          <section id="sample-plan" className="public-section">
-            <h2>Inside a training week</h2>
-            <p>See what’s planned, open the prescription and compare it with a synced activity when one is available.</p>
-            <fieldset className="public-sample-options">
-              <legend className="sr-only">Sample session</legend>
-              {sampleSessions.map((item, index) => (
-                <label key={item.label}>
-                  <input
-                    type="radio"
-                    className="sr-only"
-                    name="sample-session"
-                    checked={selected === index}
-                    onChange={() => setSelected(index)}
-                  />
-                  <span>{item.label}</span>
-                </label>
-              ))}
-            </fieldset>
-            <div className="public-sample" data-ui aria-live="polite">
-              <div className="public-sample-meta">
-                <SessionIcon size={20} aria-hidden="true" />
-                <span>Illustrative session</span>
+        <section id="sample-plan" className="landing-showcase" aria-labelledby="sample-title">
+          <div className="landing-showcase-head">
+            <h2 id="sample-title">Inside a<br /> training week</h2>
+            <p>Explore a sample week, then compare a recorded run with its original plan.</p>
+          </div>
+          <div className="landing-contact-sheet">
+            <figure className="landing-stride">
+              <img src={stride} width={960} height={640} loading="lazy" alt="" />
+            </figure>
+            <div className="landing-demo">
+              <div className="landing-demo-info">
+                <fieldset className="landing-preview-options">
+                  <legend className="sr-only">Choose a sample view</legend>
+                  {previews.map(({ label }, index) => (
+                    <label key={label}>
+                      <input
+                        className="sr-only"
+                        type="radio"
+                        name="landing-preview"
+                        checked={selected === index}
+                        onChange={() => setSelected(index)}
+                      />
+                      <span>{label}</span>
+                    </label>
+                  ))}
+                </fieldset>
+                <p className="landing-preview-copy" aria-live="polite">{preview.description}</p>
+                <p className="landing-preview-note">App screenshot with sample data</p>
               </div>
-              <h3>{session.title}</h3>
-              <p>{session.prescription}</p>
-              <p>{session.notes}</p>
-            </div>
-            <div className="public-examples">
-              <figure>
+              <figure className="landing-app-frame" data-ui>
                 <img
-                  src={scheduleImage}
-                  alt="The mobile week schedule with running, strength, mobility and rest days, plus planned and recorded durations and completion checks"
+                  key={preview.image}
+                  src={preview.image}
                   width={780}
-                  height={1226}
+                  height={preview.height}
                   loading="lazy"
+                  alt={preview.alt}
                 />
-                <figcaption>Sample week and completion status</figcaption>
-              </figure>
-              <figure>
-                <img
-                  src={recordedImage}
-                  alt="Mobile workout detail comparing a 42-minute plan with an 8.4-kilometre run recorded in 43.2 minutes"
-                  width={780}
-                  height={1150}
-                  loading="lazy"
-                />
-                <figcaption>Sample activity compared with its prescription</figcaption>
               </figure>
             </div>
-          </section>
+          </div>
+        </section>
 
-          <section id="how-it-works" className="public-section">
-            <h2>Set up your plan</h2>
-            <ol className="public-steps">
-              <li><h3>Connect a source</h3><p>Bring your training history from Strava or Intervals.icu.</p></li>
-              <li><h3>Set your running goals</h3><p>Choose your running days, preferred long-run day and race target if you have one.</p></li>
-              <li><h3>Open your week</h3><p>Read your coach’s focus and see the running, strength and recovery sessions on your schedule.</p></li>
+        <section id="how-it-works" className="landing-setup" aria-labelledby="setup-title">
+          <div className="landing-setup-content">
+            <h2 id="setup-title">Make it<br /> your week</h2>
+            <ol>
+              <li><strong>Connect your training history.</strong> Sign in with Google and connect Strava or Intervals.icu.</li>
+              <li><strong>Set the days and the goal.</strong> Choose when you run and when to go long. Add a race target or train without a race date.</li>
+              <li><strong>Open your plan.</strong> See the week’s focus and the running, strength and recovery sessions on your schedule.</li>
             </ol>
-          </section>
+          </div>
+          <figure className="landing-trail">
+            <img src={trail} width={1920} height={1080} loading="lazy" alt="" />
+          </figure>
+        </section>
 
-          <section className="public-section public-close">
-            <h2>Get your first plan</h2>
-            <Link className="public-action" to="/login">Start training <ArrowRight size={18} aria-hidden="true" /></Link>
-          </section>
-        </div>
+        <section className="landing-close" aria-labelledby="close-title">
+          <h2 id="close-title">Your next<br /> run starts here</h2>
+          <Link className="landing-action" to="/login">
+            Build your plan <ArrowRight size={20} aria-hidden="true" />
+          </Link>
+        </section>
       </main>
 
-      <footer className="public-footer">
+      <footer className="landing-footer">
         <RunningCoachBrand />
-        <Link to="/privacy">Privacy policy</Link>
+        <div>
+          <Link to="/privacy">Privacy policy</Link>
+          <a href="#landing-top">Back to top <ArrowDown className="landing-up" size={16} aria-hidden="true" /></a>
+        </div>
       </footer>
     </div>
   );

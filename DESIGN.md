@@ -10,12 +10,22 @@ colors:
   field-muted: "#c0cdbb"
   field-accent: "#dceda2"
   strava: "#fc5200"
+  landing-night: "#0a0d14"
+  landing-slate: "#131824"
+  landing-paper: "#edf0f5"
+  landing-blue: "#83b1ff"
 typography:
   display:
     fontFamily: "Barlow Condensed"
     fontWeight: 600
   body:
     fontFamily: "DM Sans"
+    fontWeight: 400
+  landing-display:
+    fontFamily: "Anton"
+    fontWeight: 400
+  landing-body:
+    fontFamily: "EB Garamond"
     fontWeight: 400
 rounded:
   focus: "4px"
@@ -78,18 +88,27 @@ places editable sections on the page and groups identity and heart-rate zones
 as supporting context. Save feedback, form constraints and discard confirmation
 use the existing workflow.
 
-## Public pages
+## Public landing page
 
-The landing page uses Taste's split stage. The existing trail photograph stays
-in view alongside the reading column on desktop. On mobile the introduction and
-sign-in action precede the photograph. Visitors can switch between labeled
-sample prescriptions and a recorded run using native radio controls. Login
-shares the split composition. Privacy and the fallback route use the reading
-layout.
+The landing page uses a race-poster composition. Two stacked words overlap a
+coastal running image on desktop. On small screens the image starts below the
+first word, uses a tighter crop, and gives way to the plan description and a
+full-width action. The showcase pairs a close-up of a footfall with the real
+weekly plan. Native radio controls switch the preview between the schedule and
+a recorded run. A short setup sequence and a silver closing statement lead to
+the existing sign-in flow.
 
-`src/assets/hero-running.jpg` is the incumbent project asset. The two WebP
-product examples come from local Chromium captures of the redesigned portal
-with a synthetic athlete and intercepted API responses. They show illustrative
-sessions and carry no athlete, account or provider connection data. Production
-page motion consists of a restrained photo entrance and staged content reveals,
-with a reduced-motion fallback.
+The landing-only display face is Anton and the reading face is EB Garamond,
+both self-hosted under the SIL Open Font License. Night asphalt (`#0a0d14`),
+slate (`#131824`), silver (`#edf0f5`) and cornflower (`#83b1ff`) live in
+`src/pages/landing.css`. The masked wordmark entrance, preview transition and
+scroll-driven photo reframing respect reduced motion. Square photographic
+frames and blue sign-in actions belong to this campaign.
+
+The coastal run and footfall are ImageGen campaign imagery. The mobile hero is
+a crop of the same coastal image. The setup section uses the existing
+`src/assets/hero-running.jpg` trail image. The two sample WebPs are Chromium
+captures of the portal with a synthetic athlete and intercepted API responses.
+
+Login uses the existing split composition. Privacy and the fallback route use
+the reading layout. These surfaces use the shared system above.
