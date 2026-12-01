@@ -788,22 +788,6 @@ a.weekly-provider:hover {
   display: grid;
   gap: 1rem;
 }
-@media (max-width: 399px) {
-  .weekly-schedule:has(.weekly-map) {
-    margin-inline: -0.875rem;
-  }
-  .weekly-map {
-    padding-inline: 0;
-  }
-  .weekly-map-header,
-  .weekly-map-legend {
-    padding-inline: 0.875rem;
-  }
-  .weekly-map-legend {
-    gap: 0.25rem 0.55rem;
-    font-size: 0.75rem;
-  }
-}
 @media (min-width: 640px) {
   .weekly-header {
     flex-direction: row;

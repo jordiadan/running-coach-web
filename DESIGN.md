@@ -29,7 +29,7 @@ rounded:
 # Running Coach
 
 Training fieldbook is the shared visual direction. The portal uses condensed
-headlines, compact labels and a pine-green field for the weekly schedule. Lime
+headlines, compact labels and a pine-green field for the workout or schedule. Lime
 connects the selected date, confirmed completion marks and the primary action.
 DM Sans carries reading text, controls and tabular data. The four saved theme
 choices use the semantic tokens in `src/index.css`; the pine and lime roles
@@ -37,31 +37,33 @@ create a consistent focal point across those themes.
 
 ## Weekly plan
 
-A seven-day map and a single workout panel share one surface. The map defaults
-to today on the current week, then the next session or first available session.
-Selecting a day updates the panel in place. Seven chronological positions stay
-visible at 320px with 44px targets for available days. Missing dates and rest
-days remain distinct. Arrow keys move among available days and Home and End
-jump to the first and last. Backend week navigation retains its existing rules.
+The current week opens on today, then falls back to the next session or the
+first available session. At wider widths, a seven-day map and workout panel
+share one surface. Arrow keys move among available days and Home and End jump
+to the first and last. The selection surface springs between dates.
 
-Outlined bars show planned time and solid bars show recorded activity on the
-same zero-to-maximum scale. Each check represents completion independently of
-the recorded bar. The workout panel shows canonical instructions, approved
-coaching notes and strength focus when supplied. Recorded results lead on mobile
-when present. Desktop places the prescription and recorded result side by side.
-The result shows exact durations, distance, the provider link and eligible
-execution feedback.
+On phones, the workout takes the full width. Its pine header carries the date,
+title, status and prescribed duration. The reading area leads with the
+instructions, strength focus or recovery notes. When an activity is recorded,
+exact durations, distance, the provider link and eligible execution feedback
+lead instead. The original prescription and secondary coaching notes open on
+demand. Completion follows the workout content.
 
-Focus, metrics and race outcomes form a separate Week review below the
-workout. Week review follows the same order on desktop and mobile. The fixed
-mobile destination bar gives Plan, Connect and Profile thumb-sized targets.
-From 900px those destinations move into the top bar.
+The Schedule button opens a bottom sheet with full-width chronological rows.
+Outlined planned time and solid recorded time share a scale in both the sheet
+and desktop map. Completion has its own check. Rest and unscheduled dates
+remain distinct. Picking a session closes the sheet and focuses its title.
+Close, Escape and a downward drag dismiss the sheet.
 
-The map's selection surface springs between dates. The new workout content
-settles into place and completion marks animate changes to the saved state.
-Reduced motion updates immediately. Loading, unavailable, empty, retry and
-pending save states remain explicit. Goal outcomes and next-goal navigation
-retain their eligibility and focus rules.
+Week review groups the week's focus, metrics and race goals. On phones it
+opens on demand and starts expanded when a race action is available. The
+fixed mobile destination bar gives Plan, Connect and Profile thumb-sized
+targets. From 900px those destinations move into the top bar.
+
+Workout content settles into place between selections. Reduced motion removes
+the selection and sheet transitions. Loading, unavailable, empty, retry and
+pending save states remain explicit. Backend week navigation, completion
+eligibility and goal outcomes keep their existing rules.
 
 ## Setup and settings
 

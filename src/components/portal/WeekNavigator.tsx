@@ -6,6 +6,7 @@ type WeekNavigatorProps = {
   onNext: () => void;
   onCurrent: () => void;
   weekLabel: string;
+  weekContext?: string;
   canGoPrevious: boolean;
   canGoNext: boolean;
   showReturnToCurrent: boolean;
@@ -17,6 +18,7 @@ export default function WeekNavigator({
   onNext,
   onCurrent,
   weekLabel,
+  weekContext,
   canGoPrevious,
   canGoNext,
   showReturnToCurrent,
@@ -42,6 +44,7 @@ export default function WeekNavigator({
             {currentWeekOffsetLabel === "Current"
               ? "This week"
               : currentWeekOffsetLabel}
+            {weekContext ? ` · ${weekContext}` : null}
           </span>
         </div>
         <button

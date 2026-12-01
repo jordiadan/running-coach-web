@@ -6,7 +6,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import WeeklyPlanScreen from "@/components/portal/WeeklyPlanScreen";
 import type {
   CurrentUserWeeklyCoachScreen,
@@ -92,7 +92,32 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn();
 });
 
+afterEach(() => vi.unstubAllGlobals());
+
 describe("weekly training redesign regressions", () => {
+  it("opens another workout from the mobile schedule and returns focus to its title", async () => {
+    vi.stubGlobal("innerWidth", 390);
+    open(payload([
+      run,
+      { ...run, day: "THU", modality: "STRENGTH", title: "Strength", strengthFocus: ["Core"] },
+    ]));
+
+    const today = await screen.findByRole("region", { name: "Today's session" });
+    expect(within(today).getByRole("region", { name: "Workout instructions" })).toBeVisible();
+    fireEvent.click(within(today).getByRole("button", { name: "Schedule" }));
+
+    const schedule = await screen.findByRole("dialog", { name: "Week schedule" });
+    expect(within(schedule).getAllByText("No session planned")).toHaveLength(5);
+    // JSDOM does not dispatch the sheet's exit animation event.
+    schedule.style.animationName = "none";
+    fireEvent.click(within(schedule).getByRole("button", { name: /Strength/ }));
+
+    const title = await screen.findByRole("heading", { name: "Strength" });
+    await waitFor(() => expect(title).toHaveFocus());
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Strength focus" })).toHaveTextContent("Core");
+  });
+
   it("refreshes preparation through the parent without fetching an unready plan", async () => {
     const onRefresh = vi.fn();
     const client = new QueryClient();

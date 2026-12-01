@@ -6,6 +6,7 @@ related_targets:
   [
     "src/components/portal/WeekNavigator.tsx",
     "src/components/portal/weekly-plan.css",
+    "src/components/portal/weekly-plan-mobile.css",
   ]
 ---
 
@@ -14,48 +15,50 @@ related_targets:
 Scope: authenticated weekly plan. Mode: Operate. Runners need to see the shape
 of the week, read the right prescription and review recorded workouts in place.
 
-## Baseline critique
+## Mobile directions
 
-The desktop view had a clear Today action and legible workout instructions, but the
-week navigator sat under that large field and beside an independent context stack.
-On phones the calendar fell below the first viewport. Opening another workout
-moved focus and scroll into the agenda, where activity provenance and feedback
-appeared inside a list item. The athlete had to reorient to compare another day.
-The Impeccable source scan returned no findings on the incumbent screen. The
-rendered hierarchy and traversal cost drove the redesign.
+The seven-column map concentrated labels, data and controls above the content
+runners need on arrival. The 390px baseline fit the map but pushed the
+prescription below the completion action and partly beneath the fixed navigation.
 
-The grid alternative made adjacent day comparison easy on desktop but required
-horizontal movement or a second layout on a phone. A swipe-first deck brought
-the workout close to the thumb but hid the week's distribution. The map retains
-every day while giving the current workout a stable reading position.
+Taste's composition prompts produced three mobile interaction models.
 
-## Direction contract
+| Direction | Arrival and navigation | Impeccable critique |
+| --- | --- | --- |
+| Workout first | Treat the selected session as a printed workout card. Open the full week from a bottom sheet. | A runner can start reading immediately and jump to any date in two taps. The weekly shape moves behind a clearly labeled control. |
+| Vertical agenda | Scan the week chronologically. Expand a session in its own row for instructions or results. | Good for planning and comparison. Rows above the expanded workout use the first viewport and push the prescription down as the week progresses. |
+| Day deck | Open one workout per page. Swipe or use adjacent-day buttons to move through the week. | Good for browsing consecutive workouts. Non-adjacent days cost several steps, and the deck hides weekly load without a separate index. |
 
-**THESIS:** See the week as a whole and work on one session at a time.
+The workout-first direction puts the task first. The sheet borrows the agenda's
+readable chronology and common scale. This is an app surface, so it uses
+training content and typography in place of Taste's landing-page photography,
+decorative stationery edges and reveal sequences.
 
-**OWN-WORLD:** Pine field, outlined and filled duration columns, a lime selection
-surface and condensed dates. A paper-like workout area carries real guidance,
-results and completion controls. Week review follows as its own section.
+## Direction
 
-**STORY:** Scan the relative load, pick a day, act on the prescription or review
-its recorded evidence. Use the same control to move between running, strength
-and recovery. Missing days remain unplanned.
+**Task:** Find today's prescription before training or understand the recorded
+result afterward. Keep the date, training type, intensity and status beside the
+session title. Make the current plan, another date and Week review predictable
+to find from one screen.
 
-**FIRST VIEWPORT:** Week title and navigation lead a seven-day map with paired
-durations on a shared scale. Today's selected workout starts directly below it.
-The chart stays intact on the phone without sideways scrolling.
+**Composition:** A full-width pine workout header, large condensed title and
+single reading column. Recorded sessions lead with measured results and
+comparison. Coaching notes and the original plan disclose when relevant.
 
-**FORM:** Week map and persistent workout, selected over a day matrix and a
-swipe-first deck. seed: none (unavailable)
+**Interaction:** The mobile schedule is a scrollable bottom sheet. A day
+selection returns focus to the workout title. A close button, Escape and drag
+dismiss it and restore trigger focus. Week review opens for actionable race
+states. Week controls stay in the same position for unavailable plans.
 
-**FINISH:** unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+**States:** Prescriptions, manual completion, recorded activity, strength,
+mobility, recovery and missing days all have a readable place in the flow.
+Loading, empty, retry and completion failures use the existing server states.
 
-## Finish review
+## Visual review
 
-Independent review identified two issues after the first visual pass. The
-completion action pushed recorded values below the mobile fold and a dash
-left unplanned dates ambiguous. The final pass places recorded evidence before
-completion controls, labels unplanned dates visibly and retains the current date
-marker even when there is no session. The 390px capture shows exact recorded
-minutes beside the prescription before scrolling. The bundled public examples
-come from final local app renders with synthetic data.
+Reviewed the real portal in Chromium at 375px, 390px and 430px with an isolated
+synthetic training week, plus the 1440px desktop map. Refined the schedule
+button alignment across short and long titles and made the mobile onward link
+point forward when inspecting a later workout. Reviewed the recorded result,
+schedule, strength, mobility, rest and empty states. The change is ready for
+user visual review in PR #32.
