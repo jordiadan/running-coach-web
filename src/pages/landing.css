@@ -477,6 +477,11 @@ body:has(.landing),
   display: none;
 }
 
+.landing-demo-workout {
+  border-radius: 0 0 var(--week-radius) var(--week-radius);
+  background: var(--week-surface);
+}
+
 .landing-demo .weekly-workout-name h2 {
   font-size: clamp(2rem, 3.2vw, 2.9rem);
 }

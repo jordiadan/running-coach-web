@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowDown, ArrowUp, ArrowUpRight } from "lucide-react";
 import RunningCoachBrand from "@/components/RunningCoachBrand";
@@ -11,6 +11,30 @@ import "./landing.css";
 export default function LandingPage() {
   const [selectedDay, setSelectedDay] = useState("MON");
   const workout = sampleSessions.find(session => session.day === selectedDay) ?? sampleSessions[0];
+  const workoutFrame = useRef<HTMLDivElement>(null);
+  const workoutContent = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const frame = workoutFrame.current;
+    const content = workoutContent.current;
+    if (!frame || !content) return;
+
+    let previousWidth = 0;
+    let reservedHeight = 0;
+
+    const reserveHeight = () => {
+      const { width, height } = content.getBoundingClientRect();
+      // Keep the closing scene in place as visitors switch to shorter workouts.
+      reservedHeight = width === previousWidth ? Math.max(reservedHeight, height) : height;
+      previousWidth = width;
+      frame.style.minBlockSize = `${reservedHeight}px`;
+    };
+
+    reserveHeight();
+    const observer = new ResizeObserver(reserveHeight);
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <div className="landing" id="landing-top">
@@ -36,15 +60,19 @@ export default function LandingPage() {
                 weekStartDate={sampleWeekStart}
                 onSelect={setSelectedDay}
               />
-              <SelectedWorkout
-                session={workout}
-                mobile={false}
-                isCurrentWeek={false}
-                isPending={false}
-                saveMessage=""
-                onComplete={() => {}}
-                onSelectNext={setSelectedDay}
-              />
+              <div className="landing-demo-workout" ref={workoutFrame}>
+                <div ref={workoutContent}>
+                  <SelectedWorkout
+                    session={workout}
+                    mobile={false}
+                    isCurrentWeek={false}
+                    isPending={false}
+                    saveMessage=""
+                    onComplete={() => {}}
+                    onSelectNext={setSelectedDay}
+                  />
+                </div>
+              </div>
             </div>
           </div>
         </section>
