@@ -7,22 +7,28 @@
 
 .onboarding-layout {
   display: grid;
-  gap: 2.5rem;
+  gap: 1.75rem;
 }
 
 .onboarding-steps {
   display: flex;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: var(--portal-radius);
+  background: var(--portal-soft);
   list-style: none;
 }
 
 .onboarding-steps li {
-  position: relative;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding-bottom: 1rem;
+  gap: 0.25rem;
+  flex: 1;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.25rem;
+  border-radius: var(--portal-control-radius);
   color: var(--portal-muted);
   font-size: 0.8125rem;
   line-height: 1.5;
@@ -42,19 +48,13 @@
 }
 
 .onboarding-steps li[aria-current="step"] {
-  color: var(--portal-ink);
-  font-weight: 500;
+  color: var(--field-ink);
+  background: var(--field-ground);
+  font-weight: 700;
 }
 
 .onboarding-steps .is-complete .onboarding-step-number {
   color: var(--portal-primary);
-}
-
-.onboarding-step-position {
-  position: absolute;
-  inset: auto 0 0;
-  height: 2px;
-  background: var(--portal-primary);
 }
 
 .onboarding-task {
@@ -111,6 +111,7 @@
   padding: 1rem;
   border-radius: var(--portal-radius);
   border: 1px solid transparent;
+  background: var(--portal-soft);
   cursor: pointer;
   isolation: isolate;
 }
@@ -152,9 +153,9 @@
 }
 
 .onboarding-source-name {
-  font-family: "DM Serif Display", Georgia, serif;
-  font-size: 1.125rem;
-  font-weight: 400;
+  font-family: var(--display-font);
+  font-size: 1.375rem;
+  font-weight: 600;
   letter-spacing: -0.02em;
 }
 

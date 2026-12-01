@@ -3,14 +3,21 @@
   "generatedAt": "2026-10-16T07:19:32Z",
   "title": "Design System: Running Coach",
   "extensions": {
+    "weeklySchedule": {
+      "reference": "DESIGN.md",
+      "layout": "Below 768px, a full-width workout leads with the week type and progress in the existing week navigator. A schedule sheet opens on demand. A seven-day map and persistent workout panel share the wider layout. Week review follows the workout and opens on demand on phones.",
+      "dataEncoding": "Outlined planned bars and solid recorded bars use a shared scale in the desktop map. The mobile sheet pairs workout titles with modality and intensity and aligns planned and recorded durations at the trailing edge. Separate checks show completion.",
+      "semantics": "The wider layout uses chronological date tabs with arrow keys, Home and End and one labeled panel. Mobile schedule rows are buttons within a labeled dialog. Picking a session or returning to Today focuses the workout title. Missing dates are distinct from rest.",
+      "motion": "The selected date surface in the map moves with a shared-layout spring. Workout content settles over 220ms. The mobile schedule slides into view over 260ms and supports drag dismissal. Reduced motion uses immediate updates."
+    },
     "typographyMeta": {
       "portal-heading": {
         "displayName": "Portal page heading",
-        "purpose": "Weekly Plan, Connect and Profile page titles below 640px; scoped extension of the existing serif hierarchy."
+        "purpose": "Portal page titles below 640px use Barlow Condensed."
       },
       "portal-heading-wide": {
         "displayName": "Portal page heading from 640px",
-        "purpose": "Weekly Plan, Connect and Profile page titles from 640px."
+        "purpose": "Portal page titles from 640px use Barlow Condensed."
       }
     },
     "shadows": [
@@ -33,10 +40,6 @@
       }
     ],
     "breakpoints": [
-      {
-        "name": "weekly-days-inline",
-        "value": "400px"
-      },
       {
         "name": "sm",
         "value": "640px"
@@ -76,17 +79,17 @@
       "name": "Portal Profile Field",
       "kind": "input",
       "refersTo": "portal-input",
-      "description": "Scoped Profile field: 48px minimum height, the public Input's md radius and a foreground-derived control border retained for editing visibility. The portal-local override leaves the base Input unchanged.",
+      "description": "Profile field with a 48px minimum height and a foreground-derived control border.",
       "html": "<input class=\"ds-portal-input\" aria-label=\"Display name\" placeholder=\"Display name\" />",
-      "css": ".ds-portal-input { min-height:48px; width:100%; padding:8px 12px; border:1px solid hsl(var(--foreground) / 0.45); border-radius:calc(var(--radius) - 2px); background:hsl(var(--background)); color:hsl(var(--foreground)); font-family:\"DM Sans\",system-ui,sans-serif; font-size:16px; transition:background-color 160ms,border-color 160ms,color 160ms,box-shadow 160ms; } .ds-portal-input::placeholder { color:hsl(var(--foreground) / 0.7); opacity:1; } .ds-portal-input:hover:not(:disabled) { border-color:hsl(var(--foreground)); } .ds-portal-input:focus-visible { outline:2px solid var(--portal-primary, hsl(var(--primary))); outline-offset:4px; } .ds-portal-input:disabled { cursor:not-allowed; opacity:0.5; } @media (prefers-reduced-motion:reduce) { .ds-portal-input { transition:none; } }"
+      "css": ".ds-portal-input { min-height:48px; width:100%; padding:8px 12px; border:1px solid hsl(var(--foreground) / 0.45); border-radius:var(--radius); background:hsl(var(--background)); color:hsl(var(--foreground)); font-family:\"DM Sans\",system-ui,sans-serif; font-size:16px; transition:background-color 160ms,border-color 160ms,color 160ms,box-shadow 160ms; } .ds-portal-input::placeholder { color:hsl(var(--foreground) / 0.7); opacity:1; } .ds-portal-input:hover:not(:disabled) { border-color:hsl(var(--foreground)); } .ds-portal-input:focus-visible { outline:2px solid var(--portal-primary, hsl(var(--primary))); outline-offset:4px; } .ds-portal-input:disabled { cursor:not-allowed; opacity:0.5; } @media (prefers-reduced-motion:reduce) { .ds-portal-input { transition:none; } }"
     }
   ],
   "narrative": {
-    "overview": "Descriptive record of the React/Tailwind system. Portal and onboarding retain their merged composition while adopting the production Landing/Login component styling, per docs/portal-component-alignment.md. Public pages and global theme tokens remain unchanged; code remains the visual authority under AGENTS.md.",
+    "overview": "Training fieldbook, the shared visual direction for the public site, setup and authenticated portal. DESIGN.md records the visual system.",
     "keyCharacteristics": [
-      "Serif headings and sans-serif body text",
-      "Tonal surfaces and rounded controls",
-      "Photographic landing page; portal focused on sessions"
+      "Barlow Condensed headlines and DM Sans text",
+      "Pine and lime workout field on a quiet canvas",
+      "Seven-day comparison with a persistent workout panel"
     ],
     "rules": [],
     "dos": [
@@ -94,8 +97,7 @@
       "Follow AGENTS.md and compare structural work with the agreed design or brief."
     ],
     "donts": [
-      "Invent undocumented visual preferences.",
-      "Confuse a code capture with an audit or redesign."
+      "Avoid combining planned duration, recorded activity and manual completion into a single state."
     ]
   }
 }

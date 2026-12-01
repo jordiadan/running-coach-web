@@ -70,7 +70,7 @@ async function fixture(page: Page, initial: State) {
       if (model.profileError) return route.fulfill({ status: 503, json: { message: "Synthetic profile failure" } });
       return route.fulfill({ json: model.profile });
     }
-    if (pathname.endsWith("/screen")) return route.fulfill({ json: { viewType: "PLAN", selectedWeekStartDate: "2026-10-12", todayWeekStartDate: "2026-10-12", canGoPrevious: false, canGoNext: false, plan: { athleteId: "demo-athlete", weekStartDate: "2026-10-12", planId: "demo-plan", summary: {}, plan: { schemaVersion: "1.0", weekType: "BUILD", weekObjective: "Build a consistent running rhythm.", sessions: [{ day: "MON", modality: "RUN", type: "EASY", title: "Easy run", durationMinutes: 40, intensityCategory: "LOW", notes: "Keep the effort comfortable." }], justification: [] } } } });
+    if (pathname.endsWith("/screen")) return route.fulfill({ json: { viewType: "PLAN", selectedWeekStartDate: "2026-10-12", todayWeekStartDate: "2026-10-12", todaySessionDay: "MON", canGoPrevious: false, canGoNext: false, plan: { athleteId: "demo-athlete", weekStartDate: "2026-10-12", planId: "demo-plan", summary: {}, plan: { schemaVersion: "1.0", weekType: "BUILD", weekObjective: "Build a consistent running rhythm.", sessions: [{ day: "MON", modality: "RUN", type: "EASY", title: "Easy run", durationMinutes: 40, intensityCategory: "LOW", instructions: "Run 40 min at conversational effort.", notes: "Keep the effort comfortable." }], justification: [] } } } });
     return route.fulfill({ json: {} });
   });
   return model;
@@ -195,7 +195,7 @@ test("complete journey, save recovery, focus, and ready handoff", async ({ page 
   await expect(page.locator(".onboarding-receipt")).toContainText("Saved");
   await page.getByText("View your setup", { exact: true }).click();
   await page.getByRole("button", { name: "Open weekly plan", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Your schedule", exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Today's session" }).getByRole("heading", { name: "Easy run", exact: true })).toBeVisible();
   await expect(page.getByRole("main")).toBeFocused();
   await expect(page.getByRole("link", { name: "Weekly Plan", exact: true })).toHaveAttribute("aria-current", "page");
   expect(model.calls.some(c => c.method === "PUT")).toBe(true);
@@ -228,14 +228,18 @@ test("failed generation retries, interruption recovery, and reduced motion", asy
 
 test("onboarding draft exit guard and keyboard access", async ({ page }) => {
   const model = await open(page, "profile");
+  const exitDialog = page.getByRole("alertdialog");
   await page.getByLabel("Display name").fill("Unsaved runner");
   await page.getByRole("button", { name: "Log out", exact: true }).click();
-  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await expect(exitDialog).toBeVisible();
   await page.getByRole("button", { name: "Keep editing", exact: true }).click();
+  await expect(exitDialog).toBeHidden();
   await expect(page.getByLabel("Display name")).toHaveValue("Unsaved runner");
   await page.getByRole("link", { name: "Running Coach home" }).click();
-  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await expect(exitDialog.getByRole("button", { name: "Keep editing", exact: true })).toBeFocused();
+  await exitDialog.evaluate((dialog) => Promise.all(dialog.getAnimations().map((animation) => animation.finished)));
   await page.keyboard.press("Escape");
+  await expect(exitDialog).toBeHidden();
   await page.getByRole("button", { name: /Race date:/ }).click();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: /Race date:/ })).toBeFocused();
@@ -248,7 +252,7 @@ test("onboarding draft exit guard and keyboard access", async ({ page }) => {
 test("initial ready bootstrap opens the weekly plan directly", async ({ page }) => {
   const model = await fixture(page, "ready");
   await page.goto("/portal");
-  await expect(page.getByRole("heading", { name: "Your schedule", exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Today's session" }).getByRole("heading", { name: "Easy run", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Open weekly plan" })).toHaveCount(0);
   expect(model.errors).toEqual([]);
 });

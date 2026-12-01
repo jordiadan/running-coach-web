@@ -16,7 +16,7 @@ export default {
     extend: {
       fontFamily: {
         sans: ['"DM Sans"', 'system-ui', 'sans-serif'],
-        serif: ['"DM Serif Display"', 'Georgia', 'serif'],
+        serif: ['var(--display-font)'],
       },
       colors: {
         border: "hsl(var(--border))",

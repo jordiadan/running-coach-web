@@ -6,58 +6,62 @@ related_targets:
   [
     "src/components/portal/WeekNavigator.tsx",
     "src/components/portal/weekly-plan.css",
+    "src/components/portal/weekly-plan-mobile.css",
   ]
 ---
 
 # Weekly training view
 
-Scope: the authenticated weekly plan. Mode: Operate. Replace this surface's
-composition within the incumbent system; preserve public pages, onboarding,
-Connect, Profile, API contracts and backend-owned training/completion rules.
-The shared portal shell follows the composition merged in PR #25.
+Scope: authenticated weekly plan. Mode: Operate. Runners need to see the shape
+of the week, read the right prescription and review recorded workouts in place.
 
-The subsequent component-only alignment follows the user's preference for the
-production Landing/Login, as recorded in `docs/portal-component-alignment.md`.
-It preserves the merged weekly composition and behavior; the component values
-and first-viewport treatment below describe the aligned implementation. The
-original experiment's finish verdict remains historical.
+## Mobile directions
 
-Runner's task: understand this week, read today's prescription, mark completion
-when supported, or inspect another session. Keep planned work, recorded activity
-and manual completion distinct. Preserve current/history/future, loading,
-preparation, error/retry, absent/empty plan, rest, unavailable capability, pending
-save/undo, activity provenance, execution feedback and goal-outcome states.
+The seven-column map concentrated labels, data and controls above the content
+runners need on arrival. The 390px baseline fit the map but pushed the
+prescription below the completion action and partly beneath the fixed navigation.
 
-## Direction contract
+Taste's composition prompts produced three mobile interaction models.
 
-**THESIS:** Make the runner's next action clear while keeping the training week close.
+| Direction | Arrival and navigation | Impeccable critique |
+| --- | --- | --- |
+| Workout first | Treat the selected session as a printed workout card. Open the full week from a bottom sheet. | A runner can start reading immediately and jump to any date in two taps. The weekly shape moves behind a clearly labeled control. |
+| Vertical agenda | Scan the week chronologically. Expand a session in its own row for instructions or results. | Good for planning and comparison. Rows above the expanded workout use the first viewport and push the prescription down as the week progresses. |
+| Day deck | Open one workout per page. Swipe or use adjacent-day buttons to move through the week. | Good for browsing consecutive workouts. Non-adjacent days cost several steps, and the deck hides weekly load without a separate index. |
 
-**OWN-WORLD:** Inherit the theme's canvas, primary, foreground and borders, plus DM
-Serif Display headings and DM Sans data. Local flat tonal panels, 16px panel and
-the public controls' md radius (`calc(var(--radius) - 2px)`), 4/8px spacing rhythm
-and readable supporting text. Card grounds and fine divider borders follow the
-production public plan preview. Preserve the global theme and recorded system.
+The workout-first direction puts the task first. The sheet uses the agenda's
+readable chronology and aligns exact durations for quick scanning. The desktop
+map uses a shared scale for comparisons. This is an app surface, so it uses
+training content and typography in place of Taste's landing-page photography,
+decorative stationery edges and reveal sequences.
 
-**STORY:** Understand the week, read today's prescription, complete it or inspect
-another session. Supporting context follows the agenda on mobile.
+## Direction
 
-**FIRST VIEWPORT:** Left-aligned 40/48px title, named week navigation and seven dated
-day buttons. Today's bordered session panel and solid primary completion action
-lead the agenda; desktop adds a quiet
-context column. One primary completion action when supported, with saving/undo
-states. Historical and future views do not pretend to contain today's session.
+**Task:** Find today's prescription before training or understand the recorded
+result afterward. Keep the date, training type, intensity and status beside the
+session title. Make the current plan, another date and Week review predictable
+to find from one screen.
 
-**FORM:** Today plus agenda, candidate 1. Impeccable surface seed `55f1c2b1` dealt
-5 (unfolded week), 6 (agenda/detail split) and 1 (today plus agenda). Optional
-focus/build-path questions were unanswered; today plus agenda and code-first are
-task-local assumptions, never persisted preferences. Dated day selection opens
-and focuses the corresponding inline agenda details; reduced motion skips smooth
-scrolling and local motion.
+**Composition:** A full-width pine workout header, large condensed title and
+single reading column. Recorded sessions lead with measured results and
+comparison. Coaching notes and the original plan disclose when relevant.
 
-**FINISH:** unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+**Interaction:** The mobile week navigator carries the week type and completion
+count. Today returns directly from another session or week. The schedule is a
+scrollable bottom sheet. Selecting a day or returning to Today focuses the
+workout title. The close button, Escape and dragging the handle dismiss the
+sheet and restore trigger focus. Week review opens for actionable race states.
+Week controls stay in the same position for unavailable plans.
 
-For this scoped extension, compare and preserve `DESIGN.md` and its sidecar; no
-global regeneration or setup changes. No shipping rasters. Independent finish
-verdict: ship after material findings were resolved. See the
-[experiment report](../../docs/weekly-plan-design-experiment.md) for initial audit,
-source interpretation, exact local differences, verification, screenshots and limits.
+**States:** Prescriptions, manual completion, recorded activity, strength,
+mobility, recovery and missing days all have a readable place in the flow.
+Loading, empty, retry and completion failures use the existing server states.
+
+## Visual review
+
+Reviewed the real portal in Chromium at 375px, 390px and 430px with an isolated
+synthetic training week, plus the 1440px desktop map. Refined the schedule
+button alignment across short and long titles and made the mobile onward link
+point forward when inspecting a later workout. Reviewed the recorded result,
+schedule, strength, mobility, rest and empty states. The change is ready for
+user visual review in PR #32.

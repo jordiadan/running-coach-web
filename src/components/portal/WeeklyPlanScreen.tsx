@@ -1,22 +1,31 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { addDays, differenceInCalendarWeeks, format, parseISO } from "date-fns";
-import { useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
   ExternalLink,
   Flag,
   CalendarOff,
   Check,
-  ChevronDown,
-  Clock,
   Dumbbell,
   Heart,
-  MessageCircle,
   Moon,
   RefreshCcw,
   Star,
   StretchHorizontal,
-  Zap,
+  Footprints,
+  CalendarDays,
+  ChevronDown,
+  CornerUpLeft,
+  X,
 } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@/lib/api";
@@ -31,9 +40,20 @@ import {
   type WorkoutExecutionEvaluation,
 } from "@/lib/portal-api";
 import { Button } from "@/components/ui/button";
+import {
+  Drawer,
+  DrawerClose,
+  DrawerDescription,
+  DrawerPortal,
+  DrawerTitle,
+  DrawerTrigger,
+} from "@/components/ui/drawer";
+import { Drawer as DrawerPrimitive } from "vaul";
+import { useIsMobile } from "@/hooks/use-mobile";
 import WeekNavigator from "@/components/portal/WeekNavigator";
 import "./portal.css";
 import "./weekly-plan.css";
+import "./weekly-plan-mobile.css";
 
 type WeeklyPlanScreenProps = {
   athleteId: string;
@@ -62,8 +82,8 @@ const intensityLabels: Record<string, string> = {
   REST: "Rest",
 };
 
-const typeConfig: Record<string, { icon: typeof Zap; label: string }> = {
-  RUN: { icon: Zap, label: "Run" },
+const typeConfig: Record<string, { icon: typeof Footprints; label: string }> = {
+  RUN: { icon: Footprints, label: "Run" },
   STRENGTH: { icon: Dumbbell, label: "Strength" },
   MOBILITY: { icon: StretchHorizontal, label: "Mobility" },
   REST: { icon: Moon, label: "Rest" },
@@ -219,23 +239,24 @@ function ExecutionFeedbackDetails({
   };
   return (
     <section
-      className="mt-3 border-t border-border pt-3"
+      className="weekly-execution"
       aria-label="Compared with plan"
     >
-      <h3 className="text-sm font-medium text-foreground">
-        Compared with plan
-      </h3>
-      <dl className="mt-2 grid gap-2 text-sm sm:grid-cols-3 sm:gap-4">
+      <div className="weekly-execution-heading">
+        <h3>Compared with plan</h3>
+        <span role="img" aria-label={`Execution score ${evaluation.score} out of 100`}>
+          <strong>{evaluation.score}/100</strong>
+        </span>
+      </div>
+      <dl>
         {[
           ["Duration", durationLabels[evaluation.durationExecution]],
           ["Intensity", intensityLabels[evaluation.intensityExecution]],
           ["Structure", structureLabels[evaluation.structureExecution]],
         ].map(([label, value]) => (
-          <div key={label} className="flex justify-between gap-3 sm:block">
-            <dt className="text-foreground/70">{label}</dt>
-            <dd className="text-right text-foreground sm:mt-1 sm:text-left">
-              {value}
-            </dd>
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
           </div>
         ))}
       </dl>
@@ -244,15 +265,38 @@ function ExecutionFeedbackDetails({
 }
 
 function RecordedActivity({ session }: { session: WeeklyCoachSession }) {
-  if (!session.syncedActivity) return null;
+  const activity = session.syncedActivity;
+  if (!activity) return null;
+
+  const comparison = [
+    { label: "Planned", minutes: session.durationMinutes },
+    { label: "Recorded", minutes: activity.durationMinutes },
+  ];
+  const maxMinutes = Math.max(...comparison.map(({ minutes }) => minutes));
   return (
-    <div className="weekly-recorded">
-      <span>Recorded activity</span>
-      <strong>
-        {formatDecimal(session.syncedActivity.distanceKm)} km <span>·</span>{" "}
-        {formatDecimal(session.syncedActivity.durationMinutes)} min
-      </strong>
-    </div>
+    <section className="weekly-recorded" aria-label="Recorded activity">
+      <div>
+        <h3>Recorded activity</h3>
+        <strong>{formatDecimal(activity.distanceKm)} km</strong>
+      </div>
+      {maxMinutes > 0 ? (
+        <dl aria-label="Planned and recorded duration">
+          {comparison.map(({ label, minutes }) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>
+                <span className="weekly-recorded-track" aria-hidden="true">
+                  <span style={{ width: `${boundedPercent(minutes, maxMinutes)}%` }} />
+                </span>
+                <span>{formatDecimal(minutes)} min</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p>{formatDecimal(activity.durationMinutes)} min recorded</p>
+      )}
+    </section>
   );
 }
 
@@ -384,62 +428,7 @@ function goalOutcomeErrorMessage(error: unknown) {
   return "Could not update race outcome. Try again.";
 }
 
-function WeekPulse({
-  sessions,
-  todayDay,
-  isCurrentWeek,
-  selectedDay,
-  weekStartDate,
-  onSelectDay,
-}: {
-  sessions: WeeklyCoachSession[];
-  todayDay: string | undefined;
-  isCurrentWeek: boolean;
-  selectedDay: string | null;
-  weekStartDate: string;
-  onSelectDay: (day: string) => void;
-}) {
-  return (
-    <nav className="weekly-days" aria-label="Sessions by day">
-      {weekDayOrder.map((day, index) => {
-        const session = sessions.find((item) => item.day === day);
-        const date = addDays(parseISO(weekStartDate), index);
-        const isToday = isCurrentWeek && day === todayDay;
-        const isSelected = day === (selectedDay ?? todayDay);
-        const config = session
-          ? (typeConfig[session.modality] ?? typeConfig.RUN)
-          : undefined;
-        const Icon = session?.completed ? Check : (config?.icon ?? CalendarOff);
-        return (
-          <button
-            key={day}
-            type="button"
-            className="weekly-day"
-            aria-pressed={isSelected}
-            aria-current={isToday ? "date" : undefined}
-            disabled={!session}
-            aria-label={`${format(date, "EEEE, MMMM d")}${isToday ? ", today" : ""}: ${session?.title ?? "No session"}${session?.completed ? ", completed" : ""}`}
-            onClick={() => onSelectDay(day)}
-          >
-            <span className="weekly-day-name">{shortDayLabel(day)}</span>
-            <span className="weekly-day-date">{format(date, "d")}</span>
-            <span className="weekly-day-kind">
-              <Icon size={14} aria-hidden="true" />
-              <span>
-                {session?.completed ? "Done" : (config?.label ?? "No session")}
-              </span>
-            </span>
-            {isToday ? (
-              <span className="weekly-today-dot" aria-hidden="true" />
-            ) : null}
-          </button>
-        );
-      })}
-    </nav>
-  );
-}
-
-function SessionGuidance({ session }: { session: WeeklyCoachSession }) {
+function SessionGuidance({ session, mobile }: { session: WeeklyCoachSession; mobile: boolean }) {
   const running = session.modality === "RUN";
   const notes = !running || session.instructions !== undefined ? session.notes : undefined;
   return (
@@ -455,7 +444,12 @@ function SessionGuidance({ session }: { session: WeeklyCoachSession }) {
         )
       ) : null}
       {notes ? (
-        running ? (
+        running && mobile ? (
+          <details className="weekly-disclosure weekly-coaching-notes">
+            <summary>Coaching notes<ChevronDown size={18} aria-hidden="true" /></summary>
+            <p>{notes}</p>
+          </details>
+        ) : running ? (
           <section aria-label="Coaching notes" className="weekly-coaching-notes">
             <h3>Coaching notes</h3>
             <p>{notes}</p>
@@ -468,76 +462,374 @@ function SessionGuidance({ session }: { session: WeeklyCoachSession }) {
   );
 }
 
-function TodaySession({
-  session,
-  upNext,
-  canComplete,
-  isPending,
-  onComplete,
-  onJumpNext,
-  onDetails,
+function sessionMinutes(value: number | undefined) {
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.max(0, value)
+    : 0;
+}
+
+function getWeekLoad(sessions: WeeklyCoachSession[]) {
+  const training = sessions.filter(session => session.modality !== "REST");
+  return {
+    training,
+    planned: training.reduce((total, session) => total + sessionMinutes(session.durationMinutes), 0),
+    completed: training.filter(session => session.completed === true).length,
+    hasCompletion: training.some(session => typeof session.completed === "boolean"),
+    hasRecorded: sessions.some(session => sessionMinutes(session.syncedActivity?.durationMinutes) > 0),
+    maxMinutes: Math.max(0, ...sessions.flatMap(session => [
+      session.modality === "REST" ? 0 : sessionMinutes(session.durationMinutes),
+      sessionMinutes(session.syncedActivity?.durationMinutes),
+    ])),
+  };
+}
+
+function MobileWeekSchedule({
+  sessions,
+  selectedDay,
+  todayDay,
+  weekStartDate,
+  weekLoad,
+  onSelect,
 }: {
-  session: WeeklyCoachSession;
-  upNext?: WeeklyCoachSession;
-  canComplete: boolean;
-  isPending: boolean;
-  onComplete: () => void;
-  onJumpNext: (day: string) => void;
-  onDetails: () => void;
+  sessions: WeeklyCoachSession[];
+  selectedDay: string;
+  todayDay?: string;
+  weekStartDate: string;
+  weekLoad: ReturnType<typeof getWeekLoad>;
+  onSelect: (day: string) => void;
 }) {
-  const isDone = session.completed === true;
-  const isRest = session.modality === "REST";
-  const config = typeConfig[session.modality] ?? typeConfig.RUN;
-  const Icon = isDone ? Check : config.icon;
+  const [open, setOpen] = useState(false);
+  const sheetTitle = useRef<HTMLHeadingElement>(null);
+  const pickedDay = useRef(false);
+  const weekStart = parseISO(weekStartDate);
+  const byDay = new Map(sessions.map(session => [session.day, session]));
+  const { planned, completed, training, hasCompletion } = weekLoad;
+
   return (
-    <section
-      className={`weekly-today${isDone ? " is-done" : ""}`}
-      aria-label="Today's session"
-    >
-      <div className="weekly-today-top">
-        <span className="weekly-today-label">
-          <Icon size={18} aria-hidden="true" />
-          {isDone
-            ? "Today, completed"
-            : isRest
-              ? "Today, take a breather"
-              : "Today's session"}
-        </span>
-        {session.role === "KEY" ? (
-          <span className="weekly-key">
-            <Star size={12} aria-hidden="true" />
-            Key session
-          </span>
-        ) : null}
+    <Drawer open={open} onOpenChange={setOpen} autoFocus handleOnly shouldScaleBackground={false}>
+      <DrawerTrigger className="weekly-schedule-trigger">
+        <CalendarDays size={16} aria-hidden="true" /> Schedule
+      </DrawerTrigger>
+      <DrawerPortal>
+        <DrawerPrimitive.Overlay className="weekly-sheet-overlay" />
+        <DrawerPrimitive.Content
+          className="weekly-sheet"
+          onOpenAutoFocus={event => {
+            event.preventDefault();
+            sheetTitle.current?.focus();
+          }}
+          onCloseAutoFocus={event => {
+            if (!pickedDay.current) return;
+            pickedDay.current = false;
+            event.preventDefault();
+            document.getElementById("weekly-mobile-workout-title")?.focus({ preventScroll: true });
+          }}
+        >
+          <DrawerPrimitive.Handle className="weekly-sheet-grip" preventCycle />
+          <header className="weekly-sheet-header">
+            <DrawerTitle ref={sheetTitle} tabIndex={-1}>Week schedule</DrawerTitle>
+            <DrawerClose aria-label="Close schedule"><X size={20} aria-hidden="true" /></DrawerClose>
+            <DrawerDescription>{formatWeekRangeLabel(weekStart, addDays(weekStart, 6))}</DrawerDescription>
+            {planned > 0 || hasCompletion ? (
+              <p className="weekly-sheet-summary">
+                {planned > 0 ? <span>{formatDecimal(planned)} min planned</span> : null}
+                {hasCompletion ? <span>{completed} of {training.length} complete</span> : null}
+              </p>
+            ) : null}
+          </header>
+          <ol className="weekly-sheet-days">
+            {weekDayOrder.map((day, index) => {
+              const date = addDays(weekStart, index);
+              const session = byDay.get(day);
+              const isToday = todayDay === day;
+              const isRest = session?.modality === "REST";
+              const minutes = isRest ? 0 : sessionMinutes(session?.durationMinutes);
+              const recorded = sessionMinutes(session?.syncedActivity?.durationMinutes);
+              const isComplete = !isRest && session?.completed === true;
+              const modality = session ? (typeConfig[session.modality] ?? typeConfig.RUN) : undefined;
+              const Icon = modality?.icon;
+              const dateLabel = isToday ? "Today" : format(date, "EEE");
+              const weekday = (
+                <time dateTime={format(date, "yyyy-MM-dd")}>
+                  <span>{dateLabel}</span><strong>{format(date, "d")}</strong>
+                </time>
+              );
+              return (
+                <li key={day} className={isToday ? "is-today" : undefined}>
+                  {session ? (
+                    <button
+                      type="button"
+                      aria-current={day === selectedDay ? "true" : undefined}
+                      onClick={() => {
+                        pickedDay.current = true;
+                        onSelect(day);
+                        setOpen(false);
+                      }}
+                    >
+                      {weekday}
+                      <span className="weekly-sheet-workout">
+                        <strong>{session.title}</strong>
+                        <span className="weekly-sheet-meta">
+                          <span>{Icon ? <Icon size={14} aria-hidden="true" /> : null}{modality?.label}</span>
+                          {!isRest && session.intensityCategory ? (
+                            <span className={session.intensityCategory === "HIGH" ? "is-high" : undefined}>
+                              {intensityLabels[session.intensityCategory] ?? session.intensityCategory} intensity
+                            </span>
+                          ) : null}
+                        </span>
+                      </span>
+                      <span className="weekly-sheet-status">
+                        {minutes > 0 ? <span className="weekly-sheet-duration">{formatDecimal(minutes)} min <span className="sr-only">planned</span></span> : null}
+                        {recorded > 0 ? <span>{formatDecimal(recorded)} min recorded</span> : null}
+                        {isComplete ? (
+                          <span className="weekly-sheet-complete"><Check size={13} aria-hidden="true" /> Complete</span>
+                        ) : null}
+                      </span>
+                    </button>
+                  ) : <div className="weekly-sheet-unplanned">{weekday}<span>No session planned</span></div>}
+                </li>
+              );
+            })}
+          </ol>
+        </DrawerPrimitive.Content>
+      </DrawerPortal>
+    </Drawer>
+  );
+}
+
+function WeekMap({
+  sessions,
+  selectedDay,
+  todayDay,
+  weekStartDate,
+  onSelect,
+}: {
+  sessions: WeeklyCoachSession[];
+  selectedDay: string;
+  todayDay?: string;
+  weekStartDate: string;
+  onSelect: (day: string) => void;
+}) {
+  const id = useId();
+  const reduceMotion = useReducedMotion();
+  const tabs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const byDay = new Map(sessions.map(session => [session.day, session]));
+  const days = weekDayOrder.filter(day => byDay.has(day));
+  const { training, planned, completed, hasCompletion, hasRecorded, maxMinutes } = getWeekLoad(sessions);
+  const weekStart = parseISO(weekStartDate);
+
+  function moveSelection(event: KeyboardEvent<HTMLButtonElement>, day: string) {
+    const index = days.findIndex(available => available === day);
+    const next = {
+      ArrowLeft: days[(index - 1 + days.length) % days.length],
+      ArrowRight: days[(index + 1) % days.length],
+      Home: days[0],
+      End: days[days.length - 1],
+    }[event.key];
+    if (!next) return;
+    event.preventDefault();
+    onSelect(next);
+    tabs.current[next]?.focus();
+  }
+
+  return (
+    <div className="weekly-map">
+      <div className="weekly-map-header">
+        <h2 id="weekly-schedule-title" tabIndex={-1}>Your schedule</h2>
+        <p className="weekly-map-total">
+          {planned > 0 ? <span><strong>{formatDecimal(planned)} min</strong> planned</span> : null}
+          {hasCompletion ? <span><strong>{completed} of {training.length}</strong> complete</span> : (
+            <span>{training.length === 0
+              ? `${sessions.length} rest ${sessions.length === 1 ? "day" : "days"}`
+              : `${training.length} ${training.length === 1 ? "session" : "sessions"}`}</span>
+          )}
+        </p>
       </div>
-      <h2>{session.title}</h2>
-      <div className="weekly-prescription">
-        {session.durationMinutes > 0 ? (
-          <span>
-            <Clock size={15} aria-hidden="true" />
-            <strong>{session.durationMinutes} min</strong> planned
-          </span>
-        ) : null}
-        <span>
-          {config.label}
-          {!isRest
-            ? ` · ${intensityLabels[session.intensityCategory] ?? session.intensityCategory} intensity`
-            : ""}
-        </span>
+      <div className="weekly-map-grid" role="tablist" aria-label="Sessions by day">
+        {weekDayOrder.map((day, index) => {
+          const session = byDay.get(day);
+          const date = addDays(weekStart, index);
+          const selected = day === selectedDay;
+          const isToday = day === todayDay;
+          const isRest = session?.modality === "REST";
+          const duration = sessionMinutes(session?.durationMinutes);
+          const activity = session?.syncedActivity;
+          const plannedRatio = boundedPercent(duration, maxMinutes) / 100;
+          const recordedRatio = boundedPercent(sessionMinutes(activity?.durationMinutes), maxMinutes) / 100;
+          const config = session ? (typeConfig[session.modality] ?? typeConfig.RUN) : undefined;
+          const Icon = config?.icon;
+          const dateLabel = format(date, "EEEE, MMMM d");
+          const dayLabel = (
+            <span className="weekly-map-day">
+              <span>{isToday ? "Today" : shortDayLabel(day)}</span>
+              <time dateTime={format(date, "yyyy-MM-dd")}>{format(date, "d")}</time>
+              {session && !isRest && typeof session.completed === "boolean" ? (
+                <motion.span
+                  className="weekly-map-check"
+                  aria-hidden="true"
+                  initial={false}
+                  animate={{ opacity: session.completed ? 1 : 0, scale: session.completed ? 1 : 0.6 }}
+                  transition={{ duration: reduceMotion ? 0 : 0.16 }}
+                >
+                  <Check size={12} />
+                </motion.span>
+              ) : null}
+            </span>
+          );
+          if (!session) {
+            return (
+              <span
+                key={day}
+                className="weekly-map-station is-unplanned"
+                role="tab"
+                aria-disabled="true"
+                aria-selected="false"
+                aria-current={isToday ? "date" : undefined}
+                aria-label={`${dateLabel}: No session`}
+              >
+                {dayLabel}
+                {maxMinutes > 0 ? <span className="weekly-map-plot" /> : null}
+                <span className="weekly-map-kind">No plan</span>
+              </span>
+            );
+          }
+          const status = isRest ? "Rest" : session.completed ? "Completed" : activity ? "Activity recorded" : "Planned";
+          return (
+            <button
+              key={day}
+              type="button"
+              role="tab"
+              id={`week-day-${day}`}
+              ref={node => { tabs.current[day] = node; }}
+              className="weekly-map-station"
+              tabIndex={selected ? 0 : -1}
+              aria-selected={selected}
+              aria-current={isToday ? "date" : undefined}
+              aria-controls="weekly-workout-panel"
+              aria-label={`${dateLabel}: ${session.title}`}
+              aria-describedby={`week-day-${day}-summary`}
+              onClick={() => onSelect(day)}
+              onKeyDown={event => moveSelection(event, day)}
+            >
+              {selected ? (
+                <motion.span
+                  className="weekly-map-selection"
+                  layoutId={reduceMotion ? undefined : `${id}-week-selection`}
+                  transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                  aria-hidden="true"
+                />
+              ) : null}
+              {dayLabel}
+              {maxMinutes > 0 ? (
+                <span className="weekly-map-plot" aria-hidden="true">
+                  {!isRest && duration > 0 ? (
+                    <motion.span className="weekly-map-bar is-planned" initial={false}
+                      animate={{ scaleY: plannedRatio }} transition={{ duration: reduceMotion ? 0 : 0.24 }} />
+                  ) : null}
+                  {activity && recordedRatio > 0 ? (
+                    <motion.span className="weekly-map-bar is-recorded" initial={false}
+                      animate={{ scaleY: recordedRatio }} transition={{ duration: reduceMotion ? 0 : 0.24 }} />
+                  ) : null}
+                </span>
+              ) : null}
+              <span className="weekly-map-kind" aria-hidden="true">
+                {Icon ? <Icon size={16} /> : null}
+                <span>{isRest ? "Rest" : `${formatDecimal(duration)}m`}</span>
+              </span>
+              <span className="weekly-map-title" aria-hidden="true">{session.title}</span>
+              <span id={`week-day-${day}-summary`} className="sr-only">
+                {status}{isRest ? "" : `, ${config?.label}, ${intensityLabels[session.intensityCategory] ?? session.intensityCategory} intensity, ${formatDecimal(duration)} min planned`}
+                {activity ? `, ${formatDecimal(activity.durationMinutes)} min recorded` : ""}
+              </span>
+            </button>
+          );
+        })}
       </div>
-      {session.syncedActivity ? (
-        <div className="weekly-today-provenance">
-          <SyncedActivityBadge session={session} />
+      {maxMinutes > 0 ? (
+        <div className="weekly-map-legend">
+          {planned > 0 ? <span><i className="is-planned" aria-hidden="true" />Planned</span> : null}
+          {hasRecorded ? <span><i className="is-recorded" aria-hidden="true" />Recorded</span> : null}
+          {completed > 0 ? <span><Check size={12} className="weekly-map-legend-check" aria-hidden="true" />Complete</span> : null}
+          <span className="weekly-map-scale">Scale 0–{formatDecimal(maxMinutes)} min</span>
         </div>
       ) : null}
-      {session.modality === "RUN" || session.notes ? (
-        <SessionGuidance session={session} />
+    </div>
+  );
+}
+
+function SelectedWorkout({
+  session,
+  todayDay,
+  mobile,
+  date,
+  schedule,
+  returnToToday,
+  upNextDay,
+  next,
+  isCurrentWeek,
+  isPending,
+  saveMessage,
+  onComplete,
+  onSelectNext,
+}: {
+  session: WeeklyCoachSession;
+  todayDay?: string;
+  mobile: boolean;
+  date?: Date;
+  schedule?: ReactNode;
+  returnToToday?: () => void;
+  upNextDay?: string;
+  next?: WeeklyCoachSession;
+  isCurrentWeek: boolean;
+  isPending: boolean;
+  saveMessage: string;
+  onComplete: () => void;
+  onSelectNext: (day: string) => void;
+}) {
+  const reduceMotion = useReducedMotion();
+  const isRest = session.modality === "REST";
+  const isDone = session.completed === true && !isRest;
+  const isToday = todayDay === session.day;
+  const isNext = upNextDay === session.day;
+  const activity = session.syncedActivity;
+  const canComplete = isCurrentWeek && !isRest && typeof session.completed === "boolean";
+  const showExecution = isDone && session.modality === "RUN" &&
+    ["EASY", "RECOVERY", "LONG_RUN", "TEMPO", "VO2"].includes(session.type) && Boolean(activity);
+  const evaluation = showExecution ? session.executionEvaluation : undefined;
+  const config = typeConfig[session.modality] ?? typeConfig.RUN;
+  const Icon = config.icon;
+  const heading = useRef<HTMLHeadingElement>(null);
+  const prescription = (
+    <div className="weekly-workout-prescription">
+      {session.modality !== "RUN" ? <h3>{isRest ? "Recovery notes" : "Prescription"}</h3> : null}
+      {session.modality === "RUN" || session.notes ? <SessionGuidance session={session} mobile={mobile} /> : null}
+      {session.strengthFocus?.length ? (
+        <ul className="weekly-strength-focus" aria-label="Strength focus">
+          {session.strengthFocus.map(focus => <li key={focus}>{focus}</li>)}
+        </ul>
       ) : null}
-      <div className="weekly-today-actions">
-        {canComplete ? (
+      {session.modality !== "RUN" && !session.notes && !session.strengthFocus?.length ? (
+        <p>{isRest ? "No training session planned for this day." : `${session.durationMinutes} minutes planned at ${(intensityLabels[session.intensityCategory] ?? session.intensityCategory).toLowerCase()} intensity.`}</p>
+      ) : null}
+    </div>
+  );
+
+  function focusWorkout() {
+    requestAnimationFrame(() => {
+      heading.current?.focus({ preventScroll: true });
+      heading.current?.scrollIntoView({ block: "nearest" });
+    });
+  }
+
+  const completionControls = (
+    <>
+      {canComplete ? (
+        <div className="weekly-workout-actions">
           <button
             type="button"
-            className="weekly-primary"
+            className={`weekly-primary${isDone ? " is-done" : ""}`}
+            aria-label={`Mark ${session.title} as ${isDone ? "incomplete" : "complete"}`}
+            aria-pressed={isDone}
             disabled={isPending}
             onClick={onComplete}
           >
@@ -546,39 +838,98 @@ function TodaySession({
             ) : (
               <Check size={17} aria-hidden="true" />
             )}
-            {isPending
-              ? "Saving…"
-              : isDone
-                ? "Undo completion"
-                : "Mark as complete"}
+            {isPending ? "Saving…" : isDone ? "Undo completion" : "Mark as complete"}
+          </button>
+        </div>
+      ) : null}
+      <p className="weekly-save-status" role="status">{saveMessage}</p>
+    </>
+  );
+
+  return (
+    <div
+      className="weekly-workout-panel"
+      role={mobile ? undefined : "tabpanel"}
+      id="weekly-workout-panel"
+      aria-labelledby={mobile ? undefined : `week-day-${session.day}`}
+      tabIndex={mobile ? undefined : 0}
+    >
+      <section
+        className="weekly-workout"
+        aria-label={isToday ? "Today's session" : isNext ? "Next session" : "Selected workout"}
+      >
+        <header className="weekly-workout-heading">
+          {mobile ? (
+            <div className="weekly-session-toolbar">
+              {date ? <time dateTime={format(date, "yyyy-MM-dd")}>
+                {isToday ? `Today · ${format(date, "MMM d")}` : format(date, "EEE, MMM d")}
+              </time> : null}
+              <div className="weekly-session-tools">
+                {returnToToday ? (
+                  <button type="button" className="weekly-schedule-trigger weekly-today-trigger" onClick={() => {
+                    returnToToday();
+                    focusWorkout();
+                  }}>
+                    <CornerUpLeft size={15} aria-hidden="true" /> Today
+                  </button>
+                ) : null}
+                {schedule}
+              </div>
+            </div>
+          ) : null}
+          <div className="weekly-workout-name">
+            <h2 id={mobile ? "weekly-mobile-workout-title" : undefined} ref={heading} tabIndex={-1}>{session.title}</h2>
+            <div className="weekly-workout-meta">
+              <span><Icon size={16} aria-hidden="true" />{mobile ? config.label : `${isToday ? "Today" : shortDayLabel(session.day)} · ${config.label}`}</span>
+              {!isRest ? <span>{intensityLabels[session.intensityCategory] ?? session.intensityCategory} intensity</span> : null}
+              {session.role === "KEY" ? <span><Star size={14} aria-hidden="true" />Key session</span> : null}
+              {isDone ? (
+                <span className="weekly-workout-done">
+                  <Check size={15} aria-hidden="true" />
+                  {session.completionSource === "MANUAL" ? "Marked complete" : "Completed"}
+                </span>
+              ) : null}
+            </div>
+          </div>
+          {!isRest ? (
+            <p className="weekly-workout-duration"><strong>{formatDecimal(sessionMinutes(session.durationMinutes))}</strong><span>min planned</span></p>
+          ) : null}
+        </header>
+        {!activity && !mobile ? completionControls : null}
+        <motion.div
+          key={session.day}
+          className={`weekly-workout-body${activity ? " has-activity" : ""}`}
+          initial={reduceMotion ? false : { opacity: 0.72, y: 5 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.16, 1, 0.3, 1] }}
+        >
+          {activity ? (
+            <div className="weekly-workout-result">
+              <RecordedActivity session={session} />
+              <SyncedActivityBadge session={session} />
+              {showExecution ? <ExecutionFeedbackDetails evaluation={evaluation} /> : null}
+            </div>
+          ) : null}
+          {mobile && activity ? (
+            <details className="weekly-disclosure weekly-original-plan">
+              <summary>Original plan<ChevronDown size={18} aria-hidden="true" /></summary>
+              {prescription}
+            </details>
+          ) : prescription}
+        </motion.div>
+        {activity || mobile ? completionControls : null}
+        {next ? (
+          <button type="button" className="weekly-up-next" onClick={() => {
+            onSelectNext(next.day);
+            focusWorkout();
+          }}>
+            {mobile ? <span><small>Up next</small><strong>{next.title}</strong></span> : `Next · ${next.title}`}
+            <ArrowRight size={mobile ? 18 : 16} aria-hidden="true" />
           </button>
         ) : null}
-        <button
-          type="button"
-          className="weekly-today-details"
-          onClick={onDetails}
-        >
-          Details
-          <ArrowRight size={15} aria-hidden="true" />
-        </button>
-      </div>
-      {isDone && upNext ? (
-        <button
-          type="button"
-          className="weekly-up-next"
-          onClick={() => onJumpNext(upNext.day)}
-        >
-          <span>
-            Up next · {shortDayLabel(upNext.day)}
-            <strong>{upNext.title}</strong>
-          </span>
-          <ArrowRight size={18} aria-hidden="true" />
-        </button>
-      ) : null}
-      {isDone && !upNext ? (
-        <p className="weekly-up-next">No upcoming sessions this week.</p>
-      ) : null}
-    </section>
+        {isToday && isDone && !next ? <p className="weekly-save-status">No upcoming sessions this week.</p> : null}
+      </section>
+    </div>
   );
 }
 
@@ -595,7 +946,7 @@ function WeekMetrics({
 }) {
   return (
     <section className="weekly-metrics" aria-label="This week metrics">
-      <h2>Training snapshot</h2>
+      <h3>Training snapshot</h3>
       <dl>
         <div>
           <dt>{distanceLabel}</dt>
@@ -690,12 +1041,12 @@ function RaceGoalCard({
   return (
     <section className="weekly-goal" aria-label={timeline.sectionLabel}>
       <div className="weekly-section-heading">
-        <h2>{timeline.sectionLabel}</h2>
+        <h3>{timeline.sectionLabel}</h3>
         <span className="weekly-tag">{badgeLabel}</span>
       </div>
       <div className="weekly-goal-name">
         <GoalIcon size={19} aria-hidden="true" />
-        <h3>{goal.primaryGoal.name}</h3>
+        <h4>{goal.primaryGoal.name}</h4>
       </div>
       <div className="weekly-goal-date">
         {raceGoalDateLabel ? <span>{raceGoalDateLabel}</span> : null}
@@ -792,220 +1143,6 @@ function RaceGoalCard({
   );
 }
 
-function ScheduleList({
-  sessions,
-  todayDay,
-  weekStartDate,
-  isCurrentWeek,
-  completionPending,
-  expandedDay,
-  onToggleComplete,
-  onToggleExpanded,
-  setSessionRef,
-}: {
-  sessions: WeeklyCoachSession[];
-  todayDay?: string;
-  weekStartDate: string;
-  isCurrentWeek: boolean;
-  completionPending: boolean;
-  expandedDay: string | null;
-  onToggleComplete: (day: string) => void;
-  onToggleExpanded: (day: string) => void;
-  setSessionRef: (day: string, element: HTMLDivElement | null) => void;
-}) {
-  const completed = sessions.filter(
-    (s) => s.modality !== "REST" && s.completed === true,
-  ).length;
-  const total = sessions.filter((s) => s.modality !== "REST").length;
-  const hasCompletion = sessions.some((s) => typeof s.completed === "boolean");
-  return (
-    <section
-      className="weekly-schedule"
-      aria-labelledby="weekly-schedule-title"
-    >
-      <div className="weekly-section-heading">
-        <h2 id="weekly-schedule-title" tabIndex={-1}>
-          Your schedule
-        </h2>
-        {hasCompletion ? (
-          <span className="weekly-schedule-count">
-            {completed} of {total} complete
-          </span>
-        ) : (
-          <span className="weekly-schedule-count">{total} sessions</span>
-        )}
-      </div>
-      {sessions.length === 0 ? (
-        <div className="weekly-empty">
-          <CalendarOff size={24} aria-hidden="true" />
-          <h3>No sessions in this plan</h3>
-          <p>
-            Your weekly plan has no sessions to display. Check another week or
-            refresh the plan.
-          </p>
-        </div>
-      ) : null}
-      <div className="weekly-agenda">
-        {sessions.map((session) => {
-          const isDone = session.completed === true;
-          const isRest = session.modality === "REST";
-          const isToday = isCurrentWeek && session.day === todayDay;
-          const expanded = expandedDay === session.day;
-          const showExecutionFeedback =
-            isDone &&
-            session.modality === "RUN" &&
-            ["EASY", "RECOVERY", "LONG_RUN", "TEMPO", "VO2"].includes(
-              session.type,
-            ) &&
-            Boolean(session.syncedActivity);
-          const evaluation = showExecutionFeedback
-            ? session.executionEvaluation
-            : undefined;
-          const config = typeConfig[session.modality] ?? typeConfig.RUN;
-          const Icon = config.icon;
-          const date = addDays(
-            parseISO(weekStartDate),
-            Math.max(0, dayOrderIndex(session.day)),
-          );
-          const canToggle =
-            typeof session.completed === "boolean" &&
-            isCurrentWeek &&
-            !completionPending &&
-            !isRest;
-          return (
-            <div
-              key={session.day}
-              className={`weekly-session${isToday ? " is-today" : ""}${expanded ? " is-expanded" : ""}${isRest ? " is-rest" : ""}`}
-              ref={(element) => setSessionRef(session.day, element)}
-            >
-              <div className="weekly-session-row">
-                <div className="weekly-session-date">
-                  <span>{shortDayLabel(session.day)}</span>
-                  <time dateTime={format(date, "yyyy-MM-dd")}>
-                    {format(date, "d")}
-                  </time>
-                </div>
-                <button
-                  type="button"
-                  id={`session-${session.day}-trigger`}
-                  onClick={() => onToggleExpanded(session.day)}
-                  aria-label={`Details for ${session.title}`}
-                  aria-expanded={expanded}
-                  aria-controls={`session-${session.day}-details`}
-                  aria-describedby={
-                    evaluation?.status === "EVALUATED"
-                      ? `session-${session.day}-score`
-                      : undefined
-                  }
-                  className="weekly-session-trigger"
-                >
-                  <span className="weekly-session-title">
-                    {session.title}
-                    {isToday ? (
-                      <span className="weekly-today-tag">Today</span>
-                    ) : null}
-                  </span>
-                  <span className="weekly-session-meta">
-                    <Icon size={14} aria-hidden="true" />
-                    {config.label}
-                    {!isRest ? (
-                      <>
-                        {" "}
-                        ·{" "}
-                        {intensityLabels[session.intensityCategory] ??
-                          session.intensityCategory}{" "}
-                        · <span>{session.durationMinutes} min</span> planned
-                      </>
-                    ) : null}
-                  </span>
-                  <span className="weekly-session-status">
-                    {isDone ? "Completed" : isRest ? "Recovery" : "Planned"}
-                    {session.role === "KEY" ? (
-                      <span className="weekly-key-inline">
-                        <Star size={11} aria-hidden="true" />
-                        Key
-                      </span>
-                    ) : null}
-                  </span>
-                  <ChevronDown
-                    className="weekly-session-chevron"
-                    size={17}
-                    aria-hidden="true"
-                  />
-                </button>
-                {!isRest && typeof session.completed === "boolean" ? (
-                  <button
-                    type="button"
-                    className={`weekly-complete${isDone ? " is-complete" : ""}`}
-                    onClick={() => onToggleComplete(session.day)}
-                    disabled={!canToggle}
-                    aria-label={`Mark ${session.title} as ${isDone ? "incomplete" : "complete"}`}
-                    aria-pressed={isDone}
-                  >
-                    {isDone ? (
-                      <Check size={18} aria-hidden="true" />
-                    ) : (
-                      <span aria-hidden="true" />
-                    )}
-                  </button>
-                ) : null}
-              </div>
-              {session.syncedActivity || evaluation?.status === "EVALUATED" ? (
-                <div className="weekly-session-evidence">
-                  <SyncedActivityBadge session={session} />
-                  {evaluation?.status === "EVALUATED" ? (
-                    <span
-                      className="weekly-score"
-                      id={`session-${session.day}-score`}
-                      aria-label={`Execution score ${evaluation.score} out of 100`}
-                    >
-                      {evaluation.score}/100 <span>execution</span>
-                    </span>
-                  ) : null}
-                </div>
-              ) : null}
-              <div
-                id={`session-${session.day}-details`}
-                className="weekly-session-details"
-                hidden={!expanded}
-              >
-                {expanded ? (
-                  <div className="weekly-session-detail-content">
-                    {session.modality === "RUN" || session.notes ? (
-                      <SessionGuidance session={session} />
-                    ) : null}
-                    {session.strengthFocus?.length ? (
-                      <ul
-                        className="weekly-strength-focus"
-                        aria-label="Strength focus"
-                      >
-                        {session.strengthFocus.map((focus) => (
-                          <li key={focus}>{focus}</li>
-                        ))}
-                      </ul>
-                    ) : null}
-                    {session.modality !== "RUN" && !session.notes && !session.strengthFocus?.length ? (
-                      <p>
-                        {isRest
-                          ? "No training session planned for this day."
-                          : `${session.durationMinutes} minutes planned at ${(intensityLabels[session.intensityCategory] ?? session.intensityCategory).toLowerCase()} intensity.`}
-                      </p>
-                    ) : null}
-                    <RecordedActivity session={session} />
-                    {showExecutionFeedback ? (
-                      <ExecutionFeedbackDetails evaluation={evaluation} />
-                    ) : null}
-                  </div>
-                ) : null}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
 export default function WeeklyPlanScreen({
   athleteId,
   targetWeekStartDate,
@@ -1013,16 +1150,16 @@ export default function WeeklyPlanScreen({
   onRefresh,
   onSetNextGoal,
 }: WeeklyPlanScreenProps) {
+  const mobile = useIsMobile();
   const [selectedWeekStartDate, setSelectedWeekStartDate] =
     useState(targetWeekStartDate);
-  const [expandedDay, setExpandedDay] = useState<string | null>(null);
+  const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const focusTodayOnLoad = useRef(false);
   const [outcomePendingAction, setOutcomePendingAction] =
     useState<GoalOutcomeAction | null>(null);
   const [outcomeError, setOutcomeError] = useState<string | undefined>(
     undefined,
   );
-  const sessionRefs = useRef<Record<string, HTMLDivElement | null>>({});
-  const reduceMotion = useReducedMotion();
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -1148,7 +1285,7 @@ export default function WeeklyPlanScreen({
   });
 
   useEffect(() => {
-    setExpandedDay(null);
+    setSelectedDay(null);
     setOutcomeError(undefined);
   }, [selectedWeekStartDate]);
 
@@ -1157,6 +1294,15 @@ export default function WeeklyPlanScreen({
   const isCurrentWeek = screen
     ? screen.selectedWeekStartDate === screen.todayWeekStartDate
     : selectedWeekStartDate === targetWeekStartDate;
+
+  useEffect(() => {
+    if (!focusTodayOnLoad.current || !isCurrentWeek || screenQuery.isLoading) return;
+    focusTodayOnLoad.current = false;
+    const heading = document.getElementById("weekly-mobile-workout-title") ??
+      document.getElementById("weekly-schedule-title");
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView({ block: "nearest" });
+  }, [isCurrentWeek, screenQuery.isLoading, selectedWeekStartDate]);
   const isFutureWeek = screen
     ? differenceInCalendarWeeks(
         parseISO(screen.selectedWeekStartDate),
@@ -1179,7 +1325,7 @@ export default function WeeklyPlanScreen({
   }, [selectedWeekStartDate]);
 
   const toggleComplete = (day: string) => {
-    if (!isCurrentWeek) return;
+    if (!isCurrentWeek || completionMutation.isPending) return;
     const currentScreen = screenQuery.data;
     const session = currentScreen?.plan?.plan.sessions.find(
       (item) => item.day === day,
@@ -1197,55 +1343,45 @@ export default function WeeklyPlanScreen({
     });
   };
 
-  const scrollToDay = (day: string) => {
-    setExpandedDay(day);
-    window.requestAnimationFrame(() => {
-      const target = sessionRefs.current[day];
-      const trigger = target?.querySelector<HTMLButtonElement>(
-        ".weekly-session-trigger",
-      );
-      trigger?.focus({ preventScroll: true });
-      trigger?.scrollIntoView({
-        behavior: reduceMotion ? "auto" : "smooth",
-        block: "center",
-      });
-    });
-  };
-
+  const phase = plan?.summary.phase ?? screen?.goal?.phase;
+  const weekType = plan && formatWeekType(plan.plan.weekType);
+  const mobileLoad = mobile && plan ? getWeekLoad(plan.plan.sessions) : undefined;
+  const weekStatus = !screen || isCurrentWeek
+    ? "This week"
+    : isFutureWeek
+      ? "Future"
+      : `${Math.abs(differenceInCalendarWeeks(
+          parseISO(screen.selectedWeekStartDate),
+          parseISO(screen.todayWeekStartDate),
+        ))}w ago`;
+  let weekContext = weekStatus;
+  if (mobileLoad && weekType) {
+    const count = mobileLoad.training.length;
+    if (isCurrentWeek && count > 0) {
+      const progress = mobileLoad.hasCompletion
+        ? `${mobileLoad.completed} of ${count} complete`
+        : `${count} ${count === 1 ? "session" : "sessions"}`;
+      weekContext = `${weekType} · ${progress}`;
+    } else {
+      weekContext = `${weekStatus} · ${weekType}`;
+    }
+  }
   const header = (
     <header className="weekly-header">
-      <div>
-        <h1>
-          Your week<span className="weekly-heading-dot">.</span>
-        </h1>
+      <div className={mobile ? "sr-only" : undefined}>
+        <h1>Your training week</h1>
         {plan ? (
           <p>
-            {formatWeekType(plan.plan.weekType)} week{" "}
-            <span aria-hidden="true">/</span>{" "}
-            {formatWeekType(
-              plan.summary.phase ?? screen?.goal?.phase ?? "Training",
-            )}{" "}
-            phase
+            {weekType} week
+            {phase && formatWeekType(phase) !== formatWeekType(plan.plan.weekType)
+              ? ` · ${formatWeekType(phase)} phase`
+              : null}
           </p>
         ) : (
           <p>Your training, one week at a time.</p>
         )}
       </div>
       <WeekNavigator
-        currentWeekOffsetLabel={
-          screen
-            ? screen.selectedWeekStartDate === screen.todayWeekStartDate
-              ? "This week"
-              : isFutureWeek
-                ? "Future"
-                : `${Math.abs(
-                    differenceInCalendarWeeks(
-                      parseISO(screen.selectedWeekStartDate),
-                      parseISO(screen.todayWeekStartDate),
-                    ),
-                  )}w ago`
-            : "Current"
-        }
         onPrevious={() => {
           if (screen?.previousWeekStartDate)
             setSelectedWeekStartDate(screen.previousWeekStartDate);
@@ -1254,12 +1390,16 @@ export default function WeeklyPlanScreen({
           if (screen?.nextWeekStartDate)
             setSelectedWeekStartDate(screen.nextWeekStartDate);
         }}
-        onCurrent={() =>
+        onCurrent={() => {
+          focusTodayOnLoad.current = mobile;
+          setSelectedDay(null);
           setSelectedWeekStartDate(
             screen?.todayWeekStartDate ?? targetWeekStartDate,
-          )
-        }
+          );
+        }}
         weekLabel={weekRangeLabel ?? ""}
+        weekContext={weekContext}
+        returnLabel={mobile ? "Today" : undefined}
         canGoPrevious={
           Boolean(screen?.canGoPrevious) &&
           !completionMutation.isPending &&
@@ -1308,7 +1448,10 @@ export default function WeeklyPlanScreen({
             ? "Historical weekly plan data is not available here yet."
             : "Your plan is not readable yet. Refresh in a moment and we'll check again.";
     return (
-      <section className={screenShellClassName} aria-label="Weekly training plan">
+      <section
+        className={mobile ? `${screenShellClassName} weekly-plan--mobile` : screenShellClassName}
+        aria-label="Weekly training plan"
+      >
         {header}
         <section
           className="weekly-empty"
@@ -1320,7 +1463,7 @@ export default function WeeklyPlanScreen({
           ) : (
             <div className="weekly-skeleton" aria-hidden="true" />
           )}
-          <h2>{title}</h2>
+          <h2 id="weekly-schedule-title" tabIndex={-1}>{title}</h2>
           {!loading ? <p>{description}</p> : null}
           {!loading && (error || (!isFutureWeek && !isPastWeek)) ? (
             <Button
@@ -1353,18 +1496,14 @@ export default function WeeklyPlanScreen({
   const todayDay = isCurrentWeek
     ? (screen?.todaySessionDay ?? derivedTodayDay)
     : undefined;
-  const todayIndex = todayDay
-    ? sessions.findIndex((session) => session.day === todayDay)
-    : -1;
-  const derivedUpNextDay =
-    isCurrentWeek && todayIndex >= 0
-      ? sessions
-          .slice(todayIndex + 1)
-          .find(
-            (session) =>
-              session.modality !== "REST" && session.completed !== true,
-          )?.day
-      : undefined;
+  const derivedUpNextDay = todayDay
+    ? sessions.find(
+        (session) =>
+          dayOrderIndex(session.day) > dayOrderIndex(todayDay) &&
+          session.modality !== "REST" &&
+          session.completed !== true,
+      )?.day
+    : undefined;
   const upNextDay = isCurrentWeek
     ? (screen?.upNextSessionDay ?? derivedUpNextDay)
     : undefined;
@@ -1374,108 +1513,138 @@ export default function WeeklyPlanScreen({
   const upNextSession = upNextDay
     ? sessions.find((session) => session.day === upNextDay)
     : undefined;
-  const showTodayHero = Boolean(isCurrentWeek && todaySession);
+  const selectedSession = sessions.find(session => session.day === selectedDay) ??
+    todaySession ?? upNextSession ?? sessions[0];
+  const selectedDayIndex = selectedSession ? dayOrderIndex(selectedSession.day) : -1;
+  const nextSession = upNextSession && selectedDayIndex >= dayOrderIndex(upNextSession.day)
+    ? sessions.find(session =>
+        dayOrderIndex(session.day) > selectedDayIndex &&
+        session.modality !== "REST" && session.completed !== true
+      )
+    : upNextSession;
+  const weekFocus = plan.plan.weekObjective ? (
+    <section className="weekly-coach" aria-labelledby="week-focus">
+      <h3 id="week-focus">The week's focus</h3>
+      <p>{plan.plan.weekObjective}</p>
+      {plan.plan.progressionNote ? (
+        <p className="weekly-progression">{plan.plan.progressionNote}</p>
+      ) : null}
+    </section>
+  ) : null;
   const goal = screen?.goal;
   const raceGoalDateLabel = goal?.primaryGoal.eventDate
     ? format(parseISO(goal.primaryGoal.eventDate), "MMM d, yyyy")
     : undefined;
+  const timeline = deriveGoalTimelineDisplay(goal);
+  const hasGoalAction = Boolean(timeline && (
+    canSetGoalOutcome(goal, timeline) || (onSetNextGoal && nextGoalCtaLabel(goal, timeline))
+  ));
+  const review = (
+    <div className="weekly-review-content">
+      {weekFocus}
+      <WeekMetrics
+        completedWeekDistanceKm={plan.summary.completedWeekDistanceKm ?? plan.summary.last7dDistanceKm}
+        distanceLabel={typeof plan.summary.completedWeekDistanceKm === "number" ? "Distance completed" : "Last 7 days"}
+        longRunMinutes={screen?.highlights.longRun?.durationMinutes}
+        sleepHours={plan.summary.sleepHours}
+      />
+      <RaceGoalCard
+        goal={goal}
+        raceGoalDateLabel={raceGoalDateLabel}
+        outcomePending={raceGoalOutcomeMutation.isPending}
+        outcomeError={outcomeError}
+        outcomePendingAction={outcomePendingAction}
+        onSetOutcome={(outcome) => raceGoalOutcomeMutation.mutate(outcome)}
+        onSetNextGoal={onSetNextGoal}
+      />
+    </div>
+  );
+  const mobileWorkout = mobile && Boolean(selectedSession);
+  const isSelectedCompletion =
+    completionMutation.variables?.day === selectedSession?.day &&
+    completionMutation.variables?.weekStartDate === (plan.weekStartDate ?? screen?.selectedWeekStartDate);
+  const saveMessage = !isSelectedCompletion
+    ? ""
+    : completionMutation.isPending
+      ? "Saving completion…"
+      : completionMutation.isError
+        ? "Could not save completion. Please try again."
+        : completionMutation.isSuccess
+          ? "Completion saved."
+          : "";
 
   return (
-    <section className="weekly-plan" aria-label="Weekly training plan">
-      <a className="weekly-skip" href="#weekly-schedule-title">
-        Skip to schedule
+    <section className={mobile ? "weekly-plan weekly-plan--mobile" : "weekly-plan"} aria-label="Weekly training plan">
+      <a className="weekly-skip" href={mobileWorkout ? "#weekly-mobile-workout-title" : "#weekly-schedule-title"}>
+        {mobileWorkout ? "Skip to workout" : "Skip to schedule"}
       </a>
       {header}
-      {sessions.length ? (
-        <WeekPulse
-          sessions={sessions}
-          todayDay={todayDay}
-          isCurrentWeek={isCurrentWeek}
-          selectedDay={expandedDay}
-          weekStartDate={selectedWeekStartDate}
-          onSelectDay={scrollToDay}
-        />
-      ) : null}
-      <div className="weekly-workspace">
-        <div className="weekly-training">
-          {showTodayHero && todaySession ? (
-            <TodaySession
-              session={todaySession}
-              upNext={upNextSession}
-              canComplete={
-                todaySession.modality !== "REST" &&
-                typeof todaySession.completed === "boolean"
-              }
-              isPending={completionMutation.isPending}
-              onComplete={() => toggleComplete(todaySession.day)}
-              onJumpNext={scrollToDay}
-              onDetails={() => scrollToDay(todaySession.day)}
-            />
-          ) : null}
-          <div className="weekly-save-status" role="status" aria-live="polite">
-            {completionMutation.isPending
-              ? "Saving completion…"
-              : completionMutation.isError
-                ? "Could not save completion. Please try again."
-                : completionMutation.isSuccess
-                  ? "Completion saved."
-                  : ""}
-          </div>
-          <ScheduleList
-            sessions={sessions}
-            todayDay={todayDay}
-            weekStartDate={selectedWeekStartDate}
-            isCurrentWeek={isCurrentWeek}
-            completionPending={completionMutation.isPending}
-            expandedDay={expandedDay}
-            onToggleComplete={toggleComplete}
-            onToggleExpanded={(day) =>
-              setExpandedDay(expandedDay === day ? null : day)
-            }
-            setSessionRef={(day, element) => {
-              sessionRefs.current[day] = element;
-            }}
-          />
-        </div>
-        <aside className="weekly-context" aria-label="Weekly training context">
-          {plan.plan.weekObjective ? (
-            <section className="weekly-coach">
-              <div className="weekly-section-heading">
-                <h2>The week's focus</h2>
-                <MessageCircle size={18} aria-hidden="true" />
-              </div>
-              <p>{plan.plan.weekObjective}</p>
-              {plan.plan.progressionNote ? (
-                <p className="weekly-progression">
-                  {plan.plan.progressionNote}
-                </p>
+      <section className="weekly-schedule" aria-labelledby={mobileWorkout ? "weekly-mobile-workout-title" : "weekly-schedule-title"}>
+        {selectedSession ? (
+          <>
+            {!mobile ? (
+              <WeekMap
+                sessions={sessions}
+                selectedDay={selectedSession.day}
+                todayDay={todayDay}
+                weekStartDate={selectedWeekStartDate}
+                onSelect={setSelectedDay}
+              />
+            ) : null}
+            {isCurrentWeek && !todaySession ? (
+              <p className="weekly-today-empty">No session scheduled today.</p>
+            ) : null}
+            <SelectedWorkout
+              session={selectedSession}
+              todayDay={todayDay}
+              mobile={mobile}
+              date={mobile && selectedDayIndex < weekDayOrder.length
+                ? addDays(parseISO(selectedWeekStartDate), selectedDayIndex)
+                : undefined}
+              schedule={mobileLoad ? (
+                <MobileWeekSchedule
+                  sessions={sessions}
+                  selectedDay={selectedSession.day}
+                  todayDay={todayDay}
+                  weekStartDate={selectedWeekStartDate}
+                  weekLoad={mobileLoad}
+                  onSelect={setSelectedDay}
+                />
               ) : null}
-            </section>
-          ) : null}
-          <WeekMetrics
-            completedWeekDistanceKm={
-              plan.summary.completedWeekDistanceKm ??
-              plan.summary.last7dDistanceKm
-            }
-            distanceLabel={
-              typeof plan.summary.completedWeekDistanceKm === "number"
-                ? "Distance completed"
-                : "Last 7 days"
-            }
-            longRunMinutes={screen?.highlights.longRun?.durationMinutes}
-            sleepHours={plan.summary.sleepHours}
-          />
-          <RaceGoalCard
-            goal={goal}
-            raceGoalDateLabel={raceGoalDateLabel}
-            outcomePending={raceGoalOutcomeMutation.isPending}
-            outcomeError={outcomeError}
-            outcomePendingAction={outcomePendingAction}
-            onSetOutcome={(outcome) => raceGoalOutcomeMutation.mutate(outcome)}
-            onSetNextGoal={onSetNextGoal}
-          />
-        </aside>
-      </div>
+              returnToToday={mobile && todaySession && selectedSession.day !== todaySession.day
+                ? () => setSelectedDay(null)
+                : undefined}
+              upNextDay={upNextSession?.day}
+              next={nextSession}
+              isCurrentWeek={isCurrentWeek}
+              isPending={completionMutation.isPending}
+              saveMessage={saveMessage}
+              onComplete={() => toggleComplete(selectedSession.day)}
+              onSelectNext={setSelectedDay}
+            />
+          </>
+        ) : (
+          <>
+            <h2 id="weekly-schedule-title" tabIndex={-1}>Your schedule</h2>
+            <div className="weekly-empty">
+              <CalendarOff size={24} aria-hidden="true" />
+              <h3>No sessions in this plan</h3>
+              <p>Your weekly plan has no sessions to display. Check another week or refresh the plan.</p>
+            </div>
+          </>
+        )}
+      </section>
+      {mobile ? (
+        <details className="weekly-review weekly-disclosure" open={hasGoalAction || undefined}>
+          <summary>Week review<ChevronDown size={20} aria-hidden="true" /></summary>
+          {review}
+        </details>
+      ) : (
+        <section className="weekly-review" aria-labelledby="weekly-review-title">
+          <h2 id="weekly-review-title">Week review</h2>
+          {review}
+        </section>
+      )}
     </section>
   );
 }
