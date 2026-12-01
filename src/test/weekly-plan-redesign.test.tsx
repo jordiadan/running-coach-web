@@ -278,6 +278,26 @@ describe("weekly training redesign regressions", () => {
     expect(screen.getByRole("tabpanel", { name: /Easy run/ })).toBeVisible();
   });
 
+  it("only offers later workouts from the desktop Next session button", async () => {
+    const data = payload([
+      run,
+      { ...run, day: "TUE", title: "Short run" },
+      { ...run, day: "THU", title: "Threshold run" },
+      { ...run, day: "FRI", title: "Rest day", modality: "REST" },
+      { ...run, day: "SAT", title: "Completed run", completed: true },
+      { ...run, day: "SUN", title: "Long run" },
+    ]);
+    data.upNextSessionDay = "TUE";
+    open(data);
+
+    expect(await screen.findByRole("button", { name: "Next · Short run" })).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: /Thursday.*Threshold run/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Next · Long run" }));
+
+    const panel = screen.getByRole("tabpanel", { name: /Sunday.*Long run/ });
+    expect(within(panel).queryByRole("button", { name: /^Next ·/ })).not.toBeInTheDocument();
+  });
+
   it("keeps recorded metrics distinct from planned duration and manual completion", async () => {
     open(
       payload([

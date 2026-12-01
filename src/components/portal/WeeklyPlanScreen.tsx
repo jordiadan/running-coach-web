@@ -764,6 +764,7 @@ function SelectedWorkout({
   date,
   schedule,
   returnToToday,
+  upNextDay,
   next,
   isCurrentWeek,
   isPending,
@@ -777,6 +778,7 @@ function SelectedWorkout({
   date?: Date;
   schedule?: ReactNode;
   returnToToday?: () => void;
+  upNextDay?: string;
   next?: WeeklyCoachSession;
   isCurrentWeek: boolean;
   isPending: boolean;
@@ -788,7 +790,7 @@ function SelectedWorkout({
   const isRest = session.modality === "REST";
   const isDone = session.completed === true && !isRest;
   const isToday = todayDay === session.day;
-  const isNext = next?.day === session.day;
+  const isNext = upNextDay === session.day;
   const activity = session.syncedActivity;
   const canComplete = isCurrentWeek && !isRest && typeof session.completed === "boolean";
   const showExecution = isDone && session.modality === "RUN" &&
@@ -916,7 +918,7 @@ function SelectedWorkout({
           ) : prescription}
         </motion.div>
         {activity || mobile ? completionControls : null}
-        {next && !isNext ? (
+        {next ? (
           <button type="button" className="weekly-up-next" onClick={() => {
             onSelectNext(next.day);
             focusWorkout();
@@ -1514,7 +1516,7 @@ export default function WeeklyPlanScreen({
   const selectedSession = sessions.find(session => session.day === selectedDay) ??
     todaySession ?? upNextSession ?? sessions[0];
   const selectedDayIndex = selectedSession ? dayOrderIndex(selectedSession.day) : -1;
-  const nextSession = mobile && upNextSession && selectedDayIndex >= dayOrderIndex(upNextSession.day)
+  const nextSession = upNextSession && selectedDayIndex >= dayOrderIndex(upNextSession.day)
     ? sessions.find(session =>
         dayOrderIndex(session.day) > selectedDayIndex &&
         session.modality !== "REST" && session.completed !== true
@@ -1612,6 +1614,7 @@ export default function WeeklyPlanScreen({
               returnToToday={mobile && todaySession && selectedSession.day !== todaySession.day
                 ? () => setSelectedDay(null)
                 : undefined}
+              upNextDay={upNextSession?.day}
               next={nextSession}
               isCurrentWeek={isCurrentWeek}
               isPending={completionMutation.isPending}
