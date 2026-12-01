@@ -1,41 +1,19 @@
-@font-face {
-  font-family: Anton;
-  src: url("../assets/landing/anton-latin.woff2") format("woff2");
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "EB Garamond";
-  src: url("../assets/landing/eb-garamond-latin.woff2") format("woff2");
-  font-weight: 400 600;
-  font-display: swap;
-}
-
-body:has(.landing) {
-  background-color: #0a0d14;
-}
-
 .landing {
-  --landing-night: #0a0d14;
-  --landing-slate: #131824;
-  --landing-paper: #edf0f5;
-  --landing-muted: #b7c1d0;
-  --landing-blue: #83b1ff;
-  --landing-blue-hover: #a4c6ff;
-  --landing-gutter: clamp(1.125rem, 3.2vw, 4rem);
-  --landing-space: clamp(4.5rem, 9vw, 9rem);
-  --landing-display: Anton, "Barlow Condensed", sans-serif;
-  --landing-text: "EB Garamond", Georgia, serif;
-  --landing-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --landing-night: color-mix(in srgb, var(--field-ground) 70%, black);
+  --landing-ink: var(--field-ground);
+  --landing-paper: hsl(40 20% 97%);
+  --landing-surface: hsl(40 20% 95%);
+  --landing-gutter: clamp(1.125rem, 5vw, 5.5rem);
+  --landing-space: clamp(3.75rem, 7.5vw, 7.5rem);
+  --landing-width: 100rem;
+  --landing-ease: cubic-bezier(0.16, 1, 0.3, 1);
   background: var(--landing-night);
-  color: var(--landing-paper);
-  color-scheme: dark;
-  font-family: var(--landing-text);
+  color: var(--field-ink);
 }
 
 .landing ::selection {
-  color: var(--landing-night);
-  background: var(--landing-blue);
+  color: var(--field-ground);
+  background: var(--field-accent);
 }
 
 .landing :focus-visible {
@@ -51,25 +29,29 @@ body:has(.landing) {
   position: fixed;
   z-index: 3;
   inset: 0 auto auto var(--landing-gutter);
-  padding: 0.65rem 1rem;
-  background: var(--landing-paper);
-  color: var(--landing-night);
+  padding: 0.75rem 1rem;
+  background: var(--field-accent);
+  color: var(--field-ground);
   opacity: 0;
+  pointer-events: none;
   transform: translateY(calc(-100% - 6px));
 }
 
 .landing-skip:focus {
   opacity: 1;
+  pointer-events: auto;
   transform: translateY(6px);
 }
 
 .landing-header,
 .landing-footer,
-.landing-hero-note {
+.landing-close {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 1rem;
+  gap: 0.5rem 1.5rem;
+  max-width: var(--landing-width);
+  margin-inline: auto;
   padding-inline: var(--landing-gutter);
 }
 
@@ -78,41 +60,38 @@ body:has(.landing) {
 }
 
 .landing .running-coach-brand {
-  font-family: var(--landing-display);
-  font-weight: 400;
-  font-size: 1.12rem;
-  letter-spacing: 0;
+  font-size: clamp(1.25rem, 2.4vw, 1.625rem);
 }
 
 .landing .running-coach-brand svg {
-  color: currentColor;
-  width: 1.4rem;
-  height: 1.4rem;
+  color: var(--field-accent);
+  width: 1.45rem;
+  height: 1.45rem;
 }
 
 .landing-header nav,
 .landing-footer > div {
   display: flex;
   align-items: center;
-  gap: clamp(0.75rem, 2.8vw, 2.75rem);
+  gap: clamp(0.75rem, 2.8vw, 2.5rem);
 }
 
 .landing-header nav a,
-.landing-footer a {
+.landing-footer a:not(.running-coach-brand),
+.landing-text-action {
   display: inline-flex;
   min-height: 2.75rem;
-  gap: 0.35rem;
   align-items: center;
-  font-size: 1.0625rem;
+  gap: 0.4rem;
+  font-size: 0.875rem;
   font-weight: 600;
   white-space: nowrap;
   text-decoration: underline transparent 1px;
   text-underline-offset: 0.28em;
-  transition: text-decoration-color 180ms;
+  transition: text-decoration-color 160ms;
 }
 
-.landing-header nav a:hover,
-.landing-footer a:hover {
+.landing :is(nav a, footer a, .landing-text-action):hover {
   text-decoration-color: currentColor;
 }
 
@@ -120,49 +99,85 @@ body:has(.landing) {
   display: none;
 }
 
-.landing-poster {
-  position: relative;
-  isolation: isolate;
-  min-height: clamp(24.5rem, 58svh, 35rem);
-  padding: 1.25rem var(--landing-gutter) 0;
+.landing-hero {
+  display: grid;
+  max-width: var(--landing-width);
+  margin-inline: auto;
 }
 
-.landing h1,
-.landing h2 {
-  font-family: var(--landing-display);
-  font-weight: 400;
-  text-transform: uppercase;
+.landing-hero-copy {
+  align-self: center;
+  padding: clamp(2.25rem, 5vw, 5rem) var(--landing-gutter) clamp(2rem, 4vw, 4rem);
 }
 
-.landing-title {
-  position: relative;
-  font-size: clamp(4.3rem, 23vw, 9.75rem);
+.landing-hero h1 {
+  font-size: clamp(3.65rem, 12vw, 6rem);
+  font-weight: 600;
+  line-height: 0.92;
   letter-spacing: -0.035em;
-  line-height: 0.98;
 }
 
-.landing-title > span {
-  display: block;
-  width: fit-content;
-  overflow: clip;
-  padding-inline-end: 0.06em;
+.landing-hero-copy p {
+  max-width: 33ch;
+  margin-block: 1.1rem 1.45rem;
+  color: var(--field-muted);
+  font-size: clamp(1rem, 1.43vw, 1.22rem);
+  line-height: 1.55;
+  text-wrap: pretty;
 }
 
-.landing-title > span:last-child {
-  color: var(--landing-blue);
+.landing-action {
+  display: inline-flex;
+  min-height: 3.25rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.65rem;
+  padding: 0.7rem 0.95rem 0.7rem 1.15rem;
+  border-radius: var(--radius);
+  color: var(--field-ground);
+  background: var(--field-accent);
+  font-weight: 700;
+  transition: background-color 160ms;
 }
 
-.landing-title > span > span {
-  display: block;
+.landing-action:hover {
+  background: color-mix(in srgb, var(--field-accent) 78%, white);
+}
+
+.landing-action:focus-visible {
+  outline-color: var(--field-ink);
+}
+
+.landing-action svg {
+  transition: transform 200ms var(--landing-ease);
+}
+
+.landing-action:hover svg {
+  transform: translateX(3px);
+}
+
+.landing-hero-scene {
+  position: relative;
+  display: grid;
+  align-items: end;
+  justify-items: start;
+  isolation: isolate;
+  min-height: clamp(15rem, 76vw, 31rem);
+  padding: var(--landing-gutter);
 }
 
 .landing-hero-image {
   position: absolute;
   z-index: -1;
-  inset: clamp(7.5rem, 37vw, 12.5rem) var(--landing-gutter) 0 15%;
+  inset: 0;
   display: block;
-  overflow: hidden;
-  background: var(--landing-slate);
+  background: var(--field-ground);
+}
+
+.landing-hero-image,
+.landing-stride,
+.landing-trail {
+  overflow: clip;
 }
 
 .landing-hero-image img,
@@ -175,413 +190,417 @@ body:has(.landing) {
 }
 
 .landing-hero-image img {
-  object-position: 64% 44%;
+  object-position: center 9%;
 }
 
-.landing-hero-image::after {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 6rem;
-  background: linear-gradient(color-mix(in srgb, var(--landing-night) 78%, transparent), transparent); /* taste-skill-ignore: contrast scrim over the photo */
-  content: "";
-}
-
-.landing-hero-note {
-  align-items: stretch;
-  flex-direction: column;
-  padding-block: 1rem 1.625rem;
-}
-
-.landing-hero-note p {
-  max-width: 42ch;
-  font-size: clamp(1.25rem, 2.1vw, 2rem);
-  line-height: 1.3;
-  text-wrap: pretty;
-}
-
-.landing-action {
-  display: inline-flex;
-  min-height: 3.25rem;
+.landing-workout-link {
+  display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1.75rem;
-  padding: 0.65rem 1rem;
-  color: var(--landing-night);
-  background: var(--landing-blue);
+  gap: 0.5rem 0.75rem;
+  max-width: 100%;
+  padding: 0.65rem 0.75rem 0.75rem;
+  border-radius: var(--radius);
+  background: var(--field-ground);
+  color: var(--field-ink);
+  transition: background-color 180ms;
+}
+
+.landing-workout-link:hover {
+  background: color-mix(in srgb, var(--field-ground) 90%, var(--field-muted));
+}
+
+.landing-workout-link div > span,
+.landing-workout-minutes {
+  display: block;
+  color: var(--field-muted);
+  font-size: 0.8125rem;
+}
+
+.landing-workout-link div > span {
+  margin-top: 0.2rem;
+}
+
+.landing-workout-link strong {
+  font-family: var(--display-font);
   font-weight: 600;
-  font-size: 1.2rem;
-  transition: background-color 200ms, transform 200ms var(--landing-ease);
+  font-size: 1.5rem;
+  line-height: 1;
 }
 
-.landing-action:is(:hover, :focus-visible) {
-  background: var(--landing-blue-hover);
+.landing-workout-minutes {
+  margin-inline-start: 0.25rem;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
-.landing-action:focus-visible {
-  outline-color: var(--landing-paper);
+.landing-workout-minutes strong,
+.landing-workout-link svg {
+  color: var(--field-accent);
 }
 
-.landing-action svg {
+.landing-workout-link svg {
   flex: none;
-  transition: transform 200ms var(--landing-ease);
 }
 
-.landing-action:hover svg {
-  transform: translateX(4px);
+.landing-showcase,
+.landing-setup {
+  background: var(--landing-paper);
+  color: var(--landing-ink);
 }
 
-.landing-action:active {
-  transform: translateY(2px);
-}
-
-.landing-showcase {
-  padding-block: var(--landing-space);
-  background: var(--landing-slate);
-}
-
-.landing-showcase-head {
+.landing-showcase-inner,
+.landing-setup {
   display: grid;
-  gap: 1.25rem;
-  align-items: end;
-  margin: 0 var(--landing-gutter) clamp(2rem, 4vw, 4rem);
+  gap: 2rem;
+  max-width: var(--landing-width);
+  margin-inline: auto;
+  padding: var(--landing-space) var(--landing-gutter);
 }
 
-.landing h2 {
-  font-size: clamp(2.9rem, 8.8vw, 7.5rem);
-  line-height: 1.03;
+.landing-showcase-head h2,
+.landing-setup h2,
+.landing-close h2 {
+  font-size: clamp(2.85rem, 6.1vw, 5.5rem);
+  line-height: 0.94;
+  font-weight: 600;
   letter-spacing: -0.028em;
 }
 
 .landing-showcase-head p,
-.landing-setup ol {
-  max-width: 42ch;
-  font-size: clamp(1.25rem, 1.8vw, 1.65rem);
-  line-height: 1.35;
+.landing-proof p {
+  max-width: 36ch;
+  margin-top: 0.95rem;
+  font-size: clamp(1rem, 1.32vw, 1.125rem);
+  line-height: 1.55;
+  text-wrap: pretty;
 }
 
-.landing-contact-sheet {
-  display: grid;
-  gap: 0;
+.landing .landing-demo {
+  --week-ink: var(--landing-ink);
+  --week-muted: color-mix(in srgb, var(--landing-ink) 80%, white);
+  --week-surface: var(--landing-surface);
+  --week-soft: color-mix(in srgb, var(--landing-paper) 92%, var(--field-ground));
+  --week-line: color-mix(in srgb, var(--landing-paper) 75%, var(--field-ground));
+  --week-green: hsl(160 30% 28%);
+  --week-space: clamp(0.85rem, 2vw, 1.375rem);
+  min-width: 0;
+  color-scheme: light;
+  container-type: inline-size;
+}
+
+.landing-demo-caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.15rem 1rem;
+  padding: 0 0.25rem 0.65rem;
+  color: var(--week-muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.landing-demo-caption strong {
+  color: var(--week-ink);
+}
+
+.landing-demo .weekly-map {
+  padding-inline: clamp(0.4rem, 1vw, 1rem);
+}
+
+.landing-demo .weekly-map-plot {
+  grid-template-columns: repeat(2, clamp(0.5rem, 1.35vw, 0.95rem));
+}
+
+.landing-demo .weekly-map-title {
+  display: none;
+}
+
+.landing-demo .weekly-workout-name h2 {
+  font-size: clamp(2rem, 3.2vw, 2.9rem);
+}
+
+.landing-demo .weekly-workout-duration strong {
+  font-size: clamp(1.85rem, 2.7vw, 2.5rem);
+}
+
+.landing-demo .weekly-workout-body {
+  row-gap: 0.75rem;
+}
+
+.landing-demo .weekly-workout-instructions {
+  line-height: 1.55;
+}
+
+@container (max-width: 35rem) {
+  .landing-demo .weekly-workout-body.has-activity {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .landing-demo .weekly-workout-body.has-activity .weekly-workout-result {
+    grid-column: auto;
+    grid-row: auto;
+  }
+}
+
+.landing-proof {
+  align-self: start;
 }
 
 .landing-stride {
-  aspect-ratio: 2.15;
-  overflow: clip;
+  aspect-ratio: 1.6;
+  margin-bottom: 1.2rem;
 }
 
 .landing-stride img {
-  object-position: 58% 64%;
+  object-position: 55% 58%;
 }
 
-.landing-demo {
-  display: grid;
-  align-content: start;
-  gap: 1rem;
-  min-width: 0;
-  padding: 1.5rem var(--landing-gutter);
-  background: var(--landing-night);
+.landing-proof h3 {
+  font-size: clamp(1.85rem, 3.1vw, 2.6rem);
+  line-height: 1;
 }
 
-.landing-demo-info {
-  display: grid;
-  gap: 0.875rem;
+.landing-proof p {
+  margin-block: 0.5rem 0.25rem;
 }
 
-.landing-preview-options {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+.landing-text-action {
+  color: hsl(160 30% 28%);
+  text-decoration-color: currentColor;
 }
 
-.landing-preview-options label {
-  cursor: pointer;
-}
-
-.landing-preview-options span {
-  display: flex;
-  align-items: center;
-  min-height: 2.75rem;
-  padding: 0.375rem 0.75rem;
-  background: var(--landing-slate);
-  font-size: 1.0625rem;
-  font-weight: 600;
-  transition: background-color 180ms, color 180ms;
-}
-
-.landing-preview-options label:hover span {
-  background: color-mix(in srgb, var(--landing-slate) 85%, var(--landing-blue));
-}
-
-.landing-preview-options input:checked + span {
-  color: var(--landing-night);
-  background: var(--landing-blue);
-}
-
-.landing-preview-options input:focus-visible + span {
-  outline: 2px solid var(--landing-paper);
-  outline-offset: 3px;
-}
-
-.landing-preview-copy {
-  max-width: 38ch;
-  color: var(--landing-paper);
-  font-size: 1.1875rem;
-  line-height: 1.35;
-}
-
-.landing-app-frame {
-  display: grid;
-  width: min(100%, 24.375rem);
-  aspect-ratio: 780 / 1226;
-  align-content: start;
-}
-
-.landing-app-frame img {
-  width: 100%;
-  height: auto;
-}
-
-.landing-preview-note {
-  color: var(--landing-muted);
-  font-size: 1rem;
+.landing-text-action:hover {
+  color: var(--landing-ink);
 }
 
 .landing-setup {
-  display: grid;
-  gap: clamp(2rem, 5vw, 5rem);
-  padding: var(--landing-space) var(--landing-gutter);
+  grid-template-areas: "content" "photo";
+  padding-top: 0;
 }
 
 .landing-setup-content {
-  display: grid;
-  gap: 1.75rem;
+  grid-area: content;
+  align-self: center;
+}
+
+.landing-trail {
+  grid-area: photo;
+  aspect-ratio: 1.5;
+}
+
+.landing-trail img {
+  filter: saturate(0.7);
 }
 
 .landing-setup ol {
   display: grid;
   gap: 1.15rem;
+  max-width: 42ch;
+  margin-top: 1.6rem;
+  padding-inline-start: 1.35em;
   list-style: decimal outside;
-  padding-inline-start: 1.2em;
+}
+
+.landing-setup li {
+  padding-inline-start: 0.4rem;
 }
 
 .landing-setup li::marker {
-  color: var(--landing-blue);
-  font-variant-numeric: tabular-nums;
+  font-weight: 700;
 }
 
-.landing-setup strong {
-  font-weight: 600;
-}
-
-.landing-trail {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 1.65;
-  overflow: clip;
-}
-
-.landing-trail img {
-  position: absolute;
-  inset: 0;
-  filter: saturate(0.45);
+.landing-setup li p {
+  margin-top: 0.2rem;
+  line-height: 1.55;
 }
 
 .landing-close {
-  display: grid;
-  justify-items: start;
-  align-content: center;
-  gap: clamp(2rem, 5vw, 4rem);
-  min-height: clamp(22rem, 57svh, 36rem);
-  padding: var(--landing-space) var(--landing-gutter);
-  color: var(--landing-night);
-  background: var(--landing-paper);
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 1.4rem;
+  padding-block: clamp(3.25rem, 7vw, 6.5rem);
 }
 
 .landing-close h2 {
-  font-size: clamp(3.35rem, 11vw, 10.5rem);
-}
-
-.landing-close .landing-action {
-  color: var(--landing-paper);
-  background: var(--landing-night);
-}
-
-.landing-close .landing-action:is(:hover, :focus-visible) {
-  background: var(--landing-slate);
-  outline-color: var(--landing-night);
+  max-width: 15ch;
 }
 
 .landing-footer {
   flex-wrap: wrap;
-  gap: 0 1.25rem;
-  padding-block: 0.875rem;
+  padding-block: 0.85rem;
+  color: var(--field-muted);
 }
 
-.landing .landing-up {
-  transform: rotate(180deg);
+.landing-footer .running-coach-brand {
+  color: var(--field-ink);
+}
+
+@media (max-width: 359px) {
+  .landing-header nav a:first-child {
+    display: none;
+  }
+
+  .landing .landing-demo {
+    margin-inline: -0.5rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .landing-demo .weekly-workout-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 0.5rem;
+  }
+
+  .landing-demo .weekly-workout-name {
+    display: contents;
+  }
+
+  .landing-demo .weekly-workout-name h2 {
+    grid-column: 1 / -1;
+  }
+
+  .landing-demo .weekly-workout-meta {
+    margin-top: 0;
+  }
 }
 
 @media (min-width: 701px) {
-  .landing-header {
-    min-height: 4.5rem;
-  }
-
   .landing-header nav .landing-nav-setup {
     display: inline-flex;
   }
 
-  .landing-poster {
-    display: grid;
-    align-items: center;
-    min-height: clamp(26rem, calc(100svh - 12rem), 58rem);
-    padding-block: 1.25rem;
+  .landing-hero {
+    grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
   }
 
-  .landing-hero-image {
-    inset: 0 0 0 29%;
+  .landing-hero-copy {
+    padding-inline-end: 1.5rem;
+  }
+
+  .landing-hero h1 {
+    font-size: clamp(3.75rem, 7.6vw, 6rem);
+  }
+
+  .landing-hero-scene {
+    min-height: clamp(24rem, 62svh, 42rem);
+    padding: clamp(1.5rem, 3vw, 3rem);
   }
 
   .landing-hero-image img {
-    object-position: 65% 50%;
+    object-position: 74% center;
   }
 
-  .landing-hero-image::after {
-    display: none;
+  .landing-workout-link {
+    gap: 1rem;
+    padding: 0.75rem 1rem 0.9rem;
   }
 
-  .landing-title {
-    font-size: clamp(7rem, min(20.3vw, 35svh), 24rem);
-  }
-
-  .landing-hero-note {
-    align-items: center;
-    flex-direction: row;
-    gap: 2rem;
-    padding-block: 1.25rem 1.75rem;
-  }
-
-  .landing-action {
-    min-width: 12.75rem;
-    flex: none;
-  }
-
-  .landing-showcase-head {
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
-  }
-
-  .landing-showcase-head p {
-    margin-bottom: 0.25em;
-  }
-
-  .landing-contact-sheet {
-    grid-template-columns: 35% minmax(0, 1fr);
-    margin-inline: var(--landing-gutter);
-  }
-
-  .landing-stride {
-    position: relative;
-    aspect-ratio: auto;
-  }
-
-  .landing-stride img {
-    position: absolute;
-    inset: 0;
-  }
-
-  .landing-demo {
-    justify-items: start;
-    padding: clamp(1.25rem, 3.2vw, 3rem);
+  .landing-workout-link strong {
+    font-size: 1.75rem;
   }
 
   .landing-setup {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-    align-items: center;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    grid-template-areas: "photo content";
+    gap: clamp(2rem, 7.5vw, 9rem);
+  }
+
+  .landing-trail {
+    aspect-ratio: 1.35;
   }
 
   .landing-close {
-    min-height: clamp(24rem, 67svh, 40rem);
+    align-items: center;
+    flex-direction: row;
+  }
+
+  .landing-close h2 {
+    max-width: none;
+  }
+
+  .landing-close .landing-action {
+    flex-shrink: 0;
   }
 }
 
-@media (min-width: 1130px) {
+@media (min-width: 880px) {
+  .landing-showcase-inner {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    grid-template-rows: auto 1fr;
+    column-gap: clamp(2rem, 7.2vw, 8rem);
+    row-gap: clamp(3rem, 9vw, 8.5rem);
+  }
+
   .landing-demo {
-    grid-template-columns: minmax(12rem, 0.85fr) minmax(0, 1.4fr);
-    align-items: center;
-    column-gap: clamp(1rem, 2vw, 2rem);
+    grid-area: 1 / 2 / span 2;
+    align-self: start;
   }
 
-  .landing-preview-copy {
-    min-height: 5lh;
-  }
-
-  .landing-close {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: end;
+  .landing-proof {
+    grid-column: 1;
   }
 }
 
-@media (701px <= width <= 900px) {
-  .landing-hero-image img {
-    object-position: 84% 50%;
+@media (min-width: 880px) and (min-height: 740px) and (prefers-reduced-motion: no-preference) {
+  .landing-demo {
+    position: sticky;
+    top: 2rem;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .landing-hero-image img {
-    animation: landing-poster-in 1.15s var(--landing-ease);
+  .landing-hero-copy > * {
+    animation: landing-settle 540ms var(--landing-ease) backwards;
   }
 
-  .landing-title > span > span {
-    animation: landing-word-in 780ms var(--landing-ease) both;
+  .landing-hero-copy p {
+    animation-delay: 55ms;
   }
 
-  .landing-title > span:last-child > span {
-    animation-delay: 90ms;
+  .landing-hero-copy .landing-action {
+    animation-delay: 110ms;
   }
 
-  .landing-hero-note > * {
-    animation: landing-note-in 560ms var(--landing-ease) 160ms backwards;
-  }
-
-  .landing-app-frame img {
-    animation: landing-preview-in 260ms var(--landing-ease) both;
-  }
-
-  @supports (view-timeline-name: --landing-photo) {
-    .landing-stride,
-    .landing-trail {
-      view-timeline-name: --landing-photo;
+  @supports (animation-timeline: view()) {
+    .landing-hero-image img {
+      animation: landing-coast-track linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 100%;
     }
 
-    .landing-stride img,
+    .landing-stride img {
+      animation: landing-stride-track linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 55%;
+    }
+
     .landing-trail img {
-      animation: landing-photo-track linear both;
-      animation-timeline: --landing-photo;
-      animation-range: entry 0% exit 100%;
+      animation: landing-stride-track linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 55%;
+    }
+
+    .landing-showcase-head,
+    .landing-setup-content {
+      animation: landing-settle linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 75%;
     }
   }
 }
 
-@keyframes landing-poster-in {
-  from { transform: scale(1.035); }
+@keyframes landing-settle {
+  from { transform: translateY(12px); }
 }
 
-@keyframes landing-word-in {
-  from { transform: translateY(10%); }
+@keyframes landing-coast-track {
+  to { transform: scale(1.08) translateY(2%); }
 }
 
-@keyframes landing-note-in {
-  from { opacity: 0.86; transform: translateY(5px); }
-}
-
-@keyframes landing-preview-in {
-  from { opacity: 0.6; transform: translateY(5px); }
-}
-
-@keyframes landing-photo-track {
-  from { transform: scale(1.12) translateY(-2%); }
-  to { transform: scale(1.03) translateY(1%); }
+@keyframes landing-stride-track {
+  from { transform: scale(1.12) translateX(-3%); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -591,7 +610,6 @@ body:has(.landing) {
     transition: none;
   }
 
-  .landing-action:active,
   .landing-action:hover svg {
     transform: none;
   }

@@ -10,22 +10,13 @@ colors:
   field-muted: "#c0cdbb"
   field-accent: "#dceda2"
   strava: "#fc5200"
-  landing-night: "#0a0d14"
-  landing-slate: "#131824"
-  landing-paper: "#edf0f5"
-  landing-blue: "#83b1ff"
+  landing-night: "#161e18"
 typography:
   display:
     fontFamily: "Barlow Condensed"
     fontWeight: 600
   body:
     fontFamily: "DM Sans"
-    fontWeight: 400
-  landing-display:
-    fontFamily: "Anton"
-    fontWeight: 400
-  landing-body:
-    fontFamily: "EB Garamond"
     fontWeight: 400
 rounded:
   focus: "4px"
@@ -90,25 +81,23 @@ use the existing workflow.
 
 ## Public landing page
 
-The landing page uses a race-poster composition. Two stacked words overlap a
-coastal running image on desktop. On small screens the image starts below the
-first word, uses a tighter crop, and gives way to the plan description and a
-full-width action. The showcase pairs a close-up of a footfall with the real
-weekly plan. Native radio controls switch the preview between the schedule and
-a recorded run. A short setup sequence and a silver closing statement lead to
-the existing sign-in flow.
+The landing page introduces the weekly plan before the coastal image on small
+screens and alongside it on wide screens. The image links directly to the
+sample Sunday workout. A warm paper field frames the shared week map and
+workout detail, with a footfall photograph introducing the comparison between
+planned and recorded training. The three setup steps lead to Google sign-in.
 
-The landing-only display face is Anton and the reading face is EB Garamond,
-both self-hosted under the SIL Open Font License. Night asphalt (`#0a0d14`),
-slate (`#131824`), silver (`#edf0f5`) and cornflower (`#83b1ff`) live in
-`src/pages/landing.css`. The masked wordmark entrance, preview transition and
-scroll-driven photo reframing respect reduced motion. Square photographic
-frames and blue sign-in actions belong to this campaign.
+The public page uses the portal's Barlow Condensed, DM Sans, pine and lime.
+The deep pine hero and closing section use a darker mix of the field ground.
+On wide, tall screens the sample plan stays in view as its supporting story
+scrolls. Photo reframing, the introductory motion and the shared workout
+transitions respect reduced motion.
 
-The coastal run and footfall are ImageGen campaign imagery. The mobile hero is
-a crop of the same coastal image. The setup section uses the existing
-`src/assets/hero-running.jpg` trail image. The two sample WebPs are Chromium
-captures of the portal with a synthetic athlete and intercepted API responses.
+The sample uses seven illustrative sessions. Visitors can select a day using
+the same keyboard, touch and pointer controls as the shared week map. The
+preview shows example completion and recorded-activity data and runs entirely
+locally. The coastal run and footfall are ImageGen imagery. The mobile hero is
+a crop of the coastal image. Setup uses the existing trail photograph.
 
 Login uses the existing split composition. Privacy and the fallback route use
 the reading layout. These surfaces use the shared system above.
