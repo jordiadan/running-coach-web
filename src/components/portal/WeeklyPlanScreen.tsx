@@ -24,7 +24,7 @@ import {
   Footprints,
   CalendarDays,
   ChevronDown,
-  ChevronRight,
+  CornerUpLeft,
   X,
 } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -488,12 +488,14 @@ function MobileWeekSchedule({
   selectedDay,
   todayDay,
   weekStartDate,
+  weekLoad,
   onSelect,
 }: {
   sessions: WeeklyCoachSession[];
   selectedDay: string;
   todayDay?: string;
   weekStartDate: string;
+  weekLoad: ReturnType<typeof getWeekLoad>;
   onSelect: (day: string) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -501,10 +503,10 @@ function MobileWeekSchedule({
   const pickedDay = useRef(false);
   const weekStart = parseISO(weekStartDate);
   const byDay = new Map(sessions.map(session => [session.day, session]));
-  const { planned, completed, training, hasCompletion, hasRecorded, maxMinutes } = getWeekLoad(sessions);
+  const { planned, completed, training, hasCompletion } = weekLoad;
 
   return (
-    <Drawer open={open} onOpenChange={setOpen} autoFocus shouldScaleBackground={false}>
+    <Drawer open={open} onOpenChange={setOpen} autoFocus handleOnly shouldScaleBackground={false}>
       <DrawerTrigger className="weekly-schedule-trigger">
         <CalendarDays size={16} aria-hidden="true" /> Schedule
       </DrawerTrigger>
@@ -523,16 +525,19 @@ function MobileWeekSchedule({
             document.getElementById("weekly-mobile-workout-title")?.focus({ preventScroll: true });
           }}
         >
-          <div className="weekly-sheet-grip" aria-hidden="true" />
+          <DrawerPrimitive.Handle className="weekly-sheet-grip" preventCycle />
           <header className="weekly-sheet-header">
             <DrawerTitle ref={sheetTitle} tabIndex={-1}>Week schedule</DrawerTitle>
             <DrawerClose aria-label="Close schedule"><X size={20} aria-hidden="true" /></DrawerClose>
-            <DrawerDescription>
-              {planned > 0 ? `${formatDecimal(planned)} min planned` : format(weekStart, "MMM d, yyyy")}
-              {hasCompletion ? ` · ${completed} of ${training.length} complete` : ""}
-            </DrawerDescription>
+            <DrawerDescription>{formatWeekRangeLabel(weekStart, addDays(weekStart, 6))}</DrawerDescription>
+            {planned > 0 || hasCompletion ? (
+              <p className="weekly-sheet-summary">
+                {planned > 0 ? <span>{formatDecimal(planned)} min planned</span> : null}
+                {hasCompletion ? <span>{completed} of {training.length} complete</span> : null}
+              </p>
+            ) : null}
           </header>
-          <ol className="weekly-sheet-days" data-vaul-no-drag>
+          <ol className="weekly-sheet-days">
             {weekDayOrder.map((day, index) => {
               const date = addDays(weekStart, index);
               const session = byDay.get(day);
@@ -540,6 +545,9 @@ function MobileWeekSchedule({
               const isRest = session?.modality === "REST";
               const minutes = isRest ? 0 : sessionMinutes(session?.durationMinutes);
               const recorded = sessionMinutes(session?.syncedActivity?.durationMinutes);
+              const isComplete = !isRest && session?.completed === true;
+              const modality = session ? (typeConfig[session.modality] ?? typeConfig.RUN) : undefined;
+              const Icon = modality?.icon;
               const dateLabel = isToday ? "Today" : format(date, "EEE");
               const weekday = (
                 <time dateTime={format(date, "yyyy-MM-dd")}>
@@ -547,7 +555,7 @@ function MobileWeekSchedule({
                 </time>
               );
               return (
-                <li key={day}>
+                <li key={day} className={isToday ? "is-today" : undefined}>
                   {session ? (
                     <button
                       type="button"
@@ -562,31 +570,27 @@ function MobileWeekSchedule({
                       <span className="weekly-sheet-workout">
                         <strong>{session.title}</strong>
                         <span className="weekly-sheet-meta">
-                          {isRest ? "Recovery" : `${formatDecimal(minutes)} min planned`}
-                          {recorded > 0 ? ` · ${formatDecimal(recorded)} min recorded` : ""}
-                          {!isRest && session.completed ? <span><Check size={14} aria-hidden="true" /> Complete</span> : null}
+                          <span>{Icon ? <Icon size={14} aria-hidden="true" /> : null}{modality?.label}</span>
+                          {!isRest && session.intensityCategory ? (
+                            <span className={session.intensityCategory === "HIGH" ? "is-high" : undefined}>
+                              {intensityLabels[session.intensityCategory] ?? session.intensityCategory} intensity
+                            </span>
+                          ) : null}
                         </span>
-                        {minutes > 0 || recorded > 0 ? (
-                          <span className="weekly-sheet-load" aria-hidden="true">
-                            {minutes > 0 ? <i style={{ width: `${boundedPercent(minutes, maxMinutes)}%` }} /> : null}
-                            {recorded > 0 ? <i className="is-recorded" style={{ width: `${boundedPercent(recorded, maxMinutes)}%` }} /> : null}
-                          </span>
+                      </span>
+                      <span className="weekly-sheet-status">
+                        {minutes > 0 ? <span className="weekly-sheet-duration">{formatDecimal(minutes)} min <span className="sr-only">planned</span></span> : null}
+                        {recorded > 0 ? <span>{formatDecimal(recorded)} min recorded</span> : null}
+                        {isComplete ? (
+                          <span className="weekly-sheet-complete"><Check size={13} aria-hidden="true" /> Complete</span>
                         ) : null}
                       </span>
-                      <ChevronRight size={17} aria-hidden="true" />
                     </button>
                   ) : <div className="weekly-sheet-unplanned">{weekday}<span>No session planned</span></div>}
                 </li>
               );
             })}
           </ol>
-          {maxMinutes > 0 ? (
-            <div className="weekly-sheet-key" aria-hidden="true">
-              {planned > 0 ? <span><i />Planned</span> : null}
-              {hasRecorded ? <span><i className="is-recorded" />Recorded</span> : null}
-              <span>0–{formatDecimal(maxMinutes)} min scale</span>
-            </div>
-          ) : null}
         </DrawerPrimitive.Content>
       </DrawerPortal>
     </Drawer>
@@ -759,6 +763,7 @@ function SelectedWorkout({
   mobile,
   date,
   schedule,
+  returnToToday,
   next,
   isCurrentWeek,
   isPending,
@@ -771,6 +776,7 @@ function SelectedWorkout({
   mobile: boolean;
   date?: Date;
   schedule?: ReactNode;
+  returnToToday?: () => void;
   next?: WeeklyCoachSession;
   isCurrentWeek: boolean;
   isPending: boolean;
@@ -806,8 +812,7 @@ function SelectedWorkout({
     </div>
   );
 
-  function openNext(day: string) {
-    onSelectNext(day);
+  function focusWorkout() {
     requestAnimationFrame(() => {
       heading.current?.focus({ preventScroll: true });
       heading.current?.scrollIntoView({ block: "nearest" });
@@ -857,7 +862,17 @@ function SelectedWorkout({
               {date ? <time dateTime={format(date, "yyyy-MM-dd")}>
                 {isToday ? `Today · ${format(date, "MMM d")}` : format(date, "EEE, MMM d")}
               </time> : null}
-              {schedule}
+              <div className="weekly-session-tools">
+                {returnToToday ? (
+                  <button type="button" className="weekly-schedule-trigger weekly-today-trigger" onClick={() => {
+                    returnToToday();
+                    focusWorkout();
+                  }}>
+                    <CornerUpLeft size={15} aria-hidden="true" /> Today
+                  </button>
+                ) : null}
+                {schedule}
+              </div>
             </div>
           ) : null}
           <div className="weekly-workout-name">
@@ -902,7 +917,10 @@ function SelectedWorkout({
         </motion.div>
         {activity || mobile ? completionControls : null}
         {next && !isNext ? (
-          <button type="button" className="weekly-up-next" onClick={() => openNext(next.day)}>
+          <button type="button" className="weekly-up-next" onClick={() => {
+            onSelectNext(next.day);
+            focusWorkout();
+          }}>
             {mobile ? <span><small>Up next</small><strong>{next.title}</strong></span> : `Next · ${next.title}`}
             <ArrowRight size={mobile ? 18 : 16} aria-hidden="true" />
           </button>
@@ -1134,6 +1152,7 @@ export default function WeeklyPlanScreen({
   const [selectedWeekStartDate, setSelectedWeekStartDate] =
     useState(targetWeekStartDate);
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const focusTodayOnLoad = useRef(false);
   const [outcomePendingAction, setOutcomePendingAction] =
     useState<GoalOutcomeAction | null>(null);
   const [outcomeError, setOutcomeError] = useState<string | undefined>(
@@ -1273,6 +1292,15 @@ export default function WeeklyPlanScreen({
   const isCurrentWeek = screen
     ? screen.selectedWeekStartDate === screen.todayWeekStartDate
     : selectedWeekStartDate === targetWeekStartDate;
+
+  useEffect(() => {
+    if (!focusTodayOnLoad.current || !isCurrentWeek || screenQuery.isLoading) return;
+    focusTodayOnLoad.current = false;
+    const heading = document.getElementById("weekly-mobile-workout-title") ??
+      document.getElementById("weekly-schedule-title");
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView({ block: "nearest" });
+  }, [isCurrentWeek, screenQuery.isLoading, selectedWeekStartDate]);
   const isFutureWeek = screen
     ? differenceInCalendarWeeks(
         parseISO(screen.selectedWeekStartDate),
@@ -1314,13 +1342,35 @@ export default function WeeklyPlanScreen({
   };
 
   const phase = plan?.summary.phase ?? screen?.goal?.phase;
+  const weekType = plan && formatWeekType(plan.plan.weekType);
+  const mobileLoad = mobile && plan ? getWeekLoad(plan.plan.sessions) : undefined;
+  const weekStatus = !screen || isCurrentWeek
+    ? "This week"
+    : isFutureWeek
+      ? "Future"
+      : `${Math.abs(differenceInCalendarWeeks(
+          parseISO(screen.selectedWeekStartDate),
+          parseISO(screen.todayWeekStartDate),
+        ))}w ago`;
+  let weekContext = weekStatus;
+  if (mobileLoad && weekType) {
+    const count = mobileLoad.training.length;
+    if (isCurrentWeek && count > 0) {
+      const progress = mobileLoad.hasCompletion
+        ? `${mobileLoad.completed} of ${count} complete`
+        : `${count} ${count === 1 ? "session" : "sessions"}`;
+      weekContext = `${weekType} · ${progress}`;
+    } else {
+      weekContext = `${weekStatus} · ${weekType}`;
+    }
+  }
   const header = (
     <header className="weekly-header">
       <div className={mobile ? "sr-only" : undefined}>
         <h1>Your training week</h1>
         {plan ? (
           <p>
-            {formatWeekType(plan.plan.weekType)} week
+            {weekType} week
             {phase && formatWeekType(phase) !== formatWeekType(plan.plan.weekType)
               ? ` · ${formatWeekType(phase)} phase`
               : null}
@@ -1330,20 +1380,6 @@ export default function WeeklyPlanScreen({
         )}
       </div>
       <WeekNavigator
-        currentWeekOffsetLabel={
-          screen
-            ? screen.selectedWeekStartDate === screen.todayWeekStartDate
-              ? "This week"
-              : isFutureWeek
-                ? "Future"
-                : `${Math.abs(
-                    differenceInCalendarWeeks(
-                      parseISO(screen.selectedWeekStartDate),
-                      parseISO(screen.todayWeekStartDate),
-                    ),
-                  )}w ago`
-            : "Current"
-        }
         onPrevious={() => {
           if (screen?.previousWeekStartDate)
             setSelectedWeekStartDate(screen.previousWeekStartDate);
@@ -1352,13 +1388,16 @@ export default function WeeklyPlanScreen({
           if (screen?.nextWeekStartDate)
             setSelectedWeekStartDate(screen.nextWeekStartDate);
         }}
-        onCurrent={() =>
+        onCurrent={() => {
+          focusTodayOnLoad.current = mobile;
+          setSelectedDay(null);
           setSelectedWeekStartDate(
             screen?.todayWeekStartDate ?? targetWeekStartDate,
-          )
-        }
+          );
+        }}
         weekLabel={weekRangeLabel ?? ""}
-        weekContext={mobile && plan ? formatWeekType(plan.plan.weekType) : undefined}
+        weekContext={weekContext}
+        returnLabel={mobile ? "Today" : undefined}
         canGoPrevious={
           Boolean(screen?.canGoPrevious) &&
           !completionMutation.isPending &&
@@ -1422,7 +1461,7 @@ export default function WeeklyPlanScreen({
           ) : (
             <div className="weekly-skeleton" aria-hidden="true" />
           )}
-          <h2>{title}</h2>
+          <h2 id="weekly-schedule-title" tabIndex={-1}>{title}</h2>
           {!loading ? <p>{description}</p> : null}
           {!loading && (error || (!isFutureWeek && !isPastWeek)) ? (
             <Button
@@ -1560,15 +1599,19 @@ export default function WeeklyPlanScreen({
               date={mobile && selectedDayIndex < weekDayOrder.length
                 ? addDays(parseISO(selectedWeekStartDate), selectedDayIndex)
                 : undefined}
-              schedule={mobile ? (
+              schedule={mobileLoad ? (
                 <MobileWeekSchedule
                   sessions={sessions}
                   selectedDay={selectedSession.day}
                   todayDay={todayDay}
                   weekStartDate={selectedWeekStartDate}
+                  weekLoad={mobileLoad}
                   onSelect={setSelectedDay}
                 />
               ) : null}
+              returnToToday={mobile && todaySession && selectedSession.day !== todaySession.day
+                ? () => setSelectedDay(null)
+                : undefined}
               next={nextSession}
               isCurrentWeek={isCurrentWeek}
               isPending={completionMutation.isPending}

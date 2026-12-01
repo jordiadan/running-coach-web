@@ -5,9 +5,9 @@
   "extensions": {
     "weeklySchedule": {
       "reference": "DESIGN.md",
-      "layout": "Below 768px, a full-width workout leads with a schedule sheet available on demand. A seven-day map and persistent workout panel share the wider layout. Week review follows the workout and opens on demand on phones.",
-      "dataEncoding": "Outlined planned bars and solid recorded bars share the longest available duration as their scale. Bars run horizontally in the schedule sheet and vertically in the map. Separate checks show completion. The selected workout shows exact planned and recorded values.",
-      "semantics": "The wider layout uses chronological date tabs with arrow keys, Home and End and one labeled panel. Mobile schedule rows are buttons within a labeled dialog. Selection closes it and focuses the selected workout title. Missing dates are distinct from rest.",
+      "layout": "Below 768px, a full-width workout leads with the week type and progress in the existing week navigator. A schedule sheet opens on demand. A seven-day map and persistent workout panel share the wider layout. Week review follows the workout and opens on demand on phones.",
+      "dataEncoding": "Outlined planned bars and solid recorded bars use a shared scale in the desktop map. The mobile sheet pairs workout titles with modality and intensity and aligns planned and recorded durations at the trailing edge. Separate checks show completion.",
+      "semantics": "The wider layout uses chronological date tabs with arrow keys, Home and End and one labeled panel. Mobile schedule rows are buttons within a labeled dialog. Picking a session or returning to Today focuses the workout title. Missing dates are distinct from rest.",
       "motion": "The selected date surface in the map moves with a shared-layout spring. Workout content settles over 220ms. The mobile schedule slides into view over 260ms and supports drag dismissal. Reduced motion uses immediate updates."
     },
     "typographyMeta": {

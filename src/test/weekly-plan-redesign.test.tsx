@@ -116,6 +116,11 @@ describe("weekly training redesign regressions", () => {
     await waitFor(() => expect(title).toHaveFocus());
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.getByRole("list", { name: "Strength focus" })).toHaveTextContent("Core");
+
+    fireEvent.click(screen.getByRole("button", { name: "Today" }));
+    const todayTitle = await screen.findByRole("heading", { name: "Easy run" });
+    await waitFor(() => expect(todayTitle).toHaveFocus());
+    expect(screen.queryByRole("button", { name: "Today" })).not.toBeInTheDocument();
   });
 
   it("refreshes preparation through the parent without fetching an unready plan", async () => {

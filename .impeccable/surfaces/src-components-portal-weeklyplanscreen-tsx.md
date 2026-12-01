@@ -29,8 +29,9 @@ Taste's composition prompts produced three mobile interaction models.
 | Vertical agenda | Scan the week chronologically. Expand a session in its own row for instructions or results. | Good for planning and comparison. Rows above the expanded workout use the first viewport and push the prescription down as the week progresses. |
 | Day deck | Open one workout per page. Swipe or use adjacent-day buttons to move through the week. | Good for browsing consecutive workouts. Non-adjacent days cost several steps, and the deck hides weekly load without a separate index. |
 
-The workout-first direction puts the task first. The sheet borrows the agenda's
-readable chronology and common scale. This is an app surface, so it uses
+The workout-first direction puts the task first. The sheet uses the agenda's
+readable chronology and aligns exact durations for quick scanning. The desktop
+map uses a shared scale for comparisons. This is an app surface, so it uses
 training content and typography in place of Taste's landing-page photography,
 decorative stationery edges and reveal sequences.
 
@@ -45,10 +46,12 @@ to find from one screen.
 single reading column. Recorded sessions lead with measured results and
 comparison. Coaching notes and the original plan disclose when relevant.
 
-**Interaction:** The mobile schedule is a scrollable bottom sheet. A day
-selection returns focus to the workout title. A close button, Escape and drag
-dismiss it and restore trigger focus. Week review opens for actionable race
-states. Week controls stay in the same position for unavailable plans.
+**Interaction:** The mobile week navigator carries the week type and completion
+count. Today returns directly from another session or week. The schedule is a
+scrollable bottom sheet. Selecting a day or returning to Today focuses the
+workout title. The close button, Escape and dragging the handle dismiss the
+sheet and restore trigger focus. Week review opens for actionable race states.
+Week controls stay in the same position for unavailable plans.
 
 **States:** Prescriptions, manual completion, recorded activity, strength,
 mobility, recovery and missing days all have a readable place in the flow.

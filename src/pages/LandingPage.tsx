@@ -26,7 +26,7 @@ const sampleSessions = [
   {
     label: "Recorded run",
     title: "Easy aerobic run",
-    prescription: "8.4 km recorded · 43 min",
+    prescription: "8.4 km recorded · 43.2 min",
     notes: "View the synced activity alongside the original 42-minute prescription.",
     icon: Check,
   },
@@ -96,9 +96,9 @@ export default function LandingPage() {
               <figure>
                 <img
                   src={scheduleImage}
-                  alt="A seven-day schedule with outlined planned durations, solid recorded durations and separate completion checks"
-                  width={378}
-                  height={273}
+                  alt="The mobile week schedule with running, strength, mobility and rest days, plus planned and recorded durations and completion checks"
+                  width={780}
+                  height={1226}
                   loading="lazy"
                 />
                 <figcaption>Sample week and completion status</figcaption>
@@ -106,9 +106,9 @@ export default function LandingPage() {
               <figure>
                 <img
                   src={recordedImage}
-                  alt="A 42-minute prescription compared with an 8.4-kilometre run recorded in 43.2 minutes"
-                  width={342}
-                  height={286}
+                  alt="Mobile workout detail comparing a 42-minute plan with an 8.4-kilometre run recorded in 43.2 minutes"
+                  width={780}
+                  height={1150}
                   loading="lazy"
                 />
                 <figcaption>Sample activity compared with its prescription</figcaption>

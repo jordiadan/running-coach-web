@@ -43,15 +43,18 @@ share one surface. Arrow keys move among available days and Home and End jump
 to the first and last. The selection surface springs between dates.
 
 On phones, the workout takes the full width. Its pine header carries the date,
-title, status and prescribed duration. The reading area leads with the
+title, status and prescribed duration. The week navigator shows the training
+week and a completion count when available. The Today action returns to today's
+session from another day or week. The reading area leads with the
 instructions, strength focus or recovery notes. When an activity is recorded,
 exact durations, distance, the provider link and eligible execution feedback
 lead instead. The original prescription and secondary coaching notes open on
 demand. Completion follows the workout content.
 
 The Schedule button opens a bottom sheet with full-width chronological rows.
-Outlined planned time and solid recorded time share a scale in both the sheet
-and desktop map. Completion has its own check. Rest and unscheduled dates
+Titles lead, with modality and intensity below. Planned and recorded durations
+align at the trailing edge beside explicit completion checks. The desktop map
+keeps its shared duration scale. Rest and unscheduled dates
 remain distinct. Picking a session closes the sheet and focuses its title.
 Close, Escape and a downward drag dismiss the sheet.
 

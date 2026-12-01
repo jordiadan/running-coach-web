@@ -1,24 +1,24 @@
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 
 type WeekNavigatorProps = {
-  currentWeekOffsetLabel: string;
   onPrevious: () => void;
   onNext: () => void;
   onCurrent: () => void;
   weekLabel: string;
-  weekContext?: string;
+  weekContext: string;
+  returnLabel?: string;
   canGoPrevious: boolean;
   canGoNext: boolean;
   showReturnToCurrent: boolean;
 };
 
 export default function WeekNavigator({
-  currentWeekOffsetLabel,
   onPrevious,
   onNext,
   onCurrent,
   weekLabel,
   weekContext,
+  returnLabel = "This week",
   canGoPrevious,
   canGoNext,
   showReturnToCurrent,
@@ -40,12 +40,7 @@ export default function WeekNavigator({
           aria-atomic="true"
         >
           <span>{weekLabel}</span>
-          <span>
-            {currentWeekOffsetLabel === "Current"
-              ? "This week"
-              : currentWeekOffsetLabel}
-            {weekContext ? ` · ${weekContext}` : null}
-          </span>
+          <span>{weekContext}</span>
         </div>
         <button
           type="button"
@@ -59,7 +54,7 @@ export default function WeekNavigator({
       {showReturnToCurrent ? (
         <button type="button" className="weekly-return" onClick={onCurrent}>
           <CalendarDays size={15} aria-hidden="true" />
-          This week
+          {returnLabel}
         </button>
       ) : null}
     </nav>
