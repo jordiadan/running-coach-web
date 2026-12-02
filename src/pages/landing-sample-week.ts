@@ -1,7 +1,5 @@
 import type { WeeklyCoachSession } from "@/lib/portal-api";
 
-export const sampleWeekStart = "2026-11-30";
-
 const sampleLongRun: WeeklyCoachSession = {
   day: "SUN",
   modality: "RUN",
@@ -95,3 +93,34 @@ const sampleSchedule: Omit<WeeklyCoachSession, "placementReason">[] = [
 ];
 
 export const sampleSessions = sampleSchedule.map<WeeklyCoachSession>(session => ({ ...session, placementReason: "" }));
+
+export type Point = readonly [number, number];
+
+export const chartWidth = 700;
+export const chartHeight = 240;
+const chartMinutes = 90;
+
+export function minutesY(minutes: number) {
+  return 210 - minutes / chartMinutes * 180;
+}
+
+export const weekRoute: Point[] = [
+  [-28, 155],
+  ...sampleSessions.map((session, index): Point => [index * 100 + 50, minutesY(session.durationMinutes)]),
+  [728, 32],
+];
+
+export function coursePath(points: Point[], road = 0) {
+  return points.reduce((path, [x, y], index) => {
+    if (index === 0) return `M${x},${y}`;
+    const [previousX, previousY] = points[index - 1];
+    const previous = points[Math.max(0, index - 2)];
+    const next = points[Math.min(index + 1, points.length - 1)];
+    const graphHandle = (x - previousX) * .46;
+    const outX = graphHandle * (1 - road) + (x - previous[0]) * road / 6;
+    const inX = graphHandle * (1 - road) + (next[0] - previousX) * road / 6;
+    const outY = (y - previous[1]) * road / 6;
+    const inY = (next[1] - previousY) * road / 6;
+    return `${path} C${previousX + outX},${previousY + outY} ${x - inX},${y - inY} ${x},${y}`;
+  }, "");
+}

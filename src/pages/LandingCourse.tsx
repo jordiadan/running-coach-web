@@ -1,166 +1,198 @@
-import { useEffect, useRef } from "react";
-import { useScroll } from "framer-motion";
-import { Link } from "react-router-dom";
-import { ArrowDown, ArrowUpRight } from "lucide-react";
-import RunningCoachBrand from "@/components/RunningCoachBrand";
+import { useEffect, useRef, type RefObject } from "react";
 import start from "@/assets/landing/course-start.webp";
 import startMobile from "@/assets/landing/course-start-mobile.webp";
-import { sampleSessions } from "./landing-sample-week";
+import finish from "@/assets/landing/course-finish.webp";
+import { chartHeight, chartWidth, coursePath, weekRoute, type Point } from "./landing-sample-week";
 
-const desktopCourse = [50, 704, 235, 692, 370, 735, 594, 671, 755, 625, 932, 581, 920, 489, 909, 400, 771, 452, 812, 359];
-const mobileCourse = [50, 457, 267, 428, 546, 502, 744, 437, 862, 398, 986, 382, 927, 323, 878, 268, 906, 259, 951, 219];
-const baseline = [50, 610, 150, 610, 250, 610, 350, 610, 450, 610, 550, 610, 650, 610, 750, 610, 850, 610, 950, 610];
-const maximumMinutes = Math.max(...sampleSessions.map(session => session.durationMinutes));
-const monday = sampleSessions[0];
+const openingWide: Point[] = [[-0.04, .94], [.11, .87], [.23, .88], [.37, .82], [.54, .83], [.68, .75], [.84, .74], [.95, .65], [1.04, .64]];
+const openingPortrait: Point[] = [[-.07, .5], [.09, .49], [.23, .51], [.38, .48], [.55, .49], [.65, .45], [.81, .46], [.92, .4], [1.06, .39]];
+const finishWide: Point[] = [[.38, 1.05], [.47, .94], [.55, .86], [.61, .8], [.65, .75], [.66, .72], [.65, .694], [.62, .676], [.58, .66]];
+const finishPortrait: Point[] = [[.94, 1.06], [.93, .95], [.92, .86], [.90, .80], [.85, .745], [.74, .70], [.59, .675], [.39, .659], [.20, .655]];
 
-function interpolate(from: number, to: number, amount: number) {
+function mix(from: number, to: number, amount: number) {
   return from + (to - from) * amount;
 }
 
-function between(value: number, from: number, to: number) {
-  return Math.max(0, Math.min(1, (value - from) / (to - from)));
+function cue(value: number, start: number, end: number) {
+  const progress = Math.max(0, Math.min(1, (value - start) / (end - start)));
+  return progress * progress * (3 - 2 * progress);
 }
 
-function coursePath(points: number[]) {
-  return `M${points.slice(0, 2).join(" ")} C${points.slice(2, 8).join(" ")} C${points.slice(8, 14).join(" ")} C${points.slice(14).join(" ")}`;
-}
-
-export default function LandingCourse() {
-  const film = useRef<HTMLElement>(null);
-  const course = useRef<SVGPathElement>(null);
+export default function LandingCourse({
+  film,
+  plot,
+  finale,
+}: {
+  film: RefObject<HTMLElement>;
+  plot: RefObject<HTMLDivElement>;
+  finale: RefObject<HTMLElement>;
+}) {
+  const stage = useRef<HTMLDivElement>(null);
+  const route = useRef<SVGPathElement>(null);
   const trace = useRef<SVGPathElement>(null);
-  const { scrollYProgress } = useScroll({ target: film, offset: ["start start", "end end"] });
+  const marker = useRef<SVGCircleElement>(null);
+  const bridge = useRef<SVGPathElement>(null);
+  const finishRoute = useRef<SVGPathElement>(null);
+  const finishMarker = useRef<SVGCircleElement>(null);
 
   useEffect(() => {
-    const mobile = window.matchMedia("(max-width: 700px)");
+    const root = film.current;
+    const frame = stage.current;
+    const chart = plot.current;
+    const closing = finale.current;
+    if (!root || !frame || !chart || !closing || !route.current || !trace.current ||
+      !marker.current || !bridge.current || !finishRoute.current || !finishMarker.current) return;
+    const routePath = route.current;
+    const tracePath = trace.current;
+    const waypoint = marker.current;
+    const connection = bridge.current;
+    const closingPath = finishRoute.current;
+    const closingWaypoint = finishMarker.current;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-
+    const portrait = window.matchMedia("(max-width: 700px) and (max-aspect-ratio: 1/1)");
+    let animation = 0;
+    let draw = () => {};
     let lastFrame: number | undefined;
-    let lastMobile: boolean | undefined;
 
-    function draw(progress: number) {
-      if (!film.current || !course.current || !trace.current) return;
-      const frame = reduced.matches ? 0 : progress;
-      const isMobile = mobile.matches;
-      if (frame === lastFrame && isMobile === lastMobile) return;
-      lastFrame = frame;
-      lastMobile = isMobile;
+    function measure() {
+      if (!root || !frame || !chart || !closing) return;
+      root.classList.toggle("is-directed", !reduced.matches);
+      if (reduced.matches) return;
+      const { width, height } = frame.getBoundingClientRect();
+      const bounds = root.getBoundingClientRect();
+      const graph = chart.getBoundingClientRect();
+      const start = bounds.top + window.scrollY;
+      const graphTop = graph.top + window.scrollY;
+      lastFrame = undefined;
+      const finishTop = closing.getBoundingClientRect().top + window.scrollY;
+      const lastScroll = bounds.bottom + window.scrollY - height;
+      const inPortrait = portrait.matches;
+      const road = (inPortrait ? openingPortrait : openingWide).map(([x, y]): Point => [x * width, y * height]);
+      const exit = (inPortrait ? finishPortrait : finishWide).map(([x, y]): Point => [x * width, y * height]);
+      closingPath.setAttribute("d", coursePath(exit, 1));
+      const closingLength = closingPath.getTotalLength();
+      const [finishX, finishY] = exit[exit.length - 1];
+      closingWaypoint.setAttribute("cx", String(finishX));
+      closingWaypoint.setAttribute("cy", String(finishY));
+      const graphPoints = weekRoute.map(([x, y]): Point => [
+        graph.left - bounds.left + x / chartWidth * graph.width,
+        graphTop + y / chartHeight * graph.height,
+      ]);
 
-      const shape = isMobile ? mobileCourse : desktopCourse;
-      const flatten = between(frame, 0.21, 0.69);
-      const points = shape.map((point, index) => interpolate(point, baseline[index], flatten));
-      const path = coursePath(points);
-      course.current.setAttribute("d", path);
-      trace.current.setAttribute("d", path);
+      draw = () => {
+        const scroll = Math.max(start, Math.min(window.scrollY, lastScroll));
+        if (scroll === lastFrame) return;
+        lastFrame = scroll;
+        const travel = (scroll - start) / height;
+        const arrival = (graphTop - scroll) / height;
+        const departure = (finishTop - scroll) / height;
+        const turnIntoWeek = 1 - cue(arrival, .63, 1.28);
+        const openingCut = cue(travel, .16, .73);
+        const daylight = 1 - cue(departure, .06, .86);
+        const bridgeIn = 1 - cue(departure, .60, .85);
+        const bridgeOut = cue(departure, .08, .42);
+        const finishDraw = 1 - cue(departure, .17, .7);
 
-      const travelled = interpolate(0.13, 1, between(frame, 0, 0.78));
-      const waypoint = trace.current.getPointAtLength(trace.current.getTotalLength() * travelled);
-      const style = film.current.style;
-      style.setProperty("--course-marker-x", `${waypoint.x / 10}%`);
-      style.setProperty("--course-marker-y", `${waypoint.y / 8}%`);
-      const wipe = between(frame, 0.10, 0.45);
-      const bottom = interpolate(124, -35, wipe);
-      style.setProperty("--course-wipe-left", `${bottom + 32}%`);
-      style.setProperty("--course-wipe-right", `${bottom}%`);
-      style.setProperty("--course-zoom", String(interpolate(1, 1.16, wipe)));
-      style.setProperty("--course-photo", wipe === 1 ? "hidden" : "visible");
-      style.setProperty("--course-type-travel", `${between(frame, 0, 0.25) * 7}vw`);
-      const opening = 1 - between(frame, 0.15, 0.34);
-      style.setProperty("--course-opening", String(opening));
-      style.setProperty("--course-opening-links", opening > 0 ? "auto" : "none");
-      const title = between(frame, 0.45, 0.59);
-      style.setProperty("--course-title", String(title));
-      style.setProperty("--course-title-visibility", title > 0 ? "visible" : "hidden");
-      style.setProperty("--course-plot", String(between(frame, 0.51, 0.77)));
-      style.setProperty("--course-bars", String(between(frame, 0.55, 0.87)));
-      style.setProperty("--course-actual", String(between(frame, 0.75, 0.88)));
-      style.setProperty("--course-drawn", String(travelled * 100));
+        const points = graphPoints.map(([x, y], index): Point => {
+          const [roadX, roadY] = road[index];
+          return [
+            mix(roadX, x, turnIntoWeek),
+            mix(roadY, y - scroll, turnIntoWeek),
+          ];
+        });
+
+        const path = coursePath(points, 1 - turnIntoWeek);
+        const [endX, endY] = points[points.length - 1];
+        const bendX = width <= 700 ? width * .988 : endX + Math.min(width * .01, 12);
+        // Keep the extension attached to Sunday's trace and to the visible tip of the road.
+        if (bridgeIn > 0 && bridgeOut > 0) {
+          const tip = closingPath.getPointAtLength(closingLength * finishDraw);
+          const middleY = mix(endY, tip.y, .58);
+          connection.setAttribute("d", `M${endX},${endY}
+            C${bendX},${endY} ${bendX},${middleY} ${bendX},${middleY}
+            S${bendX},${tip.y} ${tip.x},${tip.y}`);
+        }
+        routePath.setAttribute("d", path);
+        tracePath.setAttribute("d", path);
+
+        const drawn = mix(.34, 1, cue(travel, 0, .86));
+        const markerOpacity = 1 - turnIntoWeek;
+        if (markerOpacity > 0) {
+          const end = points[points.length - 1];
+          const position = drawn < 1 ? tracePath.getPointAtLength(tracePath.getTotalLength() * drawn) : null;
+          waypoint.setAttribute("cx", String(position?.x ?? end[0]));
+          waypoint.setAttribute("cy", String(position?.y ?? end[1]));
+        }
+        frame.style.setProperty("--trace", String(drawn * 100));
+        frame.style.setProperty("--waypoint", String(markerOpacity));
+        chart.style.setProperty("--plot-set", String(turnIntoWeek));
+        root.style.setProperty("--plot-approach", String(cue(arrival, .6, 1.3)));
+        frame.style.setProperty("--bridge-trace", String(bridgeIn * 100));
+        frame.style.setProperty("--bridge-opacity", String(bridgeOut));
+        frame.style.setProperty("--finish-trace", String(finishDraw * 100));
+        frame.style.setProperty("--finish-waypoint", String(1 - cue(departure, .05, .2)));
+        frame.style.setProperty("--opening-edge", `${mix(114, -30, openingCut)}%`);
+        frame.style.setProperty("--opening-shift", String(mix(1, 1.12, openingCut)));
+        frame.style.setProperty("--opening-visibility", openingCut === 1 ? "hidden" : "visible");
+        frame.style.setProperty("--finish-edge", `${mix(129, -28, daylight)}%`);
+        frame.style.setProperty("--finish-shift", String(mix(1.17, 1, daylight)));
+        frame.style.setProperty("--finish-visibility", daylight === 0 ? "hidden" : "visible");
+        closing.style.setProperty("--finish-entry", String(1 - cue(departure, 0, .58)));
+      };
+
+      draw();
     }
 
-    function redraw() {
-      draw(scrollYProgress.get());
+    function onScroll() {
+      if (animation || reduced.matches) return;
+      animation = window.requestAnimationFrame(() => {
+        animation = 0;
+        draw();
+      });
     }
 
-    redraw();
-    const unsubscribe = scrollYProgress.on("change", draw);
-    mobile.addEventListener("change", redraw);
-    reduced.addEventListener("change", redraw);
+    const observer = new ResizeObserver(measure);
+    observer.observe(root);
+    observer.observe(frame);
+    observer.observe(chart);
+    observer.observe(closing);
+    reduced.addEventListener("change", measure);
+    portrait.addEventListener("change", measure);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    measure();
+
     return () => {
-      unsubscribe();
-      mobile.removeEventListener("change", redraw);
-      reduced.removeEventListener("change", redraw);
+      observer.disconnect();
+      window.cancelAnimationFrame(animation);
+      reduced.removeEventListener("change", measure);
+      portrait.removeEventListener("change", measure);
+      window.removeEventListener("scroll", onScroll);
+      root.classList.remove("is-directed");
     };
-  }, [scrollYProgress]);
+  }, [film, plot, finale]);
 
   return (
-    <section className="landing-course" ref={film} aria-labelledby="landing-title">
-      <div className="landing-stage" aria-hidden="true">
-        <picture className="landing-opening-photo">
-          <source media="(max-width: 700px)" srcSet={startMobile} width={780} height={1170} />
-          <img src={start} width={1800} height={1200} fetchPriority="high" alt="" />
-        </picture>
+    <div className="landing-stage" ref={stage} aria-hidden="true">
+      <picture className="landing-shot landing-shot-start">
+        <source media="(max-width: 700px) and (max-aspect-ratio: 1/1)" srcSet={startMobile} width={780} height={1170} />
+        <img src={start} width={1800} height={1200} fetchPriority="high" alt="" />
+      </picture>
 
-        <div className="landing-board-heading">
-          <strong><span>The week</span><span>takes shape.</span></strong>
-          <p>Sample week · Planned and recorded minutes</p>
-        </div>
-
-        <div className="landing-board-plot">
-          <div className="landing-board-days">
-            {sampleSessions.map(session => (
-              <div className="landing-board-day" key={session.day}>
-                <div className="landing-board-bars">
-                  {session.durationMinutes > 0 && (
-                    <span className="landing-board-bar" style={{ height: `${session.durationMinutes / maximumMinutes * 100}%` }} />
-                  )}
-                  {session.syncedActivity && (
-                    <span className="landing-board-bar is-actual" style={{ height: `${session.syncedActivity.durationMinutes / maximumMinutes * 100}%` }} />
-                  )}
-                </div>
-                <span className="landing-board-day-name">{session.day}</span>
-                <span>{session.durationMinutes ? `${session.durationMinutes}′` : "Rest"}</span>
-              </div>
-            ))}
-          </div>
-          <p className="landing-board-result">
-            <span className="landing-board-key" />
-            Monday <strong>{monday.durationMinutes} min planned</strong>
-            <ArrowUpRight size={16} />
-            <strong>{monday.syncedActivity?.durationMinutes} min recorded</strong>
-          </p>
-        </div>
-
-        <svg className="landing-course-line" viewBox="0 0 1000 800" preserveAspectRatio="none" focusable="false">
-          <path ref={course} className="landing-course-track" d={coursePath(desktopCourse)} />
-          <path ref={trace} className="landing-course-trace" d={coursePath(desktopCourse)} pathLength="100" />
-        </svg>
-        <span className="landing-course-marker" />
+      <div className="landing-shot landing-shot-finish">
+        <img src={finish} width={1550} height={1034} fetchPriority="low" decoding="async" alt="" />
       </div>
 
-      <div className="landing-course-flow">
-        <div className="landing-opening">
-          <header className="landing-header">
-            <RunningCoachBrand />
-            <nav aria-label="Main navigation">
-              <Link to="/login">Log in <ArrowUpRight size={17} aria-hidden="true" /></Link>
-            </nav>
-          </header>
+      <svg className="landing-route" width="100%" height="100%" focusable="false">
+        <path ref={route} className="landing-track" />
+        <path ref={trace} className="landing-trace" pathLength="100" />
+        <circle ref={marker} className="landing-waypoint" r="5" />
+        <path ref={bridge} className="landing-bridge" pathLength="100" />
+      </svg>
 
-          <div className="landing-opening-copy">
-            <h1 id="landing-title"><span><span>Every run</span></span><span><span>has a point.</span></span></h1>
-            <p>A weekly running plan built around you.</p>
-            <Link className="landing-action" to="/login">
-              Build your plan <ArrowUpRight size={20} aria-hidden="true" />
-            </Link>
-          </div>
-
-          <div className="landing-opening-foot">
-            <span>Scroll to follow the route</span>
-            <a href="#sample-plan">Explore the sample week <ArrowDown size={17} aria-hidden="true" /></a>
-          </div>
-        </div>
-        <div className="landing-course-spacer" aria-hidden="true" />
-      </div>
-    </section>
+      <svg className="landing-route landing-route-finish" width="100%" height="100%" focusable="false">
+        <path ref={finishRoute} className="landing-finish-trace" pathLength="100" />
+        <circle ref={finishMarker} className="landing-finish-waypoint" r="5" />
+      </svg>
+    </div>
   );
 }

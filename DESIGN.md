@@ -12,7 +12,8 @@ colors:
   strava: "#fc5200"
   landing-night: "#09172d"
   landing-board: "#132d5d"
-  landing-paper: "#edf0e9"
+  landing-white: "#f6f7ed"
+  landing-muted: "#c1d0ed"
   landing-signal: "#e4fa62"
 typography:
   display:
@@ -84,18 +85,19 @@ use the existing workflow.
 
 ## Public landing page
 
-Course Trace uses a full-bleed running photograph, Barlow Condensed display
-type and a yellow course line on a blue field. As the page scrolls, a diagonal
-wipe exposes the training story. The course line straightens into the baseline
-for seven planned days, then Monday’s recorded duration appears beside its
-planned duration. The composition uses its own portrait photograph and path
-on phones. Reduced motion presents an inline photograph and a static chart.
+Course Trace uses full-bleed running photography, Barlow Condensed display
+type, and a yellow course line on a cobalt stage. As the opening photograph
+shutters away, the line bends into the planned durations for seven selectable
+days. The local sample uses the same session data shape as the portal. The
+selected waypoint reveals workout guidance, completion, and available recorded
+metrics. The layout puts the plot beside the workout on wide screens and above
+it on phones, with one full-height touch target per day.
 
-The pale field that follows contains the shared week map and workout detail with
-clearly labeled illustrative sessions. The sample supports keyboard, touch and
-pointer input and runs locally. A closing photograph returns to the runner
-and leads to the existing sign-in flow. The opening, portrait and closing
-photographs are ImageGen campaign imagery.
+The line leaves the plot as the road photograph opens and the closing title
+emerges. Opening and closing paths follow separate screen-specific geometry.
+The photographs are existing ImageGen campaign imagery. Reduced motion keeps
+both photographs and the fully formed chart in the normal scroll flow. The
+primary action leads to the existing sign-in flow.
 
 Login uses the existing split composition. Privacy and the fallback route use
 the reading layout. These surfaces use the shared system above.
