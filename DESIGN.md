@@ -66,11 +66,11 @@ locates the selected workout and connects the stages of setup.
 
 Today leads, with the next or first available session as fallback. The wide
 layout shows seven selectable days, their titles and the selected prescription.
-Phones use a short seven-day ribbon above the same workout. A schedule sheet
-keeps all titles, modalities and exact durations scannable in one place. Today
-returns to the current session from another day or week.
+Phones use seven compact date tabs above the workout. The Schedule sheet
+pairs exact session durations with aligned planned and recorded bars on one
+scale. Today returns to the current session from another day or week.
 
-The plot uses one duration scale for both planned and recorded minutes.
+The desktop plot uses one duration scale for both planned and recorded minutes.
 Circles mark planned sessions, diamonds identify key sessions, and a distinct
 hollow marker at zero represents prescribed rest. A blank date and a break
 in the line indicate missing plan data. Offset stems show recorded durations.
@@ -79,11 +79,12 @@ uses a crosshair and an underline. Date tabs support arrow keys, Home and End,
 and expose the same selection and duration information to assistive technology.
 
 Workout instructions use the canonical backend text verbatim. Keep modality,
-intensity, completion and planned minutes beside the title. Completion follows
-the content. Recorded sessions show exact durations on a shared scale, distance,
-the source link, and eligible execution feedback with a score on a 0–100
-rail. On phones the original prescription opens beneath the result. Draw
-interval segments only when structured timing is available from the backend.
+intensity and completion beside the title, with planned minutes for workouts
+without recorded activity. Recorded sessions lead with distance and the paired
+planned and recorded durations. Eligible feedback groups the score with its
+duration, intensity and structure verdicts. The source link follows the
+comparison. On phones the original prescription opens beneath the result.
+Draw interval segments only when structured timing is available from the backend.
 
 Week review holds the objective, metrics and race goal. On phones it starts
 expanded when the race goal has an available action. Navigation moves from the
@@ -92,16 +93,21 @@ retain week navigation and expose a retry where the existing workflow allows it.
 
 ## Setup and settings
 
-Setup uses a labeled checkpoint line above the task on phones and beside it
-on desktop. Checkpoints reflect server progression. The current task owns
-the heading and primary action. Source selection uses native radios with one
+Setup uses a labeled checkpoint line above the task on phones and to its left
+on desktop. The line and completed checkpoints reflect server progression.
+The desktop index includes the selected source and saved profile status.
+The current task owns its heading and primary action. Source selection uses one
+set of native radios and one
 authorization action. First-plan preparation, failure and readiness show the
 next available action and keep the saved setup available on demand.
 
-Connections use ruled provider rows with separate status, capability and
-actions. Profile pairs an editable training schedule and goal with an athlete
-summary and the original heart-rate zones. Keep save feedback adjacent to the
-submit action and preserve draft protection and source replacement confirmation.
+Connections put the active provider in a Course Trace field and give the
+available provider a separate action row. Switching guidance opens on demand.
+Profile uses a sticky desktop index and a compact mobile index to jump to
+personal details, training days, the race goal when present and heart-rate zones.
+A flag in the editable week follows the preferred long run day. Keep save
+feedback adjacent to the submit action and preserve draft protection and
+source replacement confirmation.
 
 ## Authentication and motion
 
@@ -112,8 +118,9 @@ same header with a focused reading layout.
 
 Motion explains selection or progress. A shared spring moves the guide
 between workout dates. The selected workout settles over 220ms and the
-execution rail fills once over 360ms. Destination changes swap the content
-immediately. The setup heading and action communicate readiness immediately,
+execution rail fills once over 360ms. Recorded duration bars fill over 260ms.
+Destination changes swap the content immediately. The setup heading and action
+communicate readiness immediately,
 as the check draws in once. Reduced motion keeps the guide, check and rail in
 their final position and suppresses spatial transitions.
 

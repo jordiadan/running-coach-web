@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { format, parseISO, startOfToday } from "date-fns";
 import { motion, useReducedMotion } from "framer-motion";
-import { CalendarIcon, Check, RefreshCcw } from "lucide-react";
+import { CalendarIcon, Check, Flag, RefreshCcw } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import "./portal.css";
 import { Button } from "@/components/ui/button";
@@ -401,32 +401,23 @@ export default function ProfileScreen({
       {!isOnboarding && <div className="portal-page-heading">
         <h1>Your profile<span className="portal-title-dot" aria-hidden="true">.</span>
         </h1>
-        <p>A plan that fits your goals, and your week.</p>
+        <p>Manage your training days, goal and heart-rate zones.</p>
       </div>}
       <div className="profile-layout">
-        {!isOnboarding && <aside className="profile-identity" aria-label="Athlete overview">
-          <div className="profile-monogram" aria-hidden="true">{(savedForm.displayName.trim() || "Runner").split(/\s+/).slice(0, 2).map(name => name[0]).join("")}</div>
-          <div className="profile-identity-name">
-            <h2>{savedForm.displayName || "Your athlete profile"}</h2>
-            <p>{trainingGoalOptions.find(option => option.code === savedForm.trainingGoal)?.label || "Athlete profile"}</p>
-          </div>
-          <dl className="profile-summary">
-            <div>
-              <dt>Running days</dt>
-              <dd>{savedForm.runningDays.length}<span> / week</span>
-              </dd>
-            </div>
-            <div>
-              <dt>Long run</dt>
-              <dd>{allDays.find(day => day.value === savedForm.longRunPreferredDay)?.full}</dd>
-            </div>
-          </dl>
-        </aside>}
+        {!isOnboarding && (
+          <nav className="profile-index" aria-label="Profile sections">
+            {savedForm.displayName && <p className="profile-index-name">{savedForm.displayName}</p>}
+            <a href="#profile-essentials-heading">Personal details</a>
+            <a href="#profile-rhythm-heading">Training week</a>
+            {form.trainingGoal === "prepare_for_race" && <a href="#profile-race-heading">Race goal</a>}
+            <a href="#profile-zones-heading">Heart-rate zones</a>
+          </nav>
+        )}
         <form className="profile-editor" onSubmit={handleSubmit}>
           <fieldset disabled={saveMutation.isPending} className="profile-fields">
             <section className="profile-section" aria-labelledby="profile-essentials-heading">
               <div className={isOnboarding ? "sr-only" : "profile-section-heading"}>
-                <h2 id="profile-essentials-heading">The essentials</h2>
+                <h2 id="profile-essentials-heading" tabIndex={-1}>Personal details</h2>
                 {!isOnboarding && <p>Your name and what you're training for.</p>}
               </div>
               <div className="profile-essentials-grid">
@@ -467,7 +458,7 @@ export default function ProfileScreen({
             </section>
             <section className="profile-section" aria-labelledby="profile-rhythm-heading">
               <div className="profile-section-heading">
-                <h2 id="profile-rhythm-heading">{isOnboarding ? "Your week" : "Your training rhythm"}</h2>
+                <h2 id="profile-rhythm-heading" tabIndex={-1}>{isOnboarding ? "Your week" : "Training week"}</h2>
                 {!isOnboarding && <p>Make room for running, and for everything else.</p>}
               </div>
               <fieldset className="profile-running-days" aria-describedby="running-days-hint">
@@ -477,9 +468,10 @@ export default function ProfileScreen({
                   {allDays.map(day => {
                     const active = form.runningDays.includes(day.value);
                     const locked = active && form.runningDays.length === 4;
-                    return <button key={day.value} type="button" aria-label={day.full} aria-pressed={active} aria-disabled={locked} onClick={() => toggleDay(day.value)}>
+                    const isLongRun = active && form.longRunPreferredDay === day.value;
+                    return <button key={day.value} type="button" aria-label={day.full} aria-pressed={active} aria-disabled={locked} aria-describedby={isLongRun ? "profile-long-run-hint" : undefined} onClick={() => toggleDay(day.value)}>
                       <span>{day.label}</span>
-                      <span className="profile-day-indicator" aria-hidden="true">{active ? isOnboarding ? <motion.svg width="14" height="14" viewBox="0 0 24 24" fill="none" initial={reduceMotion ? false : { scale: 0.75 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 32 }}><motion.path d="m5 12 4 4L19 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" initial={reduceMotion ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: reduceMotion ? 0 : 0.16 }} /></motion.svg> : <Check size={14} strokeWidth={2} /> : <span />}</span>
+                      <span className="profile-day-indicator" aria-hidden="true">{isLongRun ? <Flag size={14} /> : active ? isOnboarding ? <motion.svg width="14" height="14" viewBox="0 0 24 24" fill="none" initial={reduceMotion ? false : { scale: 0.75 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 32 }}><motion.path d="m5 12 4 4L19 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" initial={reduceMotion ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: reduceMotion ? 0 : 0.16 }} /></motion.svg> : <Check size={14} strokeWidth={2} /> : <span />}</span>
                     </button>;
                   })}
                 </div>
@@ -488,7 +480,7 @@ export default function ProfileScreen({
               <div className="profile-long-run">
                 <div>
                   <Label htmlFor="long-run-day">Preferred long run day</Label>
-                  {!isOnboarding && <p className="profile-field-hint">The anchor of your training week.</p>}
+                  <p id="profile-long-run-hint" className="profile-field-hint"><Flag size={14} aria-hidden="true" /> Marks your preferred long run day.</p>
                 </div>
                 <select id="long-run-day" name="longRunPreferredDay" value={form.longRunPreferredDay} onChange={event => setForm(prev => ({ ...prev, longRunPreferredDay: event.target.value }))}>
                   {allDays.filter(day => form.runningDays.includes(day.value)).map(day => <option key={day.value} value={day.value}>{day.full}</option>)}
@@ -515,7 +507,7 @@ export default function ProfileScreen({
                 transition={{ duration: 0.45, ease: "easeOut" }}
               >
                 <div className="profile-section-heading">
-                  <h2>Race goal</h2>
+                  <h2 id="profile-race-heading" tabIndex={-1}>Race goal</h2>
                   {!isOnboarding && <p>Your next start line, and how you want to reach it.</p>}
                 </div>
                 <div className="space-y-3">
@@ -692,7 +684,7 @@ export default function ProfileScreen({
             </Button>
           </div>
         </form>
-        {!isOnboarding && <div className="profile-zones">
+        {!isOnboarding && <div className="profile-zones" id="profile-zones-heading" tabIndex={-1}>
           <HeartRateZones zones={profileQuery.data?.heartRateZones} />
         </div>}
       </div>

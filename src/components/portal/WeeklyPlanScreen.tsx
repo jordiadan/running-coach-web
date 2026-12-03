@@ -12,6 +12,12 @@ import { addDays, differenceInCalendarWeeks, format, parseISO } from "date-fns";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
+  ArrowDown,
+  ArrowUp,
+  CircleMinus,
+  CircleHelp,
+  CircleX,
+  Minus,
   ExternalLink,
   Flag,
   CalendarOff,
@@ -185,6 +191,20 @@ function SyncedActivityBadge({ session }: { session: WeeklyCoachSession }) {
   );
 }
 
+const executionMarks = {
+  ON_TARGET: Check,
+  AS_PLANNED: Check,
+  SHORTER: ArrowDown,
+  LONGER: ArrowUp,
+  TOO_HIGH: ArrowUp,
+  TOO_LOW: ArrowDown,
+  MIXED: CircleMinus,
+  PARTIAL: CircleMinus,
+  OFF_PLAN: CircleX,
+  NOT_APPLICABLE: Minus,
+  UNKNOWN: CircleHelp,
+};
+
 function ExecutionFeedbackDetails({
   evaluation,
 }: {
@@ -253,15 +273,22 @@ function ExecutionFeedbackDetails({
       </div>
       <dl>
         {[
-          ["Duration", durationLabels[evaluation.durationExecution]],
-          ["Intensity", intensityLabels[evaluation.intensityExecution]],
-          ["Structure", structureLabels[evaluation.structureExecution]],
-        ].map(([label, value]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
+          { label: "Duration", value: durationLabels[evaluation.durationExecution], status: evaluation.durationExecution },
+          { label: "Intensity", value: intensityLabels[evaluation.intensityExecution], status: evaluation.intensityExecution },
+          { label: "Structure", value: structureLabels[evaluation.structureExecution], status: evaluation.structureExecution },
+        ].map(({ label, value, status }) => {
+          const Mark = executionMarks[status];
+          const onTarget = status === "ON_TARGET" || status === "AS_PLANNED";
+          return (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>
+                <Mark size={16} className={onTarget ? "is-on-target" : undefined} aria-hidden="true" />
+                {value}
+              </dd>
+            </div>
+          );
+        })}
       </dl>
     </section>
   );
@@ -280,7 +307,7 @@ function RecordedActivity({ session }: { session: WeeklyCoachSession }) {
     <section className="weekly-recorded" aria-label="Recorded activity">
       <div>
         <h3>Recorded activity</h3>
-        <strong>{formatDecimal(activity.distanceKm)} km</strong>
+        <strong className="weekly-recorded-distance">{formatDecimal(activity.distanceKm)} km</strong>
       </div>
       {maxMinutes > 0 ? (
         <dl aria-label="Planned and recorded duration">
@@ -506,7 +533,7 @@ function MobileWeekSchedule({
   const pickedDay = useRef(false);
   const weekStart = parseISO(weekStartDate);
   const byDay = new Map(sessions.map(session => [session.day, session]));
-  const { planned, completed, training, hasCompletion } = weekLoad;
+  const { planned, completed, training, hasCompletion, hasRecorded, maxMinutes } = weekLoad;
 
   return (
     <Drawer open={open} onOpenChange={setOpen} autoFocus handleOnly shouldScaleBackground={false}>
@@ -539,6 +566,11 @@ function MobileWeekSchedule({
                 {hasCompletion ? <span>{completed} of {training.length} complete</span> : null}
               </p>
             ) : null}
+            {maxMinutes > 0 && <div className="weekly-sheet-legend" aria-hidden="true">
+              {planned > 0 && <span><i />Planned</span>}
+              {hasRecorded && <span><i className="is-recorded" />Recorded</span>}
+              <span>0–{formatDecimal(maxMinutes)} min</span>
+            </div>}
           </header>
           <ol className="weekly-sheet-days">
             {weekDayOrder.map((day, index) => {
@@ -579,7 +611,12 @@ function MobileWeekSchedule({
                               {intensityLabels[session.intensityCategory] ?? session.intensityCategory} intensity
                             </span>
                           ) : null}
+                          {session.role === "KEY" && <span className="weekly-sheet-key"><span className="weekly-key-marker" aria-hidden="true" />Key</span>}
                         </span>
+                        {(minutes > 0 || recorded > 0) && <span className="weekly-sheet-load" aria-hidden="true">
+                          {minutes > 0 && <span style={{ width: `${boundedPercent(minutes, maxMinutes)}%` }} />}
+                          {recorded > 0 && <span className="is-recorded" style={{ width: `${boundedPercent(recorded, maxMinutes)}%` }} />}
+                        </span>}
                       </span>
                       <span className="weekly-sheet-status">
                         {minutes > 0 ? <span className="weekly-sheet-duration">{formatDecimal(minutes)} min <span className="sr-only">planned</span></span> : null}
@@ -666,7 +703,7 @@ function WeekMap({
         </p>
       </div>
       <div className="weekly-map-grid" role="tablist" aria-label="Sessions by day">
-        {maxMinutes > 0 && (
+        {!mobile && maxMinutes > 0 && (
           <svg className="weekly-course-trace" viewBox="0 0 700 100" preserveAspectRatio="none" aria-hidden="true">
             <path d="M0 50H700 M0 100H700" className="weekly-course-gridline" vectorEffect="non-scaling-stroke" />
             <path d={plannedTrace} className="weekly-course-line" vectorEffect="non-scaling-stroke" />
@@ -712,7 +749,7 @@ function WeekMap({
                 aria-label={`${dateLabel}: No session`}
               >
                 {dayLabel}
-                {maxMinutes > 0 ? <span className="weekly-map-plot" /> : null}
+                {!mobile && maxMinutes > 0 ? <span className="weekly-map-plot" /> : null}
                 {!mobile && <span className="weekly-map-kind">No plan</span>}
               </span>
             );
@@ -744,7 +781,7 @@ function WeekMap({
                 />
               ) : null}
               {dayLabel}
-              {maxMinutes > 0 ? (
+              {!mobile && maxMinutes > 0 ? (
                 <span className="weekly-map-plot" aria-hidden="true">
                   <span
                     className={`weekly-course-point${session.role === "KEY" ? " is-key" : ""}${isRest ? " is-rest" : ""}`}
@@ -769,12 +806,12 @@ function WeekMap({
           );
         })}
       </div>
-      {maxMinutes > 0 ? (
+      {!mobile && maxMinutes > 0 ? (
         <div className="weekly-map-legend">
           {planned > 0 ? <span><i className="is-planned" aria-hidden="true" />Planned</span> : null}
           {sessions.some(session => session.role === "KEY") ? <span><i className="is-key" aria-hidden="true" />Key session</span> : null}
           {hasRecorded ? <span><i className="is-recorded" aria-hidden="true" />Recorded</span> : null}
-          {completed > 0 && !mobile ? <span><Check size={12} className="weekly-map-legend-check" aria-hidden="true" />Complete</span> : null}
+          {completed > 0 ? <span><Check size={12} className="weekly-map-legend-check" aria-hidden="true" />Complete</span> : null}
           <span className="weekly-map-scale">Scale 0–{formatDecimal(maxMinutes)} min</span>
         </div>
       ) : null}
@@ -916,7 +953,7 @@ function SelectedWorkout({
               ) : null}
             </div>
           </div>
-          {!isRest ? (
+          {!isRest && !activity ? (
             <p className="weekly-workout-duration"><strong>{formatDecimal(sessionMinutes(session.durationMinutes))}</strong><span>min planned</span></p>
           ) : null}
         </header>
@@ -930,8 +967,8 @@ function SelectedWorkout({
           {activity ? (
             <div className="weekly-workout-result">
               <RecordedActivity session={session} />
-              <SyncedActivityBadge session={session} />
               {showExecution ? <ExecutionFeedbackDetails evaluation={evaluation} /> : null}
+              <SyncedActivityBadge session={session} />
             </div>
           ) : null}
           {mobile && activity ? (

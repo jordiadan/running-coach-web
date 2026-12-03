@@ -10,7 +10,7 @@ const evidence = ".design-experiment/onboarding";
 mkdirSync(evidence, { recursive: true });
 type State = "connect" | "profile" | "missing" | "preparing" | "failed" | "ready";
 const titles: Record<State, string> = {
-  connect: "Every plan starts with you.", profile: "Find your running rhythm.",
+  connect: "Connect your training source", profile: "Set up your athlete profile",
   missing: "Waiting for your first week.", preparing: "Preparing your first week.",
   failed: "Let’s get your plan ready.", ready: "Your first week is ready.",
 };
@@ -186,7 +186,7 @@ test("complete journey, save recovery, focus, and ready handoff", async ({ page 
   model.bootstrapError = false; model.state = "ready";
   await expect(page.getByRole("heading", { name: titles.ready })).toBeFocused({ timeout: 8000 });
   await expect(page.getByRole("alert")).toHaveCount(0);
-  await expect(page.locator(".onboarding-plan-mark g")).toHaveCSS("opacity", "0");
+  await expect(page.locator(".onboarding-plan-mark.is-ready")).toBeVisible();
   for (const [size, width, height] of [["desktop", 1440, 1000], ["mobile", 390, 844]] as const) {
     await page.setViewportSize({ width, height }); await page.waitForTimeout(400); await capture(page, `ready-${size}`);
   }
