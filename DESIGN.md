@@ -89,9 +89,12 @@ Course Trace uses full-bleed running photography, Barlow Condensed display
 type, and a yellow course line on a cobalt stage. As the opening photograph
 shutters away, the line bends into the planned durations for seven selectable
 days. The local sample uses the same session data shape as the portal. The
-selected waypoint reveals workout guidance, completion, and available recorded
-metrics. The layout puts the plot beside the workout on wide screens and above
-it on phones, with one full-height touch target per day.
+full-width plot is a scrubber with labeled day tabs, a moving crosshair and
+diamond markers for key runs. The selected workout pairs its place in the
+week with a session readout. Planned and synced durations share a scale,
+interval segments reflect time and effort, and the synced example shows
+execution feedback. On phones the workout stacks beneath the plot. Vertical
+scroll and pinch zoom remain available over the touch surface.
 
 The line leaves the plot as the road photograph opens and the closing title
 emerges. Opening and closing paths follow separate screen-specific geometry.

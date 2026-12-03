@@ -274,73 +274,79 @@ body:has(.landing),
 
 .landing-week {
   display: grid;
-  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
-  grid-template-areas: "heading workout" "chart workout";
-  align-items: end;
-  gap: clamp(1.5rem, 4vw, 4rem);
+  gap: clamp(1.25rem, 3svh, 2rem);
   font-variant-numeric: tabular-nums;
 }
 
-.landing-week-heading { grid-area: heading; }
-
-.is-directed .landing-week-heading h2 {
-  transform: translateX(calc(var(--plot-approach, 0) * -0.18em));
+.landing-week-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: 2rem;
+  row-gap: 0.85rem;
 }
 
-.is-directed .landing-chart-key {
-  transform: translateY(calc(var(--plot-approach, 0) * 0.8rem));
+.is-directed .landing-week-heading h2 {
+  transform: translateX(calc(var(--plot-approach, 0) * -0.15em));
 }
 
 .landing-week-heading h2 {
-  font-size: clamp(4rem, 8.2vw, 9.5rem);
+  font-size: clamp(3rem, 8vw, 8rem);
 }
 
-.landing-week-heading p {
-  margin-top: 1.15rem;
-  font-weight: 700;
-}
-
-.landing-week-heading p span {
-  margin-left: 0.6em;
-  color: var(--landing-muted);
-  font-weight: 400;
-  white-space: nowrap;
-}
-
-.landing-chart { grid-area: chart; }
-
-.landing-chart-key {
-  display: flex;
-  gap: 1.2rem;
+.landing-week-context {
+  display: grid;
+  gap: 0.25rem;
+  min-width: min(100%, 14rem);
   color: var(--landing-muted);
   font-size: 0.875rem;
 }
 
-.landing-chart-key span {
+.landing-week-context p {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.landing-week-context span {
+  color: var(--landing-white);
+  font-weight: 700;
+}
+
+.landing-chart { position: relative; }
+
+.landing-chart-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  color: var(--landing-muted);
+  font-size: 0.8125rem;
+}
+
+.landing-chart-key .landing-chart-gesture { margin-left: auto; }
+.landing-chart-key .landing-chart-gesture::before { content: none; }
+
+.landing-chart-key span,
+.landing-recording span {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
 }
 
 .landing-chart-key span::before {
-  width: 1rem;
-  height: 2px;
-  background: var(--landing-signal);
+  width: 0.95rem;
+  border-top: 2px solid var(--landing-signal);
   content: "";
 }
 
 .landing-chart-key span + span::before {
-  width: 0.65rem;
-  height: 0.65rem;
-  border: 2px solid var(--landing-white);
-  border-radius: 50%;
-  background: transparent;
+  border-top: 2px dashed var(--landing-white);
 }
 
 .landing-plot {
   position: relative;
-  height: clamp(13rem, 31svh, 21rem);
-  margin-top: 0.5rem;
+  height: clamp(13.5rem, 30svh, 19rem);
 }
 
 .landing-chart-axis,
@@ -363,34 +369,37 @@ body:has(.landing),
   vector-effect: non-scaling-stroke;
 }
 
-.landing-chart-axis .landing-chart-stem { stroke-dasharray: 2 4; }
+.landing-chart-axis .landing-chart-stem { stroke-dasharray: 2 5; }
+.landing-chart-axis .landing-chart-fill { fill: var(--landing-night); fill-opacity: 0.25; stroke: none; }
 .landing-chart-axis .landing-chart-still { stroke: var(--landing-signal); stroke-width: 2; }
 .is-directed .landing-chart-still { visibility: hidden; }
-.is-directed .landing-chart-axis path:not(.landing-chart-still) { opacity: var(--plot-set, 1); }
+.is-directed .landing-chart-axis path:not(.landing-chart-still) {
+  opacity: clamp(0, (var(--plot-set, 1) - 0.55) * 2.25, 1);
+}
 
 .landing-days {
   z-index: 1;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .landing-day {
   position: relative;
   min-width: 0;
   color: var(--landing-muted);
+  cursor: ew-resize;
   font-size: 0.875rem;
   font-weight: 700;
 }
 
-.landing-day:hover,
-.landing-day[data-state="active"] { color: var(--landing-white); }
-.landing-day:focus-visible {
-  outline: none;
-}
+.landing-day:focus-visible { outline: none; }
 
 .landing-day:focus-visible .landing-day-name {
-  padding: 0.1rem 0.3rem;
   outline: 2px solid var(--landing-signal);
+  outline-offset: 3px;
 }
 
 .landing-day :is(.landing-day-point, .landing-day-recorded, .landing-day-minutes, .landing-day-name) {
@@ -398,43 +407,63 @@ body:has(.landing),
   left: 50%;
   translate: -50% -50%;
   white-space: nowrap;
+  pointer-events: none;
 }
 
 .is-directed .landing-day :is(.landing-day-point, .landing-day-recorded, .landing-day-minutes) {
-  opacity: clamp(0, (var(--plot-set, 1) - 0.78 - var(--day-order) * 0.012) * 8, 1);
+  opacity: clamp(0, (var(--plot-set, 1) - 0.77 - var(--day-order) * 0.012) * 8, 1);
 }
 
 .is-directed .landing-day:focus-visible :is(.landing-day-point, .landing-day-recorded, .landing-day-minutes) { opacity: 1; }
 
-.landing-day-point,
-.landing-day-recorded {
+.landing-day-point {
   top: var(--day-height);
-  width: 0.58rem;
-  height: 0.58rem;
+  width: 0.5rem;
+  height: 0.5rem;
   border: 2px solid var(--landing-signal);
   border-radius: 50%;
   background: var(--landing-board);
 }
 
-.landing-day-recorded {
-  left: calc(50% + 0.45rem);
-  width: 0.54rem;
-  height: 0.54rem;
-  border-color: var(--landing-white);
-  background: transparent;
+.landing-day .landing-day-recorded {
+  margin-left: 0.64rem;
+  width: clamp(0.5rem, 2.5vw, 1.7rem);
+  border-top: 2px dashed var(--landing-white);
+  translate: 0 -50%;
+  transform: scaleX(var(--recording-entry, 1));
+  transform-origin: left center;
 }
 
-.landing-day-minutes { top: calc(var(--day-height) - 1.25rem); }
-.landing-day-name { top: 96%; }
-.landing-day[data-state="active"] .landing-day-name { color: var(--landing-signal); }
+.landing-day-point[data-key-session] {
+  border-radius: 0;
+  rotate: 45deg;
+}
+
+.landing-day-minutes { top: calc(var(--day-height) - 1.4rem); }
+.landing-day-name {
+  top: 97%;
+  display: inline-grid;
+  place-items: center;
+  min-width: min(100%, 3.25rem);
+  min-height: 1.625rem;
+}
+.landing-day[data-state="active"] .landing-day-name {
+  background: var(--landing-signal);
+  color: var(--landing-night);
+}
+
+@media (hover: hover) {
+  .landing-day:hover .landing-day-minutes { color: var(--landing-white); }
+  .landing-day[data-state="inactive"]:hover .landing-day-name { background: var(--landing-night); }
+}
 
 .landing-day-cursor {
   position: absolute;
-  z-index: 2;
+  z-index: 1;
   inset: 0 auto 0 0;
   width: calc(100% / 7);
   transform: translateX(var(--day-x));
-  transition: transform 320ms var(--landing-ease);
+  transition: transform 280ms var(--landing-ease);
   pointer-events: none;
 }
 
@@ -442,90 +471,181 @@ body:has(.landing),
 
 .landing-day-cursor span {
   position: absolute;
-  top: 0;
-  left: 50%;
-  width: 1.75rem;
-  height: 100%;
-  transform: translate(-50%, var(--day-y));
-  transition: transform 320ms var(--landing-ease);
+  inset: 0 auto 0 50%;
+  width: 1px;
+  background: var(--landing-signal);
+  transform: scaleY(calc(1 - var(--day-progress)));
+  transform-origin: bottom;
+  transition: transform 280ms var(--landing-ease);
 }
 
-.landing-day-cursor span::before {
+.landing-day-cursor::before {
   position: absolute;
-  top: 0;
-  width: 100%;
+  z-index: 1;
+  top: var(--day-y);
+  left: 50%;
+  width: 1.15rem;
   aspect-ratio: 1;
   border: 2px solid var(--landing-signal);
   border-radius: 50%;
-  translate: 0 -50%;
+  translate: -50% -50%;
+  transition: top 280ms var(--landing-ease);
   content: "";
 }
 
 .landing-workouts {
   display: grid;
-  grid-area: workout;
-  align-self: center;
   min-width: 0;
+  background: var(--landing-night);
 }
 
 .landing-workout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   grid-area: 1 / 1;
-  align-self: stretch;
-  min-width: 0;
-  padding: clamp(1rem, 3vw, 2.2rem);
-  background: var(--landing-board);
+  align-items: center;
+  gap: clamp(1.25rem, 4vw, 4rem);
+  padding: clamp(1.25rem, 3vw, 2.6rem);
 }
 
 .landing-workout[data-state="inactive"] { visibility: hidden; }
+.landing-workout h3 { font-size: clamp(2.5rem, 4.7vw, 5rem); }
 
-.landing-workout-meta {
+.landing-workout-purpose {
+  margin-top: 0.7rem;
+  color: var(--landing-signal);
+  text-wrap: balance;
+  font-weight: 700;
+}
+
+.landing-workout-guidance,
+.landing-workout-strength {
+  margin-top: 0.6rem;
+  color: var(--landing-muted);
+  line-height: 1.5;
+  text-wrap: pretty;
+  white-space: pre-line;
+}
+
+.landing-workout-strength { padding-left: 1.05rem; list-style: disc; }
+
+.landing-workout-readout {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.landing-recording {
   display: flex;
-  flex-wrap: wrap;
   justify-content: space-between;
   gap: 0.4rem 1rem;
-  margin-top: 0.85rem;
   color: var(--landing-muted);
   font-size: 0.875rem;
   font-weight: 700;
 }
 
-.landing-workout-meta span + span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  color: var(--landing-signal);
+.landing-recording svg { color: var(--landing-signal); }
+
+.landing-splits {
+  display: grid;
+  gap: 0.45rem;
+  font-size: 0.875rem;
 }
 
-.landing-workout h3 { font-size: clamp(2.6rem, 4.7vw, 5.3rem); }
+.landing-splits > div {
+  display: grid;
+  grid-template-columns: 4.2rem minmax(0, 1fr) 4.8rem;
+  gap: 0.45rem;
+  align-items: center;
+}
 
-.landing-workout-metrics {
+.landing-splits dd { text-align: right; }
+
+.landing-splits > div::before {
+  grid-area: 1 / 2;
+  height: 0.45rem;
+  background: var(--landing-board);
+  content: "";
+}
+
+.landing-splits > div::after {
+  grid-area: 1 / 2;
+  height: 0.45rem;
+  background: var(--landing-signal);
+  transform: scaleX(var(--planned));
+  transform-origin: left center;
+  content: "";
+}
+
+.landing-splits > div + div::after {
+  height: 0.4rem;
+  border-top: 2px dashed var(--landing-white);
+  border-bottom: 2px dashed var(--landing-white);
+  background: none;
+  transform: scaleX(var(--recorded));
+}
+
+.landing-evaluation {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1.15rem;
-  margin-block: 1.35rem 0;
-}
-
-.landing-workout-metrics > div { display: flex; flex-direction: column-reverse; }
-.landing-workout-metrics dt { color: var(--landing-muted); font-size: 0.875rem; }
-
-.landing-workout-metrics dd {
-  font-family: var(--display-font);
-  font-size: clamp(1.65rem, 2.75vw, 3rem);
-  font-weight: 700;
-  line-height: 1;
-}
-
-.landing-workout-metrics small { font-size: 0.55em; }
-
-.landing-workout-guidance,
-.landing-workout-strength {
-  margin-top: 1.25rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  padding-top: 0.35rem;
   color: var(--landing-muted);
-  line-height: 1.5;
-  white-space: pre-line;
+  font-size: 0.8125rem;
 }
 
-.landing-workout-strength { padding-left: 1.05rem; list-style: disc; }
+.landing-evaluation p {
+  display: flex;
+  align-items: center;
+  column-gap: 0.4rem;
+  line-height: 1.25;
+}
+
+.landing-evaluation strong,
+.landing-workout-duration {
+  color: var(--landing-white);
+  font-family: var(--display-font);
+  font-size: clamp(2.5rem, 4.5vw, 4rem);
+  font-weight: 700;
+  line-height: 0.88;
+}
+
+.landing-evaluation ul { display: grid; gap: 0.25rem; }
+.landing-evaluation li { display: flex; align-items: center; gap: 0.35rem; }
+.landing-evaluation li:first-child svg { color: var(--landing-signal); }
+
+.landing-workout-duration small { font-size: 0.52em; }
+
+.landing-intervals {
+  display: flex;
+  align-items: end;
+  height: 2.5rem;
+  gap: 0.15rem;
+}
+
+.landing-intervals span {
+  min-width: 0;
+  height: 40%;
+  background: var(--landing-board);
+  border-top: 2px solid var(--landing-muted);
+  transform-origin: bottom;
+}
+
+.landing-intervals [data-effort="threshold"] {
+  height: 100%;
+  background: var(--landing-signal);
+  border-color: var(--landing-signal);
+}
+
+.landing-rest { color: var(--landing-muted); font-weight: 700; }
+.landing-rest span {
+  display: block;
+  width: 100%;
+  margin-bottom: 0.75rem;
+  border-top: 2px dashed var(--landing-muted);
+}
 
 .landing-finish {
   display: grid;
@@ -549,30 +669,30 @@ body:has(.landing),
 .landing-footer { padding-block: 1rem; }
 .landing-footer > div { display: flex; flex-wrap: wrap; gap: 0 1.4rem; }
 
-@media (max-width: 900px) {
-  .landing-week { column-gap: 1.5rem; }
-  .landing-workout-metrics { column-gap: 0.8rem; }
-}
-
 @media (max-width: 700px) {
-  .landing-week {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "heading" "chart" "workout";
-    gap: 1.1rem;
-  }
+  .landing-week { gap: 1.5rem; }
 
   .landing-sample {
     align-content: start;
     padding-block: clamp(2.75rem, 7svh, 4rem) 4rem;
   }
 
-  .landing-week-heading h2 { font-size: clamp(3.35rem, 13.5vw, 5.5rem); }
-  .landing-week-heading p { margin-top: 0.9rem; }
-  .landing-workout { padding-inline: 0; }
+  .landing-week-heading h2 { font-size: clamp(2.7rem, 11vw, 5.5rem); }
+  .landing-week-context { width: 100%; }
+  .landing-workout {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 1.3rem;
+  }
+
   .landing-workout h3 { font-size: clamp(2.4rem, 10.7vw, 4.2rem); }
-  .landing-workout-metrics dd { font-size: 2rem; }
-  .landing-workout-guidance, .landing-workout-strength { margin-top: 0.95rem; }
   .landing-footer { align-items: flex-start; flex-direction: column; }
+}
+
+@media (max-width: 370px) {
+  .landing-plot { margin-inline: -0.9rem; }
+  .landing-chart-key { column-gap: 0.6rem; }
+  .landing-day { font-size: 0.8125rem; }
 }
 
 @media (max-width: 700px) and (max-aspect-ratio: 1/1) {
@@ -610,7 +730,17 @@ body:has(.landing),
 @media (prefers-reduced-motion: no-preference) {
   .landing-opening h1 > span > span { animation: landing-type-in 780ms var(--landing-ease) both; }
   .landing-opening h1 > span:nth-child(2) > span { animation-delay: 105ms; }
-  .landing-workout[data-state="active"] > * { animation: landing-workout-in 300ms var(--landing-ease) both; }
+  .landing-workout[data-state="active"] > * { animation: landing-workout-in 220ms var(--landing-ease) both; }
+  .landing-workout[data-state="active"] .landing-splits > div::after {
+    animation: landing-split-in 440ms var(--landing-ease) both;
+  }
+  .landing-workout[data-state="active"] .landing-splits > div + div::after { animation-delay: 80ms; }
+  .landing-workout[data-state="active"] .landing-intervals span {
+    animation: landing-interval-in 330ms var(--landing-ease) both;
+  }
+
+  @keyframes landing-split-in { from { transform: scaleX(0.1); } }
+  @keyframes landing-interval-in { from { transform: scaleY(0.2); } }
 
   @keyframes landing-type-in {
     from { transform: translateY(85%); }
@@ -618,12 +748,12 @@ body:has(.landing),
   }
 
   @keyframes landing-workout-in {
-    from { opacity: 0.2; transform: translateY(0.45rem); }
+    from { opacity: 0.72; transform: translateY(0.3rem); }
     to { opacity: 1; transform: translateY(0); }
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .landing :is(a, a svg, .landing-day-cursor, .landing-day-cursor span) { transition: none; }
+  .landing :is(a, a svg, .landing-day-cursor, .landing-day-cursor span, .landing-day-cursor::before) { transition: none; }
   .landing-action:hover svg { transform: none; }
 }

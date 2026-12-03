@@ -1,24 +1,16 @@
 import type { WeeklyCoachSession } from "@/lib/portal-api";
 
-const sampleLongRun: WeeklyCoachSession = {
-  day: "SUN",
-  modality: "RUN",
-  type: "LONG_RUN",
-  title: "Long aerobic run",
-  durationMinutes: 85,
-  intensityCategory: "MODERATE",
-  completed: false,
-  role: "KEY",
-  instructions: "Run 85 min at a steady, conversational effort. Start easy and keep the effort even on hills.",
-  placementReason: "",
+type SampleSession = WeeklyCoachSession & {
+  intervals?: readonly { minutes: number; effort: "easy" | "threshold" }[];
 };
 
-const sampleSchedule: Omit<WeeklyCoachSession, "placementReason">[] = [
+export const sampleSessions: SampleSession[] = [
   {
     day: "MON",
     modality: "RUN",
     type: "EASY",
     title: "Easy aerobic run",
+    placementReason: "Easy miles before Wednesday’s speed work.",
     durationMinutes: 42,
     intensityCategory: "LOW",
     completed: true,
@@ -43,6 +35,7 @@ const sampleSchedule: Omit<WeeklyCoachSession, "placementReason">[] = [
     modality: "STRENGTH",
     type: "STRENGTH",
     title: "Single-leg strength",
+    placementReason: "Strength first, with no extra running mileage.",
     durationMinutes: 30,
     intensityCategory: "MODERATE",
     completed: true,
@@ -54,6 +47,16 @@ const sampleSchedule: Omit<WeeklyCoachSession, "placementReason">[] = [
     modality: "RUN",
     type: "TEMPO",
     title: "Threshold intervals",
+    placementReason: "The week’s faster work, ahead of Thursday’s rest.",
+    intervals: [
+      { minutes: 15, effort: "easy" },
+      ...Array.from({ length: 3 }, () => [
+        { minutes: 6, effort: "threshold" },
+        { minutes: 1.5, effort: "easy" },
+      ] as const).flat(),
+      { minutes: 6, effort: "threshold" },
+      { minutes: 11.5, effort: "easy" },
+    ],
     durationMinutes: 55,
     intensityCategory: "HIGH",
     completed: false,
@@ -65,6 +68,7 @@ const sampleSchedule: Omit<WeeklyCoachSession, "placementReason">[] = [
     modality: "REST",
     type: "REST",
     title: "Rest day",
+    placementReason: "Recovery after Wednesday’s intervals.",
     durationMinutes: 0,
     intensityCategory: "REST",
     notes: "Take the day off running. An easy walk is fine if your legs feel good.",
@@ -74,6 +78,7 @@ const sampleSchedule: Omit<WeeklyCoachSession, "placementReason">[] = [
     modality: "RUN",
     type: "EASY",
     title: "Easy run + strides",
+    placementReason: "Short strides between the two key runs.",
     durationMinutes: 35,
     intensityCategory: "LOW",
     completed: false,
@@ -84,21 +89,31 @@ const sampleSchedule: Omit<WeeklyCoachSession, "placementReason">[] = [
     modality: "MOBILITY",
     type: "MOBILITY",
     title: "Hips and ankles",
+    placementReason: "Light movement before the long run.",
     durationMinutes: 25,
     intensityCategory: "LOW",
     completed: false,
     notes: "Move through ankle rocks, hip switches and calf raises at an easy effort.",
   },
-  sampleLongRun,
+  {
+    day: "SUN",
+    modality: "RUN",
+    type: "LONG_RUN",
+    title: "Long aerobic run",
+    durationMinutes: 85,
+    intensityCategory: "MODERATE",
+    completed: false,
+    role: "KEY",
+    instructions: "Run 85 min at a steady, conversational effort. Start easy and keep the effort even on hills.",
+    placementReason: "The longest run falls on the weekend.",
+  },
 ];
-
-export const sampleSessions = sampleSchedule.map<WeeklyCoachSession>(session => ({ ...session, placementReason: "" }));
 
 export type Point = readonly [number, number];
 
 export const chartWidth = 700;
 export const chartHeight = 240;
-const chartMinutes = 90;
+export const chartMinutes = 90;
 
 export function minutesY(minutes: number) {
   return 210 - minutes / chartMinutes * 180;

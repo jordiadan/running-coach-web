@@ -597,7 +597,7 @@ function MobileWeekSchedule({
   );
 }
 
-export function WeekMap({
+function WeekMap({
   sessions,
   selectedDay,
   todayDay,
@@ -757,7 +757,7 @@ export function WeekMap({
   );
 }
 
-export function SelectedWorkout({
+function SelectedWorkout({
   session,
   todayDay,
   mobile,

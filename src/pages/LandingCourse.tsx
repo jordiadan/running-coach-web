@@ -79,6 +79,11 @@ export default function LandingCourse({
         graphTop + y / chartHeight * graph.height,
       ]);
 
+      const openingPath = coursePath(road, 1);
+      const closingStart = .89;
+      let previousPath = "";
+      let openingLength = 0;
+
       draw = () => {
         const scroll = Math.max(start, Math.min(window.scrollY, lastScroll));
         if (scroll === lastFrame) return;
@@ -87,21 +92,28 @@ export default function LandingCourse({
         const arrival = (graphTop - scroll) / height;
         const departure = (finishTop - scroll) / height;
         const turnIntoWeek = 1 - cue(arrival, .63, 1.28);
-        const openingCut = cue(travel, .16, .73);
-        const daylight = 1 - cue(departure, .06, .86);
+        const openingCut = cue(travel, .14, .77);
+        const daylight = 1 - cue(departure, .06, closingStart);
         const bridgeIn = 1 - cue(departure, .60, .85);
         const bridgeOut = cue(departure, .08, .42);
         const finishDraw = 1 - cue(departure, .17, .7);
 
+        // Let the line pass below the heading while the street tilts into the plot.
+        const shutterLift = Math.sin(Math.PI * turnIntoWeek) * Math.min(height * .13, 108);
         const points = graphPoints.map(([x, y], index): Point => {
           const [roadX, roadY] = road[index];
           return [
             mix(roadX, x, turnIntoWeek),
-            mix(roadY, y - scroll, turnIntoWeek),
+            mix(roadY, y - scroll, turnIntoWeek) + shutterLift,
           ];
         });
 
-        const path = coursePath(points, 1 - turnIntoWeek);
+        const path = turnIntoWeek === 0 ? openingPath : coursePath(points, 1 - turnIntoWeek);
+        if (path !== previousPath) {
+          routePath.setAttribute("d", path);
+          tracePath.setAttribute("d", path);
+          previousPath = path;
+        }
         const [endX, endY] = points[points.length - 1];
         const bendX = width <= 700 ? width * .988 : endX + Math.min(width * .01, 12);
         // Keep the extension attached to Sunday's trace and to the visible tip of the road.
@@ -112,20 +124,20 @@ export default function LandingCourse({
             C${bendX},${endY} ${bendX},${middleY} ${bendX},${middleY}
             S${bendX},${tip.y} ${tip.x},${tip.y}`);
         }
-        routePath.setAttribute("d", path);
-        tracePath.setAttribute("d", path);
-
         const drawn = mix(.34, 1, cue(travel, 0, .86));
         const markerOpacity = 1 - turnIntoWeek;
         if (markerOpacity > 0) {
           const end = points[points.length - 1];
-          const position = drawn < 1 ? tracePath.getPointAtLength(tracePath.getTotalLength() * drawn) : null;
+          if (path === openingPath && !openingLength) openingLength = tracePath.getTotalLength();
+          const length = path === openingPath ? openingLength : tracePath.getTotalLength();
+          const position = drawn < 1 ? tracePath.getPointAtLength(length * drawn) : null;
           waypoint.setAttribute("cx", String(position?.x ?? end[0]));
           waypoint.setAttribute("cy", String(position?.y ?? end[1]));
         }
         frame.style.setProperty("--trace", String(drawn * 100));
         frame.style.setProperty("--waypoint", String(markerOpacity));
         chart.style.setProperty("--plot-set", String(turnIntoWeek));
+        chart.style.setProperty("--recording-entry", String(1 - cue(arrival, .48, .65)));
         root.style.setProperty("--plot-approach", String(cue(arrival, .6, 1.3)));
         frame.style.setProperty("--bridge-trace", String(bridgeIn * 100));
         frame.style.setProperty("--bridge-opacity", String(bridgeOut));
@@ -155,6 +167,9 @@ export default function LandingCourse({
     observer.observe(root);
     observer.observe(frame);
     observer.observe(chart);
+    // The plot can move as type or workout content resolves while its own box stays the same size.
+    const week = chart.closest(".landing-week");
+    if (week) observer.observe(week);
     observer.observe(closing);
     reduced.addEventListener("change", measure);
     portrait.addEventListener("change", measure);
@@ -175,11 +190,11 @@ export default function LandingCourse({
     <div className="landing-stage" ref={stage} aria-hidden="true">
       <picture className="landing-shot landing-shot-start">
         <source media="(max-width: 700px) and (max-aspect-ratio: 1/1)" srcSet={startMobile} width={780} height={1170} />
-        <img src={start} width={1800} height={1200} fetchPriority="high" alt="" />
+        <img src={start} width={1800} height={1200} {...{ fetchpriority: "high" }} alt="" />
       </picture>
 
       <div className="landing-shot landing-shot-finish">
-        <img src={finish} width={1550} height={1034} fetchPriority="low" decoding="async" alt="" />
+        <img src={finish} width={1550} height={1034} loading="lazy" decoding="async" alt="" />
       </div>
 
       <svg className="landing-route" width="100%" height="100%" focusable="false">
