@@ -754,6 +754,7 @@ body:has(.landing),
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .landing :is(a, a svg, .landing-day-cursor, .landing-day-cursor span, .landing-day-cursor::before) { transition: none; }
+  .landing :is(a, a svg, .landing-day-cursor, .landing-day-cursor span),
+  .landing-day-cursor::before { transition: none; }
   .landing-action:hover svg { transform: none; }
 }
