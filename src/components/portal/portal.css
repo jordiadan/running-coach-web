@@ -1,3 +1,5 @@
+@import "../../course-tokens.css";
+
 /* Shared portal roles and settings layouts. */
 
 .portal-app,
@@ -17,7 +19,7 @@
   --portal-action: hsl(var(--primary));
   --portal-on-action: hsl(var(--primary-foreground));
   --portal-radius: var(--radius);
-  --portal-control-radius: var(--radius);
+  --portal-control-radius: var(--course-control);
   --portal-danger: color-mix(in srgb, hsl(var(--destructive)), black 10%);
   color: var(--portal-ink);
 }
@@ -105,8 +107,15 @@
   position: sticky;
   top: 0;
   z-index: 40;
-  background: var(--portal-ground);
-  border-bottom: 1px solid var(--portal-line);
+  background: var(--course-night);
+  color: var(--course-paper);
+  border-bottom: 1px solid var(--course-rule);
+}
+.portal-header .running-coach-brand svg { color: var(--course-signal); }
+.portal-header :is(a, button):focus-visible { outline-color: var(--course-signal); }
+.portal-header .portal-account-actions > button:hover {
+  background: var(--course-board);
+  color: var(--course-paper);
 }
 
 .portal-header-inner {
@@ -114,9 +123,9 @@
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
-  max-width: 80rem;
+  max-width: 96rem;
   min-height: 4rem;
-  padding: 0 clamp(1.25rem, 3vw, 2rem);
+  padding: 0 var(--course-gutter);
   margin: 0 auto;
 }
 
@@ -140,7 +149,7 @@
   min-height: 2.75rem;
   padding: 0.625rem;
   font-size: 0.8125rem;
-  color: var(--portal-muted);
+  color: var(--course-muted);
 }
 
 .portal-logout svg {
@@ -170,8 +179,8 @@
   left: 0;
   right: 0;
   padding: 0.5rem 1rem max(0.5rem, env(safe-area-inset-bottom));
-  background: var(--portal-surface);
-  border-top: 1px solid var(--portal-line);
+  background: var(--course-night);
+  border-top: 1px solid var(--course-rule);
 }
 
 .portal-nav-item {
@@ -184,7 +193,7 @@
   min-height: 3.5rem;
   padding: 0.5rem;
   border-radius: var(--portal-control-radius);
-  color: var(--portal-muted);
+  color: var(--course-muted);
   font-size: 0.75rem;
   line-height: 1.25;
   transition:
@@ -198,20 +207,27 @@
 }
 
 .portal-nav-item:hover {
-  color: var(--portal-ink);
-  background: var(--portal-soft);
+  color: var(--course-paper);
+  background: var(--course-board);
 }
 
 .portal-nav-item[aria-current="page"] {
-  background: var(--portal-selected);
-  color: var(--portal-primary);
+  color: var(--course-signal);
   font-weight: 700;
+}
+.portal-nav-item[aria-current="page"]::after {
+  position: absolute;
+  inset: auto calc(50% - 0.16rem) 0.1rem;
+  height: 0.32rem;
+  background: currentColor;
+  transform: rotate(45deg);
+  content: "";
 }
 
 .portal-content {
   scroll-margin-top: 6rem;
-  max-width: 80rem;
-  padding: 1.5rem clamp(1.25rem, 3vw, 2rem) 7rem;
+  max-width: 96rem;
+  padding: 1.5rem var(--course-gutter) 7rem;
   margin: 0 auto;
 }
 
@@ -225,8 +241,8 @@
 }
 
 .portal-page-heading h1 {
-  font-size: 2.5rem;
-  line-height: 1.1;
+  font-size: clamp(3rem, 7vw, 6rem);
+  line-height: 0.94;
   letter-spacing: -0.035em;
   text-wrap: balance;
 }
@@ -296,41 +312,48 @@
 
 .connect-layout {
   display: grid;
-  align-items: start;
-  gap: 2rem;
+  gap: 1.25rem;
+  max-width: 62rem;
 }
 
-.connect-providers {
-  display: grid;
-  gap: 1rem;
-}
+.connect-providers { display: grid; }
 
 .connect-provider {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  padding: 1.25rem;
-  background: var(--portal-soft);
-  border-radius: var(--portal-radius);
+  display: grid;
+  align-content: start;
+  gap: 0.65rem;
+  padding: clamp(0.9rem, 3vw, 1.75rem);
+  border-block-end: 1px solid var(--portal-line);
 }
 
 .connect-provider.is-connected {
-  background: var(--portal-selected);
+  --portal-ink: var(--course-paper);
+  --portal-muted: var(--course-muted);
+  --portal-primary: var(--course-signal);
+  --portal-button-line: var(--course-rule);
+  --portal-danger: hsl(0 85% 80%);
+  background: var(--course-board);
+  color: var(--portal-ink);
+  border: 0;
 }
 
 .connect-provider-top {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 1rem;
-  width: 100%;
-  margin-bottom: 1.5rem;
+  gap: 0.875rem;
+}
+
+.connect-provider-identity {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.125rem 0.875rem;
 }
 
 .connect-provider-mark {
   display: grid;
   place-items: center;
+  flex: none;
   width: 3rem;
   height: 3rem;
   border-radius: 0.75rem;
@@ -372,17 +395,13 @@
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  padding: 0.375rem 0.625rem;
   color: var(--portal-muted);
   font-size: 0.75rem;
   font-weight: 500;
   line-height: 1.5;
 }
 
-.is-connected .connect-status {
-  color: var(--portal-primary);
-  background: var(--portal-selected);
-}
+.is-connected .connect-status { color: var(--portal-primary); }
 
 .connect-status.needs-attention {
   color: var(--portal-danger);
@@ -390,19 +409,15 @@
 
 .connect-provider h2 {
   font-family: var(--display-font);
-  font-size: 1.625rem;
+  font-size: clamp(1.65rem, 3vw, 2.65rem);
+  line-height: 1.1;
   font-weight: 600;
   letter-spacing: -0.025em;
 }
 
 .connect-provider-description {
-  margin-top: 0.75rem;
-  line-height: 1.65;
+  line-height: 1.55;
   font-size: 0.9375rem;
-  color: var(--portal-muted);
-}
-
-.is-connected .connect-provider-description {
   color: var(--portal-muted);
 }
 
@@ -410,8 +425,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  margin-top: 1.25rem;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--portal-muted);
 }
 
@@ -421,17 +435,6 @@
   border-radius: 50%;
   background: currentColor;
   flex-shrink: 0;
-}
-
-.is-connected .connect-capability {
-  color: var(--portal-muted);
-}
-
-.connect-active-note {
-  margin-top: 0.75rem;
-  font-size: 0.8125rem;
-  line-height: 1.6;
-  color: var(--portal-primary);
 }
 
 .connect-provider .portal-inline-error {
@@ -446,7 +449,7 @@
   display: flex;
   align-items: flex-end;
   width: 100%;
-  margin-top: 1rem;
+  margin-top: 0.25rem;
 }
 
 .connect-provider-action > button {
@@ -468,10 +471,13 @@
   border: 0;
 }
 
-.connect-disconnect {
-  border: 1px solid var(--portal-button-line);
-  background: transparent;
-  color: var(--portal-ink);
+.connect-provider-action > .connect-disconnect {
+  width: auto;
+  padding-inline: 0.625rem;
+  margin-inline-start: -0.625rem;
+  color: var(--portal-muted);
+  font-size: 0.875rem;
+  letter-spacing: 0;
 }
 
 .connect-disconnect:hover {
@@ -480,26 +486,31 @@
 }
 
 .connect-guidance {
-  padding: 0.5rem 0;
+  padding-inline: clamp(0.9rem, 3vw, 1.75rem);
   color: var(--portal-muted);
 }
 
-.connect-guidance > svg {
+.connect-guidance summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 2.75rem;
+  gap: 0.75rem;
   color: var(--portal-primary);
-  margin-bottom: 1rem;
+  cursor: pointer;
+  font-weight: 700;
+  list-style: none;
 }
 
-.connect-guidance h2 {
-  font-size: 1.75rem;
-  line-height: 1.2;
-  letter-spacing: -0.025em;
-  color: var(--portal-ink);
-}
+.connect-guidance summary::-webkit-details-marker { display: none; }
+.connect-guidance summary:focus-visible { outline: 2px solid var(--portal-primary); }
+.connect-guidance summary svg { transition: transform 180ms var(--course-ease); }
+.connect-guidance[open] summary svg { transform: rotate(180deg); }
 
 .connect-guidance > p {
-  margin-top: 1rem;
+  margin-bottom: 0.625rem;
   font-size: 0.875rem;
-  line-height: 1.7;
+  line-height: 1.6;
 }
 
 .connect-authorization-note {
@@ -526,72 +537,41 @@
   gap: 1.5rem;
 }
 
-.profile-identity {
+.profile-index {
   display: flex;
   flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  padding: 0.75rem 1rem;
+  background: var(--course-board);
+  color: var(--course-paper);
+}
+
+.profile-index-name {
+  flex-basis: 100%;
+  color: var(--course-muted);
+  font-size: 0.875rem;
+}
+
+.profile-index a {
+  display: flex;
   align-items: center;
-  gap: 1rem;
-  padding: 1.5rem;
-  border-radius: var(--portal-radius);
-  background: var(--portal-surface);
-  border: 1px solid var(--portal-line);
+  min-height: 2.75rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-underline-offset: 0.25em;
 }
 
-.profile-monogram {
-  display: grid;
-  place-items: center;
-  width: 3.25rem;
-  height: 3.25rem;
-  flex-shrink: 0;
-  border-radius: 50%;
-  font-family: var(--display-font);
-  font-size: 1.375rem;
-  letter-spacing: -0.035em;
-  background: var(--portal-selected);
-  color: var(--portal-primary);
+.profile-index a:hover,
+.profile-index a:focus-visible {
+  color: var(--course-signal);
+  text-decoration: underline;
+  outline-color: var(--course-signal);
 }
 
-.profile-identity-name {
-  flex: 1;
-}
-
-.profile-identity h2 {
-  font-size: 1.375rem;
-  letter-spacing: -0.02em;
-  line-height: 1.25;
-}
-
-.profile-identity-name p {
-  margin-top: 0.375rem;
-  font-size: 0.8125rem;
-  color: var(--portal-muted);
-}
-
-.profile-summary {
-  display: none;
-  justify-content: space-between;
-  gap: 1.5rem;
-  width: 100%;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--portal-line);
-}
-
-.profile-summary dt {
-  color: var(--portal-muted);
-  font-size: 0.8125rem;
-}
-
-.profile-summary dd {
-  margin-top: 0.25rem;
-  font-size: 1rem;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-
-.profile-summary dd > span {
-  color: var(--portal-muted);
-  font-size: 0.8125rem;
-  font-weight: 400;
+.profile-layout :is(h2, .profile-zones)[tabindex="-1"] { scroll-margin-block: 6rem; }
+.profile-layout :is(h2, .profile-zones)[tabindex="-1"]:focus-visible {
+  outline: 2px solid var(--portal-primary);
+  outline-offset: 4px;
 }
 
 .profile-editor {
@@ -720,7 +700,7 @@
   display: block;
   width: 0.25rem;
   height: 0.25rem;
-  border-radius: 50%;
+  transform: rotate(45deg);
   background: currentColor;
 }
 
@@ -738,6 +718,9 @@
 }
 
 .profile-long-run .profile-field-hint {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
   margin-top: 0.25rem;
 }
 
@@ -768,31 +751,6 @@
 .profile-race p.text-muted-foreground {
   color: var(--portal-muted);
   font-size: 0.8125rem;
-}
-
-.profile-notes {
-  padding: 1.5rem;
-  border-top: 1px solid var(--portal-line);
-  color: var(--portal-muted);
-}
-
-.profile-notes p {
-  font-size: 0.8125rem;
-  line-height: 1.7;
-}
-
-.profile-notes p:first-child {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
-}
-
-.profile-notes strong {
-  font-weight: 500;
-  color: var(--portal-ink);
 }
 
 .profile-save-bar {
@@ -876,12 +834,13 @@
   bottom: 0;
 }
 
+@media (min-width: 380px) {
+  .profile-day-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+}
+
 @media (min-width: 640px) {
   .portal-header-inner {
     min-height: 4.25rem;
-  }
-  .portal-page-heading h1 {
-    font-size: 3rem;
   }
   .portal-content {
     padding-top: 2.5rem;
@@ -899,8 +858,8 @@
   }
   .connect-provider .connect-provider-action {
     grid-column: 2;
-    grid-row: 2 / span 3;
-    align-self: start;
+    grid-row: 1 / span 3;
+    align-self: center;
     margin-top: 0;
   }
   .profile-section {
@@ -919,9 +878,6 @@
   .profile-long-run {
     grid-template-columns: 1fr 12rem;
     align-items: center;
-  }
-  .profile-notes {
-    padding: 1.5rem 2rem;
   }
   .profile-save-bar {
     padding: 1.25rem 2rem;
@@ -965,59 +921,23 @@
     padding-top: 3rem;
     padding-bottom: 4rem;
   }
-  .connect-layout {
-    grid-template-columns: minmax(0, 1fr) 16rem;
-    gap: 3rem;
+  .profile-screen:not(.profile-onboarding) .profile-layout {
+    grid-template-columns: minmax(12rem, 0.3fr) minmax(0, 1fr);
+    gap: 2rem clamp(2rem, 5vw, 5rem);
+    max-width: 74rem;
   }
-  .connect-guidance {
-    padding-top: 1rem;
-  }
-  .profile-layout {
-    grid-template-columns: minmax(0, 1fr) 17.5rem;
-    gap: 2rem 3rem;
-    grid-template-rows: auto 1fr;
-  }
-  .profile-editor {
+  .profile-index {
+    position: sticky;
+    top: 6rem;
+    display: grid;
     grid-column: 1;
     grid-row: 1 / span 2;
+    padding: 1.25rem 1.5rem;
   }
-  .profile-identity {
+  .profile-index-name { margin-bottom: 0.5rem; }
+  .profile-index a + a { border-top: 1px solid var(--course-rule); }
+  .profile-screen:not(.profile-onboarding) :is(.profile-editor, .profile-zones) {
     grid-column: 2;
-    grid-row: 1;
-    display: block;
-    padding: 1.75rem;
-  }
-  .profile-monogram {
-    width: 4rem;
-    height: 4rem;
-    font-size: 1.75rem;
-    margin-bottom: 1.25rem;
-  }
-  .profile-identity h2 {
-    font-size: 1.75rem;
-  }
-  .profile-identity-name p {
-    font-size: 0.875rem;
-  }
-  .profile-summary {
-    display: grid;
-    gap: 1rem;
-    margin-top: 1.5rem;
-    padding-top: 1.5rem;
-  }
-  .profile-summary > div {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.5rem;
-  }
-  .profile-summary dd {
-    margin-top: 0;
-  }
-  .profile-zones {
-    grid-column: 2;
-    grid-row: 2;
-    padding: 0 0.25rem;
   }
   .profile-save-bar.is-active {
     bottom: 1rem;
@@ -1034,21 +954,6 @@
 
 .connect-onboarding .connect-provider {
   min-height: auto;
-}
-
-.connect-onboarding .connect-guidance {
-  padding: 0;
-}
-
-.connect-onboarding .connect-guidance > svg,
-.connect-onboarding .connect-guidance > h2,
-.connect-onboarding .connect-guidance > p + p,
-.connect-onboarding .connect-authorization-note {
-  display: none;
-}
-
-.connect-onboarding .connect-guidance > p {
-  margin: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1074,10 +979,8 @@
   color: var(--portal-ink);
 }
 
-.portal-settings
-  .connect-provider-action
-  > .connect-disconnect:hover:not(:disabled) {
-  background: hsl(var(--foreground) / 0.05);
+.portal-settings .connect-provider-action > .connect-disconnect:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--portal-ink) 10%, transparent);
   color: var(--portal-ink);
 }
 
@@ -1153,9 +1056,73 @@
 
 @media (prefers-reduced-motion: reduce) {
   body:has(.portal-dialog) > [data-state],
-  .portal-dialog,
+  .portal-dialog {
+    /* Keep Radix's animation-end lifecycle when the preference changes mid-exit. */
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+  }
   .portal-dialog * {
     animation: none !important;
     transition: none !important;
   }
 }
+
+.portal-gate {
+  display: grid;
+  min-height: 100svh;
+  grid-template-rows: auto 1fr;
+  background: var(--course-night);
+  color: var(--course-paper);
+  padding: 1rem var(--course-gutter) 3rem;
+}
+
+.portal-gate .running-coach-brand svg { color: var(--course-signal); }
+.portal-gate :is(a, button):focus-visible { outline: 2px solid var(--course-signal); outline-offset: 4px; }
+
+.portal-gate-content {
+  align-self: center;
+  width: min(100%, 41rem);
+  margin-inline: auto;
+  padding-block: 2rem;
+  border-block: 1px solid var(--course-rule);
+}
+
+.portal-gate-content h1 {
+  font-size: clamp(3rem, 7vw, 5.5rem);
+  line-height: 0.94;
+  text-wrap: balance;
+}
+
+.portal-gate-content p {
+  max-width: 50ch;
+  margin-top: 1rem;
+  color: var(--course-muted);
+}
+.portal-gate-content [data-gate-primary] {
+  background: var(--course-signal);
+  color: var(--course-night);
+}
+.portal-gate-content [data-gate-primary]:hover {
+  background: color-mix(in srgb, var(--course-signal) 88%, white);
+}
+.portal-gate-content [data-gate-secondary] {
+  color: var(--course-paper);
+  border-color: var(--course-rule);
+}
+
+.portal-gate-progress {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: linear-gradient(var(--course-rule), var(--course-rule)) center / 100% 1px no-repeat;
+  margin-top: 2rem;
+}
+
+.portal-gate-progress span {
+  width: 0.5rem;
+  height: 0.5rem;
+  transform: rotate(45deg);
+  background: var(--course-night);
+  border: 1px solid var(--course-muted);
+}
+.portal-gate-progress span:first-child { background: var(--course-signal); border-color: var(--course-signal); }

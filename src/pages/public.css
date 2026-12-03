@@ -1,3 +1,5 @@
+@import "../course-tokens.css";
+
 .public-site {
   --public-gutter: clamp(1.25rem, 4vw, 4.5rem);
   --public-muted: hsl(var(--foreground) / 0.72);
@@ -226,19 +228,25 @@
   }
 }
 
+/* Sign-in carries the road-to-plot cut into the first product action. */
 .sign-in {
   display: grid;
   min-height: 100svh;
+  grid-template-rows: auto minmax(9rem, 24svh);
+  background: var(--course-night);
+  color: var(--course-paper);
 }
 .sign-in-content {
   display: grid;
   grid-template-rows: auto 1fr auto;
-  padding: 0.75rem var(--public-gutter) 1rem;
+  padding: 0.75rem var(--course-gutter) 1rem;
 }
+.sign-in .running-coach-brand svg { color: var(--course-signal); }
+.sign-in :is(a, button):focus-visible { outline-color: var(--course-signal); }
 .sign-in-form {
   align-self: center;
-  width: min(100%, 24rem);
-  margin: 3rem auto;
+  width: min(100%, 30rem);
+  margin: clamp(2.5rem, 8vh, 6rem) auto;
 }
 .sign-in-form h1,
 .privacy-article h1 {
@@ -246,8 +254,10 @@
   line-height: 0.95;
   letter-spacing: -0.03em;
 }
+.sign-in-form h1 { font-size: clamp(4.5rem, 9vw, 6rem); }
 .sign-in-form p {
   margin-top: 1rem;
+  color: var(--course-muted);
   font-size: 1.0625rem;
   line-height: 1.5;
 }
@@ -257,23 +267,57 @@
   width: 100%;
   min-height: 3.125rem;
   margin-top: 1.75rem;
-  border-color: hsl(var(--foreground) / 0.4);
+  background: var(--course-paper);
+  border-color: transparent;
+  border-radius: var(--course-control);
+  color: var(--course-night);
   font-size: 1rem;
   font-weight: 600;
 }
-.sign-in-form .sign-in-error {
-  color: hsl(var(--destructive));
-}
+.sign-in-form .sign-in-google:hover { background: var(--course-signal); }
+.sign-in-form .sign-in-error { color: var(--course-error); }
 .sign-in-privacy {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
   width: fit-content;
+  color: var(--course-muted);
   font-size: 0.875rem;
 }
 .sign-in-photo {
-  display: none;
+  position: relative;
+  overflow: hidden;
+  background: var(--course-board);
 }
+.sign-in-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 55% 61%;
+}
+.sign-in-photo svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  stroke: var(--course-signal);
+  stroke-width: 2px;
+}
+.sign-in-waypoint { fill: var(--course-night); }
+@media (min-width: 780px) {
+  .sign-in {
+    grid-template-columns: minmax(22rem, 0.83fr) minmax(0, 1fr);
+    grid-template-rows: minmax(37rem, 100svh);
+  }
+  .sign-in-photo { clip-path: polygon(9% 0, 100% 0, 100% 100%, 0 100%); }
+  .sign-in-photo img { object-position: 92% 61%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sign-in-photo img { animation: fieldbook-photo-enter 900ms var(--course-ease); }
+}
+
 .privacy-article {
   width: min(100% - var(--public-gutter) * 2, 42rem);
   margin: clamp(2.5rem, 6vw, 5rem) auto;
@@ -297,22 +341,6 @@
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
-@media (min-width: 780px) {
-  .sign-in {
-    grid-template-columns: minmax(23rem, 0.8fr) minmax(0, 1fr);
-  }
-  .sign-in-photo {
-    display: block;
-    margin: 0.75rem 0.75rem 0.75rem 0;
-  }
-  .sign-in-photo img {
-    width: 100%;
-    height: calc(100svh - 1.5rem);
-    object-fit: cover;
-    object-position: 55% 60%;
-  }
-}
-
 .public-examples {
   display: grid;
   gap: 1.25rem;
@@ -366,3 +394,21 @@
     }
   }
 }
+
+.public-site .public-header {
+  background: var(--course-night);
+  color: var(--course-paper);
+  border-bottom: 1px solid var(--course-rule);
+}
+.public-header .running-coach-brand svg { color: var(--course-signal); }
+.public-header .running-coach-brand:focus-visible { outline-color: var(--course-signal); }
+
+.privacy-article {
+  border-block-start: 1px solid hsl(var(--divider));
+  padding-top: clamp(1.5rem, 4vw, 3rem);
+}
+.privacy-article .public-action {
+  background: var(--course-board);
+  color: var(--course-paper);
+}
+.privacy-article .public-action:hover { background: var(--course-night); }

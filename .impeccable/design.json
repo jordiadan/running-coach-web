@@ -1,23 +1,19 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-10-16T07:19:32Z",
+  "generatedAt": "2026-12-03T19:17:24Z",
   "title": "Design System: Running Coach",
   "extensions": {
     "weeklySchedule": {
       "reference": "DESIGN.md",
-      "layout": "Below 768px, a full-width workout leads with the week type and progress in the existing week navigator. A schedule sheet opens on demand. A seven-day map and persistent workout panel share the wider layout. Week review follows the workout and opens on demand on phones.",
-      "dataEncoding": "Outlined planned bars and solid recorded bars use a shared scale in the desktop map. The mobile sheet pairs workout titles with modality and intensity and aligns planned and recorded durations at the trailing edge. Separate checks show completion.",
-      "semantics": "The wider layout uses chronological date tabs with arrow keys, Home and End and one labeled panel. Mobile schedule rows are buttons within a labeled dialog. Picking a session or returning to Today focuses the workout title. Missing dates are distinct from rest.",
-      "motion": "The selected date surface in the map moves with a shared-layout spring. Workout content settles over 220ms. The mobile schedule slides into view over 260ms and supports drag dismissal. Reduced motion uses immediate updates."
+      "layout": "Phones use a short seven-day plot above the workout with a full schedule sheet on demand. Wider layouts show session titles directly in the plot. Week review follows the workout.",
+      "dataEncoding": "One scale for lime planned points and offset blue recorded stems. Diamonds mark key sessions. Gaps mark dates without a plan. Checks show completion separately.",
+      "semantics": "Both layouts use chronological date tabs with arrow keys, Home and End and one labeled panel. Mobile schedule rows use labeled buttons in a dialog. Selecting from the sheet focuses the workout title.",
+      "motion": "A shared spring carries the selection guide. Workout content settles over 220ms. The execution score rail fills over 360ms. Reduced motion renders final positions immediately."
     },
     "typographyMeta": {
       "portal-heading": {
         "displayName": "Portal page heading",
-        "purpose": "Portal page titles below 640px use Barlow Condensed."
-      },
-      "portal-heading-wide": {
-        "displayName": "Portal page heading from 640px",
-        "purpose": "Portal page titles from 640px use Barlow Condensed."
+        "purpose": "Fluid Barlow Condensed titles use a 3–6rem range on the portal."
       }
     },
     "shadows": [
@@ -64,7 +60,20 @@
         "name": "2xl",
         "value": "1536px"
       }
-    ]
+    ],
+    "courseRoles": {
+      "source": "src/course-tokens.css",
+      "night": "#09172d",
+      "board": "#132d5d",
+      "paper": "#f6f7ed",
+      "muted": "#c1d0ed",
+      "signal": "#e4fa62",
+      "recorded": "#a4d8ff",
+      "errorOnNight": "#ffb6a8",
+      "rule": "#547098",
+      "ease": "cubic-bezier(0.16, 1, 0.3, 1)",
+      "controlRadius": "4px"
+    }
   },
   "components": [
     {
@@ -85,11 +94,11 @@
     }
   ],
   "narrative": {
-    "overview": "Training fieldbook, the shared visual direction for the public site, setup and authenticated portal. DESIGN.md records the visual system.",
+    "overview": "Course Trace connects road, weekly plan, workout evidence and setup progress. DESIGN.md records the visual system.",
     "keyCharacteristics": [
-      "Barlow Condensed headlines and DM Sans text",
-      "Pine and lime workout field on a quiet canvas",
-      "Seven-day comparison with a persistent workout panel"
+      "Barlow Condensed headlines and DM Sans text with tabular measures",
+      "Night navigation, cobalt data fields and lime planned waypoints across saved themes",
+      "Seven-day training trace and workout panel with planned and recorded time on a common scale"
     ],
     "rules": [],
     "dos": [

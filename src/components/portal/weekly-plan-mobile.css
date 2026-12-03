@@ -1,5 +1,5 @@
 .weekly-plan--mobile {
-  --session-gutter: clamp(1.25rem, 3vw, 2rem);
+  --session-gutter: var(--course-gutter);
 }
 
 .weekly-plan--mobile .weekly-header {
@@ -148,8 +148,7 @@
 }
 
 .weekly-plan--mobile .weekly-workout-prescription,
-.weekly-plan--mobile .weekly-workout-body.has-activity .weekly-workout-prescription,
-.weekly-plan--mobile .weekly-workout-body.has-activity .weekly-workout-result {
+.weekly-plan--mobile .weekly-workout-body.has-activity .weekly-workout-prescription {
   grid-area: auto;
   padding: 0;
   line-height: 1.65;
@@ -215,32 +214,9 @@
   padding-bottom: 1rem;
 }
 
-.weekly-plan--mobile .weekly-workout-result {
-  background: transparent;
-}
-
-.weekly-plan--mobile .weekly-recorded > div strong {
-  font-family: var(--display-font);
-  font-size: 2rem;
-  font-weight: 600;
-  line-height: 1;
-}
-
-.weekly-plan--mobile .weekly-recorded dl {
-  gap: 0.625rem;
-}
-
-.weekly-plan--mobile .weekly-recorded-track {
-  background: var(--week-line);
-}
-
-.weekly-plan--mobile .weekly-execution {
-  margin-top: 1.75rem;
-}
-
-.weekly-plan--mobile .weekly-execution dl {
-  gap: 0.625rem;
-  margin-top: 0.25rem;
+.weekly-plan--mobile .weekly-workout-body.has-activity .weekly-workout-result {
+  grid-area: auto;
+  padding: 1rem;
 }
 
 .weekly-plan--mobile .weekly-workout-actions {
@@ -308,7 +284,7 @@
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: hsl(160 24% 8% / 0.62);
+  background: color-mix(in srgb, var(--course-night) 62%, transparent);
 }
 
 .weekly-sheet {
@@ -407,7 +383,7 @@
 .weekly-sheet-unplanned {
   display: grid;
   width: 100%;
-  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  grid-template-columns: 2.5rem minmax(0, 1fr) clamp(4.5rem, 24vw, 5.75rem);
   align-items: center;
   gap: 0.5rem;
   min-height: 3.875rem;
@@ -482,6 +458,7 @@
   gap: 0.125rem 0.5rem;
 }
 
+.weekly-sheet-key,
 .weekly-sheet-meta > span:first-child,
 .weekly-sheet-complete {
   display: inline-flex;
@@ -528,4 +505,75 @@
     animation: none !important;
     transition: none !important;
   }
+}
+
+.weekly-plan--mobile .weekly-map {
+  margin-inline: calc(-1 * var(--session-gutter));
+  padding: 0.25rem var(--session-gutter);
+}
+
+.weekly-plan--mobile .weekly-map-day time { font-size: 1.25rem; }
+.weekly-plan--mobile .weekly-map-station { min-height: 2.875rem; }
+.weekly-plan--mobile .weekly-map-selection {
+  background: color-mix(in srgb, var(--field-accent) 9%, transparent);
+}
+
+.weekly-sheet-load {
+  display: grid;
+  gap: 0.125rem;
+  padding-block: 0.125rem;
+}
+
+.weekly-sheet-load > span,
+.weekly-sheet-legend i {
+  height: 0.1875rem;
+  background: var(--sheet-muted);
+}
+
+.weekly-sheet-load > .is-recorded,
+.weekly-sheet-legend .is-recorded {
+  background: var(--sheet-accent);
+}
+
+.weekly-sheet-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.75rem;
+  color: var(--sheet-muted);
+  font-size: 0.8125rem;
+}
+
+.weekly-sheet-legend > span { display: flex; align-items: center; gap: 0.375rem; }
+.weekly-sheet-legend > span:last-child { margin-inline-start: auto; }
+.weekly-sheet-legend i { width: 0.75rem; }
+
+.weekly-plan--mobile .weekly-workout-heading {
+  background: var(--week-ground);
+  color: var(--week-ink);
+  gap: 0.5rem;
+  padding-top: 0.6rem;
+  padding-bottom: 0;
+}
+
+.weekly-plan--mobile .weekly-workout-duration strong {
+  font-size: 1.75rem;
+}
+
+.weekly-plan--mobile :is(.weekly-session-toolbar, .weekly-workout-meta, .weekly-workout-duration) {
+  color: var(--week-muted);
+}
+
+.weekly-plan--mobile :is(.weekly-schedule-trigger, .weekly-workout-done, .weekly-workout-duration strong) {
+  color: var(--week-green);
+}
+
+.weekly-plan--mobile .weekly-workout-heading :is(button, h2):focus-visible {
+  outline-color: var(--week-green);
+}
+
+.weekly-plan--mobile .weekly-workout-panel:focus-visible { outline-offset: 0; }
+.weekly-plan--mobile .weekly-workout-panel { padding-bottom: 1rem; }
+
+@media (max-width: 359px) {
+  .weekly-plan--mobile .weekly-map-grid { margin-inline: -0.9rem; }
 }

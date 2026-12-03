@@ -1,7 +1,7 @@
 import RunningCoachBrand from "@/components/RunningCoachBrand";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { Calendar, User, Link2, LogOut } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -23,6 +23,19 @@ const tabs: { id: Tab; label: string; icon: React.ElementType }[] = [
   { id: "connect", label: "Connect", icon: Link2 },
   { id: "profile", label: "Profile", icon: User },
 ];
+
+function PortalGate({ title, loading = false, children }: { title: string; loading?: boolean; children?: ReactNode }) {
+  return (
+    <div className="portal-gate">
+      <RunningCoachBrand />
+      <main className="portal-gate-content">
+        <h1 role={loading ? "status" : undefined}>{title}</h1>
+        {children}
+        {loading && <div className="portal-gate-progress" aria-hidden="true"><span /><span /><span /></div>}
+      </main>
+    </div>
+  );
+}
 
 export default function PortalPage() {
   const navigate = useNavigate();
@@ -138,58 +151,32 @@ export default function PortalPage() {
     setProfileFocusTarget(null);
   }, []);
 
-  if (hasSession === null) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center px-6">
-        <div className="rounded-2xl border border-divider bg-card px-6 py-5 shadow-card">
-          <p className="text-sm text-muted-foreground">Checking your session…</p>
-        </div>
-      </div>
-    );
+  if (hasSession === null || (hasSession && bootstrapQuery.isLoading)) {
+    return <PortalGate title={hasSession === null ? "Checking your session…" : "Loading your portal…"} loading />;
   }
 
   if (hasSession === false) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center px-6">
-        <div className="w-full max-w-md rounded-2xl border border-divider bg-card p-6 shadow-card">
-          <h1 className="font-serif text-2xl text-foreground">You need to sign in first</h1>
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            Continue with Google and we'll reopen the portal from there.
-          </p>
-          <Button className="mt-6" variant="hero" onClick={() => navigate("/login", { replace: true })}>
-            Back to login
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
-  if (bootstrapQuery.isLoading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center px-6">
-        <div className="rounded-2xl border border-divider bg-card px-6 py-5 shadow-card">
-          <p className="text-sm text-muted-foreground">Loading your portal…</p>
-        </div>
-      </div>
+      <PortalGate title="You need to sign in first">
+        <p>Continue with Google to open your training plan.</p>
+        <Button asChild className="mt-6" data-gate-primary>
+          <Link to="/login" replace>Back to login</Link>
+        </Button>
+      </PortalGate>
     );
   }
 
   if (!bootstrapQuery.data || !athleteId) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center px-6">
-        <div className="w-full max-w-md rounded-2xl border border-divider bg-card p-6 shadow-card">
-          <h1 className="font-serif text-2xl text-foreground">We couldn't open your portal</h1>
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            We couldn't load your setup. Try again to pick up where you left off, or sign out and sign in again.
-          </p>
-          <Button className="mt-6 mr-3" variant="hero" disabled={bootstrapQuery.isFetching} onClick={() => void bootstrapQuery.refetch()}>
-            {bootstrapQuery.isFetching ? "Trying again…" : "Try again"}
-          </Button>
-          <Button className="mt-6" variant="hero-outline" onClick={handleLogout}>
-            Sign out
-          </Button>
-        </div>
-      </div>
+      <PortalGate title="We couldn't open your portal">
+        <p role="alert">We couldn't load your setup. Try again to pick up where you left off.</p>
+        <Button className="mt-6 mr-3" data-gate-primary disabled={bootstrapQuery.isFetching} onClick={() => void bootstrapQuery.refetch()}>
+          {bootstrapQuery.isFetching ? "Trying again…" : "Try again"}
+        </Button>
+        <Button className="mt-6" variant="hero-outline" data-gate-secondary onClick={handleLogout}>
+          Sign out
+        </Button>
+      </PortalGate>
     );
   }
 
@@ -244,41 +231,38 @@ export default function PortalPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: reduceMotion ? 0 : 0.16 }}
           >
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={activeTab}
-                initial={reduceMotion ? false : { opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: reduceMotion ? 0 : 0.16 }}
-              >
-                {activeTab === "plan" && (
-                  <WeeklyPlanScreen
-                    athleteId={athleteId}
-                    targetWeekStartDate={bootstrapQuery.data.weeklyPlan.targetWeekStartDate}
-                    isPreparing={false}
-                    onRefresh={() => bootstrapQuery.refetch()}
-                    onSetNextGoal={handleSetNextGoal}
-                  />
-                )}
-                {activeTab === "connect" && (
-                  <ConnectScreen
-                    athleteId={athleteId}
-                    trainingProvider={bootstrapQuery.data.trainingProvider}
-                  />
-                )}
-                {activeTab === "profile" && (
-                  <ProfileScreen
-                    athleteId={athleteId}
-                    focusTarget={profileFocusTarget}
-                    onFocusTargetHandled={handleProfileFocusTargetHandled}
-                    onDirtyChange={setProfileDirty}
-                    draft={profileDraft}
-                    onDraftChange={setProfileDraft}
-                  />
-                )}
-              </motion.div>
-            </AnimatePresence>
+            <motion.div
+              key={activeTab}
+              initial={reduceMotion ? false : { opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: reduceMotion ? 0 : 0.16 }}
+            >
+              {activeTab === "plan" && (
+                <WeeklyPlanScreen
+                  athleteId={athleteId}
+                  targetWeekStartDate={bootstrapQuery.data.weeklyPlan.targetWeekStartDate}
+                  isPreparing={false}
+                  onRefresh={() => bootstrapQuery.refetch()}
+                  onSetNextGoal={handleSetNextGoal}
+                />
+              )}
+              {activeTab === "connect" && (
+                <ConnectScreen
+                  athleteId={athleteId}
+                  trainingProvider={bootstrapQuery.data.trainingProvider}
+                />
+              )}
+              {activeTab === "profile" && (
+                <ProfileScreen
+                  athleteId={athleteId}
+                  focusTarget={profileFocusTarget}
+                  onFocusTargetHandled={handleProfileFocusTargetHandled}
+                  onDirtyChange={setProfileDirty}
+                  draft={profileDraft}
+                  onDraftChange={setProfileDraft}
+                />
+              )}
+            </motion.div>
           </motion.div>
         ) : (
           <motion.div

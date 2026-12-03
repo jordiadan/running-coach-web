@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { AlertTriangle, ArrowLeftRight, Check, Link2, RefreshCcw, ArrowUpRight, Unplug } from "lucide-react";
+import { AlertTriangle, ArrowLeftRight, Check, ChevronDown, RefreshCcw, ArrowUpRight, Unplug } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import "./portal.css";
 import { ApiError } from "@/lib/api";
@@ -313,7 +313,7 @@ export default function ConnectScreen({
         <div className="portal-page-heading">
           <h1>Connect your data<span className="portal-title-dot" aria-hidden="true">.</span>
           </h1>
-          <p>Your training starts with the activity you already record.</p>
+          <p>{trainingProvider.connected ? "Manage the activity source used for your plan." : "Choose where to sync the activities you already record."}</p>
         </div>
       )}
       <div className="connect-layout">
@@ -372,20 +372,22 @@ export default function ConnectScreen({
                     ) : <span>i<span>.</span>
                     </span>}
                   </div>
-                  <span className={`connect-status ${badge?.label.toLowerCase().includes("retry") ? "needs-attention" : ""}`} role="status">
-                    {isLoadingStatus ? "Checking status…" : isActive ? <>
-                      <Check size={14} aria-hidden="true" /> Active source</> : isStatusError ? "Status unavailable" : badge?.label || "Not connected"}
-                  </span>
+                  <div className="connect-provider-identity">
+                    <h2 id={`provider-${source.id}`}>{source.name}</h2>
+                    <span className={`connect-status ${badge?.label.toLowerCase().includes("retry") ? "needs-attention" : ""}`} role="status">
+                      {isLoadingStatus ? "Checking status…" : isActive ? (
+                        <><Check size={14} aria-hidden="true" /> Active source</>
+                      ) : isStatusError ? "Status unavailable" : badge?.label || "Not connected"}
+                    </span>
+                  </div>
                 </div>
-                <h2 id={`provider-${source.id}`}>{source.name}</h2>
-                <p className="connect-provider-description">{resolveDescription(source, providerStatus, isActive, accountRef)}</p>
+                {(!isActive || accountRef) && <p className="connect-provider-description">{resolveDescription(source, providerStatus, isActive, accountRef)}</p>}
                 <div className="connect-capability">
                   <span aria-hidden="true" />
                   <p>{isActive
                     ? trainingProvider.readinessCapability === "full" ? "Full readiness context" : trainingProvider.readinessCapability === "limited" ? "Limited readiness context" : `Readiness capability: ${trainingProvider.readinessCapability}.`
                     : source.readiness}</p>
                 </div>
-                {isActive && <p className="connect-active-note">New activities for your plan come from this source.</p>}
                 {isStatusError && <div className="portal-inline-error" role="alert">
                   <p>We couldn't load this source status.</p>
                   <button type="button" className="portal-text-action" onClick={() => void query.refetch()} disabled={query.isFetching}>Check again</button>
@@ -425,16 +427,15 @@ export default function ConnectScreen({
           </Button>
           {!showConnectedTransition && <p className="onboarding-authorization-help">You’ll authorize with your provider, then return here.</p>}
           <details className="onboarding-source-details"><summary>What’s shared?</summary><p>Strava shares runs and activity history, with limited readiness context. Intervals.icu also shares structured workouts, fitness, fatigue and readiness context.</p></details>
-        </div> : <aside className="connect-guidance" aria-label="About your connection">
-          <Link2 size={22} strokeWidth={1.5} aria-hidden="true" />
-          <h2>Switching sources</h2>
+        </div> : <details className="connect-guidance">
+          <summary>Switching sources <ChevronDown size={18} aria-hidden="true" /></summary>
           <p>Only one activity source (Strava or Intervals.icu) can be active at a time.</p>
           <p>Switch sources whenever you need. Your existing data stays; new activities come from your new source.</p>
           <div className="connect-authorization-note">
             <ArrowUpRight size={16} aria-hidden="true" />
             <p>You'll authorize the connection with your provider. If you finish in another tab, reopen the portal to refresh its status.</p>
           </div>
-        </aside>}
+        </details>}
       </div>
 
       <AlertDialog open={disconnectCandidate !== null} onOpenChange={open => { if (!open && !disconnectMutation.isPending) setDisconnectCandidate(null); }}>

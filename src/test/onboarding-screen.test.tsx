@@ -28,7 +28,7 @@ beforeEach(() => vi.clearAllMocks());
 describe("onboarding journey", () => {
   it("keeps generation indeterminate and reports only supported setup facts", () => {
     mount();
-    expect(screen.getByText("Intervals.icu")).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Your setup" })).toHaveTextContent("Intervals.icu");
     expect(screen.getByText("Saved")).toBeInTheDocument();
     expect(screen.getByText("Preparing your weekly plan…")).toHaveAttribute("role", "status");
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
@@ -46,7 +46,7 @@ describe("onboarding journey", () => {
     fireEvent.click(screen.getByRole("button", { name: nextStep === "complete_profile" ? "Profile saved" : "Provider connected" }));
     await waitFor(() => expect(onRefresh).toHaveBeenCalledOnce());
     expect(screen.queryByText("Preparing your weekly plan…")).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(nextStep === "complete_profile" ? "Find your running rhythm." : "Every plan starts with you.");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(nextStep === "complete_profile" ? "Set up your athlete profile" : "Connect your training source");
     update(bootstrap());
     expect(screen.getByRole("heading", { level: 1 })).toBe(document.activeElement);
   });

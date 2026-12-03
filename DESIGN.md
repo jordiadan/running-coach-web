@@ -1,6 +1,6 @@
 ---
 name: Running Coach
-description: "Training fieldbook. Today leads, the week stays close, and training evidence stays tied to the prescription."
+description: "Course Trace. The week is a course, each workout is a station, and training evidence stays tied to the prescription."
 colors:
   background: "hsl(40 20% 97%)"
   foreground: "hsl(30 10% 12%)"
@@ -9,6 +9,14 @@ colors:
   field-ink: "#f4f6e9"
   field-muted: "#c0cdbb"
   field-accent: "#dceda2"
+  course-night: "#09172d"
+  course-board: "#132d5d"
+  course-paper: "#f6f7ed"
+  course-muted: "#c1d0ed"
+  course-signal: "#e4fa62"
+  course-recorded: "#a4d8ff"
+  course-error: "#ffb6a8"
+  course-rule: "#547098"
   strava: "#fc5200"
   landing-night: "#09172d"
   landing-board: "#132d5d"
@@ -33,55 +41,88 @@ rounded:
 
 # Running Coach
 
-Training fieldbook is the shared visual direction. The portal uses condensed
-headlines, compact labels and a pine-green field for the workout or schedule. Lime
-connects the selected date, confirmed completion marks and the primary action.
-DM Sans carries reading text, controls and tabular data. The four saved theme
-choices use the semantic tokens in `src/index.css`; the pine and lime roles
-create a consistent focal point across those themes.
+Course Trace carries a runner’s route from the public site into the training
+week. On the landing it follows the road. In the app it plots planned minutes,
+locates the selected workout and connects the stages of setup.
 
-## Weekly plan
+## Foundations
 
-The current week opens on today, then falls back to the next session or the
-first available session. At wider widths, a seven-day map and workout panel
-share one surface. Arrow keys move among available days and Home and End jump
-to the first and last. The selection surface springs between dates.
+- `src/course-tokens.css` defines the app’s course roles. Night frames
+  navigation and sign-in. Cobalt holds plotted data and setup progress.
+  Lime marks the current point and planned route. Sky blue is reserved for
+  recorded activity on the plot. A check confirms completion independently.
+- Reading surfaces and controls follow the athlete’s saved theme. Branded
+  plot, navigation and setup surfaces keep their own high-contrast palette
+  across themes. Provider marks and heart-rate bands keep their meanings.
+- Barlow Condensed carries editorial headings and large measures. DM Sans
+  carries instructions, forms and controls. Dates and comparisons use
+  tabular figures. Use lines and spacing to group content and keep the
+  prescription in a readable measure.
+- The app shares fluid gutters and 4px control corners. Plot fields use
+  straight edges. Independent objects such as provider marks and the
+  draggable schedule retain their own shape.
 
-On phones, the workout takes the full width. Its pine header carries the date,
-title, status and prescribed duration. The week navigator shows the training
-week and a completion count when available. The Today action returns to today's
-session from another day or week. The reading area leads with the
-instructions, strength focus or recovery notes. When an activity is recorded,
-exact durations, distance, the provider link and eligible execution feedback
-lead instead. The original prescription and secondary coaching notes open on
-demand. Completion follows the workout content.
+## Training week
 
-The Schedule button opens a bottom sheet with full-width chronological rows.
-Titles lead, with modality and intensity below. Planned and recorded durations
-align at the trailing edge beside explicit completion checks. The desktop map
-keeps its shared duration scale. Rest and unscheduled dates
-remain distinct. Picking a session closes the sheet and focuses its title.
-Close, Escape and a downward drag dismiss the sheet.
+Today leads, with the next or first available session as fallback. The wide
+layout shows seven selectable days, their titles and the selected prescription.
+Phones use seven compact date tabs above the workout. The Schedule sheet
+pairs exact session durations with aligned planned and recorded bars on one
+scale. Today returns to the current session from another day or week.
 
-Week review groups the week's focus, metrics and race goals. On phones it
-opens on demand and starts expanded when a race action is available. The
-fixed mobile destination bar gives Plan, Connect and Profile thumb-sized
-targets. From 900px those destinations move into the top bar.
+The desktop plot uses one duration scale for both planned and recorded minutes.
+Circles mark planned sessions, diamonds identify key sessions, and a distinct
+hollow marker at zero represents prescribed rest. A blank date and a break
+in the line indicate missing plan data. Offset stems show recorded durations.
+Checks and labels carry completion independently of duration. The active day
+uses a crosshair and an underline. Date tabs support arrow keys, Home and End,
+and expose the same selection and duration information to assistive technology.
 
-Workout content settles into place between selections. Reduced motion removes
-the selection and sheet transitions. Loading, unavailable, empty, retry and
-pending save states remain explicit. Backend week navigation, completion
-eligibility and goal outcomes keep their existing rules.
+Workout instructions use the canonical backend text verbatim. Keep modality,
+intensity and completion beside the title, with planned minutes for workouts
+without recorded activity. Recorded sessions lead with distance and the paired
+planned and recorded durations. Eligible feedback groups the score with its
+duration, intensity and structure verdicts. The source link follows the
+comparison. On phones the original prescription opens beneath the result.
+Draw interval segments only when structured timing is available from the backend.
+
+Week review holds the objective, metrics and race goal. On phones it starts
+expanded when the race goal has an available action. Navigation moves from the
+bottom bar to the header at 900px. Loading, unavailable, empty and error states
+retain week navigation and expose a retry where the existing workflow allows it.
 
 ## Setup and settings
 
-Setup uses a labeled three-step strip, a single task and a primary action per
-step. The current task and real readiness drive the state. Provider selection
-keeps the existing native radio controls and authorization flow. Connect uses
-stacked provider rows with separate status, capabilities and actions. Profile
-places editable sections on the page and groups identity and heart-rate zones
-as supporting context. Save feedback, form constraints and discard confirmation
-use the existing workflow.
+Setup uses a labeled checkpoint line above the task on phones and to its left
+on desktop. The line and completed checkpoints reflect server progression.
+The desktop index includes the selected source and saved profile status.
+The current task owns its heading and primary action. Source selection uses one
+set of native radios and one
+authorization action. First-plan preparation, failure and readiness show the
+next available action and keep the saved setup available on demand.
+
+Connections put the active provider in a Course Trace field and give the
+available provider a separate action row. Switching guidance opens on demand.
+Profile uses a sticky desktop index and a compact mobile index to jump to
+personal details, training days, the race goal when present and heart-rate zones.
+A flag in the editable week follows the preferred long run day. Keep save
+feedback adjacent to the submit action and preserve draft protection and
+source replacement confirmation.
+
+## Authentication and motion
+
+Sign-in uses the existing Course Trace road photograph. A diagonal cut
+separates photograph and sign-in on wide screens. On phones the form comes
+first and the photograph follows. Privacy and the fallback route use the
+same header with a focused reading layout.
+
+Motion explains selection or progress. A shared spring moves the guide
+between workout dates. The selected workout settles over 220ms and the
+execution rail fills once over 360ms. Recorded duration bars fill over 260ms.
+Destination changes swap the content immediately. The setup heading and action
+communicate readiness immediately,
+as the check draws in once. Reduced motion keeps the guide, check and rail in
+their final position and suppresses spatial transitions.
 
 ## Public landing page
 
@@ -101,6 +142,3 @@ emerges. Opening and closing paths follow separate screen-specific geometry.
 The photographs are existing ImageGen campaign imagery. Reduced motion keeps
 both photographs and the fully formed chart in the normal scroll flow. The
 primary action leads to the existing sign-in flow.
-
-Login uses the existing split composition. Privacy and the fallback route use
-the reading layout. These surfaces use the shared system above.

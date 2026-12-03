@@ -104,10 +104,12 @@ describe("weekly training redesign regressions", () => {
 
     const today = await screen.findByRole("region", { name: "Today's session" });
     expect(within(today).getByRole("region", { name: "Workout instructions" })).toBeVisible();
+    expect(screen.queryByText("Scale 0–45 min")).not.toBeInTheDocument();
     fireEvent.click(within(today).getByRole("button", { name: "Schedule" }));
 
     const schedule = await screen.findByRole("dialog", { name: "Week schedule" });
     expect(within(schedule).getAllByText("No session planned")).toHaveLength(5);
+    expect(within(schedule).getByText("0–45 min")).toBeVisible();
     // JSDOM does not dispatch the sheet's exit animation event.
     schedule.style.animationName = "none";
     fireEvent.click(within(schedule).getByRole("button", { name: /Strength/ }));

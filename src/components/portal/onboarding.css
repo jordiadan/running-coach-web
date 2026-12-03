@@ -7,54 +7,76 @@
 
 .onboarding-layout {
   display: grid;
-  gap: 1.75rem;
+  gap: 1.25rem;
+}
+
+.onboarding-journey {
+  padding: 0.75rem 0.5rem;
+  background: var(--course-board);
+  color: var(--course-muted);
 }
 
 .onboarding-steps {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.25rem;
-  padding: 0.25rem;
-  border-radius: var(--portal-radius);
-  background: var(--portal-soft);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 0;
   list-style: none;
 }
 
 .onboarding-steps li {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  flex: 1;
-  justify-content: center;
-  min-height: 2.75rem;
-  padding: 0.25rem;
-  border-radius: var(--portal-control-radius);
-  color: var(--portal-muted);
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.4rem;
+  text-align: center;
   font-size: 0.8125rem;
-  line-height: 1.5;
+  line-height: 1.4;
 }
 
+.onboarding-steps li + li::before {
+  position: absolute;
+  top: 0.725rem;
+  right: 50%;
+  width: 100%;
+  border-top: 1px solid var(--course-rule);
+  content: "";
+}
+
+.onboarding-steps li:is([aria-current="step"], .is-complete) + .is-complete::before,
+.onboarding-steps li.is-complete + [aria-current="step"]::before {
+  border-color: var(--course-signal);
+}
+
+.onboarding-step-detail { display: none; }
+
 .onboarding-step-number {
+  z-index: 1;
   display: grid;
   place-items: center;
   width: 1.5rem;
   height: 1.5rem;
+  border: 1px solid var(--course-rule);
+  border-radius: 50%;
+  background: var(--course-board);
   font-variant-numeric: tabular-nums;
 }
 
-.onboarding-step-number > span {
-  display: grid;
-  place-items: center;
-}
+.onboarding-step-number > span { display: grid; place-items: center; }
 
 .onboarding-steps li[aria-current="step"] {
-  color: var(--field-ink);
-  background: var(--field-ground);
+  color: var(--course-paper);
   font-weight: 700;
 }
 
+.onboarding-steps :is([aria-current="step"], .is-complete) .onboarding-step-number {
+  border-color: var(--course-signal);
+  color: var(--course-signal);
+}
+
 .onboarding-steps .is-complete .onboarding-step-number {
-  color: var(--portal-primary);
+  color: var(--course-night);
+  background: var(--course-signal);
 }
 
 .onboarding-task {
@@ -62,7 +84,7 @@
 }
 
 .onboarding-task .portal-page-heading {
-  margin-bottom: 2rem;
+  margin-bottom: 1.25rem;
 }
 
 .onboarding-task .portal-page-heading > p {
@@ -109,9 +131,9 @@
   align-items: center;
   gap: 1rem;
   padding: 1rem;
-  border-radius: var(--portal-radius);
-  border: 1px solid transparent;
-  background: var(--portal-soft);
+  border-radius: var(--course-control);
+  border: 1px solid var(--portal-line);
+  background: transparent;
   cursor: pointer;
   isolation: isolate;
 }
@@ -316,30 +338,17 @@
 }
 
 .onboarding-plan-mark {
-  position: relative;
-  width: 5rem;
-  height: 5rem;
-  margin-bottom: 2rem;
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  margin-bottom: 0.875rem;
   color: var(--portal-primary);
+  background: var(--portal-selected);
 }
 
-.onboarding-plan-mark > svg {
-  width: 100%;
-  height: 100%;
-}
-
-.onboarding-plan-mark > svg + svg {
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  width: 2.25rem;
-  height: 2.25rem;
-}
-
-.onboarding-plan-mark.is-ready {
-  border-radius: 50%;
-  background: var(--portal-soft);
-}
+.onboarding-plan-mark > svg { width: 1.625rem; height: 1.625rem; }
+.onboarding-plan-mark.is-ready > svg { width: 2.75rem; height: 2.75rem; }
 
 .onboarding-plan-help {
   max-width: 32rem;
@@ -476,13 +485,6 @@
   margin-left: auto;
 }
 
-@media (min-width: 380px) {
-  .onboarding-task .profile-day-grid {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 0.25rem;
-  }
-}
-
 @media (min-width: 640px) {
   .portal-content.portal-content-onboarding {
     padding-top: 3rem;
@@ -520,10 +522,6 @@
   .onboarding-task .profile-save-bar.is-active {
     bottom: 1rem;
   }
-  .onboarding-plan-mark {
-    width: 6rem;
-    height: 6rem;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -533,5 +531,54 @@
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+}
+
+
+@media (min-width: 900px) {
+  .portal-content.portal-content-onboarding { max-width: 82rem; }
+
+  .onboarding-layout {
+    grid-template-columns: minmax(14rem, 0.36fr) minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(2.5rem, 7vw, 8rem);
+  }
+
+  .onboarding-task { grid-column: 2; grid-row: 1; }
+
+  .onboarding-journey {
+    position: sticky;
+    top: 7rem;
+    grid-column: 1;
+    grid-row: 1;
+    padding: 1.375rem clamp(1.25rem, 3vw, 2.5rem);
+  }
+
+  .onboarding-steps { grid-template-columns: 1fr; }
+  .onboarding-steps li {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 1rem;
+    min-height: 3.75rem;
+    text-align: start;
+  }
+
+  .onboarding-steps li + li::before {
+    top: -50%;
+    left: 0.725rem;
+    right: auto;
+    width: 0;
+    height: 100%;
+    border-top: 0;
+    border-left: 1px solid var(--course-rule);
+  }
+  .onboarding-step-number { flex-shrink: 0; }
+  .onboarding-step-detail {
+    display: block;
+    margin-top: 0.1rem;
+    color: var(--course-muted);
+    font-size: 0.8125rem;
+    font-weight: 400;
   }
 }
