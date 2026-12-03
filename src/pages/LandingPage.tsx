@@ -1,140 +1,264 @@
-import { useState } from "react";
+import { useRef, useState, type CSSProperties, type PointerEvent, type RefObject } from "react";
 import { Link } from "react-router-dom";
-import { ArrowDown, ArrowRight, Check, Dumbbell, Footprints } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpRight, Check, MoveHorizontal, RefreshCw } from "lucide-react";
+import * as Tabs from "@radix-ui/react-tabs";
 import RunningCoachBrand from "@/components/RunningCoachBrand";
-import ThemeSwitcher from "@/components/ThemeSwitcher";
-import heroImage from "@/assets/hero-running.jpg";
-import scheduleImage from "@/assets/sample-schedule.webp";
-import recordedImage from "@/assets/sample-recorded.webp";
-import "./public.css";
+import LandingCourse from "./LandingCourse";
+import { chartHeight, chartMinutes, chartWidth, coursePath, minutesY, sampleSessions, weekRoute } from "./landing-sample-week";
+import "./landing.css";
 
-const sampleSessions = [
-  {
-    label: "Easy run",
-    title: "Easy aerobic run",
-    prescription: "42 min planned · Low intensity",
-    notes: "Keep the effort conversational from start to finish.",
-    icon: Footprints,
-  },
-  {
-    label: "Strength",
-    title: "Single-leg strength",
-    prescription: "30 min planned · Moderate intensity",
-    notes: "Focus on single-leg stability, calves and glutes.",
-    icon: Dumbbell,
-  },
-  {
-    label: "Recorded run",
-    title: "Easy aerobic run",
-    prescription: "8.4 km recorded · 43.2 min",
-    notes: "View the synced activity alongside the original 42-minute prescription.",
-    icon: Check,
-  },
-] as const;
+const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
-export default function LandingPage() {
-  const [selected, setSelected] = useState(0);
-  const session = sampleSessions[selected];
-  const SessionIcon = session.icon;
+const weekPath = coursePath(weekRoute);
+
+
+function WorkoutReadout({ session }: { session: (typeof sampleSessions)[number] }) {
+  const activity = session.syncedActivity;
+  const evaluation = session.executionEvaluation;
+  const guidance = session.instructions ?? session.notes;
+  const scale = Math.ceil(Math.max(session.durationMinutes, activity?.durationMinutes ?? 0) / 10) * 10;
 
   return (
-    <div className="public-site">
-      <header className="public-header">
-        <RunningCoachBrand />
-        <nav aria-label="Main navigation">
-          <Link className="public-privacy-link" to="/privacy">Privacy</Link>
-          <ThemeSwitcher />
-          <Link className="public-login-link" to="/login">Log in</Link>
-        </nav>
-      </header>
-
-      <main className="public-stage">
-        <div className="public-first">
-          <section className="public-intro">
-            <h1>A week built<br />to run.</h1>
-            <p>A personalized running plan shaped by your goal, your schedule and the training you already do.</p>
-            <div className="public-intro-actions">
-              <Link className="public-action" to="/login">Start training <ArrowRight size={18} aria-hidden="true" /></Link>
-              <a className="public-text-link" href="#sample-plan">See a sample <ArrowDown size={16} aria-hidden="true" /></a>
+    <>
+      <div className="landing-workout-copy">
+        <h3>{session.title}</h3>
+        <p className="landing-workout-purpose">{session.placementReason}</p>
+        {guidance && <p className="landing-workout-guidance">{guidance}</p>}
+        {session.strengthFocus && (
+          <ul className="landing-workout-strength">
+            {session.strengthFocus.map(focus => <li key={focus}>{focus}</li>)}
+          </ul>
+        )}
+      </div>
+      <div className="landing-workout-readout">
+        {activity ? (
+          <>
+            <div className="landing-recording">
+              <span><RefreshCw size={15} aria-hidden="true" /> {activity.provider === "STRAVA" ? "Synced from Strava" : "Synced activity"}</span>
+              <span>{activity.distanceKm} km</span>
             </div>
-          </section>
+            <dl className="landing-splits" style={{
+              "--planned": session.durationMinutes / scale,
+              "--recorded": activity.durationMinutes / scale,
+            } as CSSProperties}>
+              <div><dt>Planned</dt><dd>{session.durationMinutes} min</dd></div>
+              <div><dt>Recorded</dt><dd>{activity.durationMinutes} min</dd></div>
+            </dl>
+            {evaluation?.status === "EVALUATED" && (
+              <div className="landing-evaluation">
+                <p><strong>{evaluation.score}</strong><span> / 100<br />Workout execution</span></p>
+                <ul>
+                  {evaluation.durationExecution === "ON_TARGET" && <li><Check size={15} aria-hidden="true" /> Duration on target</li>}
+                  {evaluation.intensityExecution === "TOO_HIGH" && <li><ArrowUp size={15} aria-hidden="true" /> Intensity too high</li>}
+                </ul>
+              </div>
+            )}
+          </>
+        ) : session.durationMinutes > 0 ? (
+          <>
+            <div className="landing-recording">
+              <span>{session.completed ? <><Check size={15} aria-hidden="true" /> Complete</> : "Planned"}</span>
+              <span>{session.intensityCategory === "HIGH" ? "High effort" : session.intensityCategory === "LOW" ? "Easy effort" : "Moderate effort"}</span>
+            </div>
+            <p className="landing-workout-duration">{session.durationMinutes}<small> min</small></p>
+            <div className="landing-intervals" aria-hidden="true">
+              {(session.intervals ?? [{ minutes: session.durationMinutes, effort: "easy" }]).map(({ minutes, effort }, index) => (
+                <span key={index} data-effort={effort} style={{ flexGrow: minutes, flexBasis: 0 }} />
+              ))}
+            </div>
+          </>
+        ) : (
+          <div className="landing-rest"><span aria-hidden="true" /> No workout planned</div>
+        )}
+      </div>
+    </>
+  );
+}
+
+function SampleWeek({ plot }: { plot: RefObject<HTMLDivElement> }) {
+  const [day, selectDay] = useState(sampleSessions[0].day);
+  const selected = sampleSessions.findIndex(session => session.day === day);
+  const gesture = useRef<{ id: number; x: number; y: number; left: number; width: number; dragging: boolean } | null>(null);
+
+  function startScrub(event: PointerEvent<HTMLDivElement>) {
+    if (!event.isPrimary || event.button !== 0) return;
+    const { left, width } = event.currentTarget.getBoundingClientRect();
+    gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY, left, width, dragging: false };
+  }
+
+  function scrub(event: PointerEvent<HTMLDivElement>) {
+    const active = gesture.current;
+    if (!active || active.id !== event.pointerId) return;
+    if (!active.dragging) {
+      const across = Math.abs(event.clientX - active.x);
+      const down = Math.abs(event.clientY - active.y);
+      if (down > 8 && down >= across) gesture.current = null;
+      if (across < 8 || across <= down) return;
+      active.dragging = true;
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
+    const index = Math.floor((event.clientX - active.left) / active.width * sampleSessions.length);
+    selectDay(sampleSessions[Math.max(0, Math.min(sampleSessions.length - 1, index))].day);
+  }
+
+  function finishScrub(event: PointerEvent<HTMLDivElement>) {
+    const active = gesture.current;
+    if (active?.id !== event.pointerId) return;
+    gesture.current = null;
+    if (active.dragging && event.type === "pointerup" && event.pointerType === "mouse") {
+      event.currentTarget.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus({ preventScroll: true });
+    }
+  }
+
+  return (
+    <section id="sample-plan" className="landing-sample landing-inner" tabIndex={-1} aria-labelledby="sample-title">
+      <Tabs.Root value={day} onValueChange={selectDay} className="landing-week">
+        <div className="landing-week-heading">
+          <h2 id="sample-title">The training week.</h2>
+          <div className="landing-week-context">
+            <p>Sample week <span>Nov 30 – Dec 6</span></p>
+            <p>Goal <span>Half marathon</span></p>
+          </div>
         </div>
 
-        <figure className="public-photo">
-          <img src={heroImage} alt="A runner following a trail across an open mountainside" fetchPriority="high" />
-        </figure>
-
-        <div className="public-reading">
-          <section id="sample-plan" className="public-section">
-            <h2>Inside a training week</h2>
-            <p>See what’s planned, open the prescription and compare it with a synced activity when one is available.</p>
-            <fieldset className="public-sample-options">
-              <legend className="sr-only">Sample session</legend>
-              {sampleSessions.map((item, index) => (
-                <label key={item.label}>
-                  <input
-                    type="radio"
-                    className="sr-only"
-                    name="sample-session"
-                    checked={selected === index}
-                    onChange={() => setSelected(index)}
-                  />
-                  <span>{item.label}</span>
-                </label>
+        <div className="landing-chart" data-ui>
+          <div className="landing-chart-key" aria-hidden="true">
+            <span>Planned minutes</span>
+            <span>Recorded</span>
+            <span className="landing-chart-gesture"><MoveHorizontal size={16} /> Drag to explore</span>
+          </div>
+          <div className="landing-plot" ref={plot}>
+            <svg className="landing-chart-axis" viewBox={`0 0 ${chartWidth} ${chartHeight}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
+              <path className="landing-chart-fill" d={`${weekPath} L728,210 H-28 Z`} />
+              {[0, 30, 60, chartMinutes].map(minutes => (
+                <path key={minutes} d={`M0,${minutesY(minutes)} H${chartWidth}`} />
               ))}
-            </fieldset>
-            <div className="public-sample" data-ui aria-live="polite">
-              <div className="public-sample-meta">
-                <SessionIcon size={20} aria-hidden="true" />
-                <span>Illustrative session</span>
-              </div>
-              <h3>{session.title}</h3>
-              <p>{session.prescription}</p>
-              <p>{session.notes}</p>
+              {sampleSessions.map((session, index) => (
+                <path className="landing-chart-stem" key={session.day} d={`M${index * 100 + 50},${minutesY(session.durationMinutes)} V210`} />
+              ))}
+              <path className="landing-chart-still" d={weekPath} />
+            </svg>
+
+            <Tabs.List
+              className="landing-days"
+              aria-label="Sample training days"
+              onPointerDown={startScrub}
+              onPointerMove={scrub}
+              onPointerUp={finishScrub}
+              onPointerCancel={finishScrub}
+              onLostPointerCapture={event => {
+                // Touch starts with implicit capture on a tab. Transferring it to the list releases the tab.
+                if (event.target === event.currentTarget) finishScrub(event);
+              }}
+              onPointerLeave={event => {
+                if (!gesture.current?.dragging) finishScrub(event);
+              }}
+            >
+              {sampleSessions.map((session, index) => {
+                const plannedY = minutesY(session.durationMinutes);
+                const recordedY = session.syncedActivity && minutesY(session.syncedActivity.durationMinutes);
+                const isRest = session.modality === "REST";
+                return (
+                  <Tabs.Trigger
+                    className="landing-day"
+                    value={session.day}
+                    key={session.day}
+                    aria-label={`${days[index]}, ${session.title}${isRest ? "" : `, ${session.durationMinutes} minutes planned`}${session.role === "KEY" ? ", key session" : ""}`}
+                    style={{
+                      "--day-height": `${plannedY / chartHeight * 100}%`,
+                      "--day-order": index,
+                    } as CSSProperties}
+                  >
+                    <span className="landing-day-point" data-key-session={session.role === "KEY" || undefined} aria-hidden="true" />
+                    <span className="landing-day-minutes" aria-hidden="true">{isRest ? "Rest" : `${session.durationMinutes}′`}</span>
+                    {recordedY !== undefined && (
+                      <span className="landing-day-recorded" aria-hidden="true" style={{ top: `${recordedY / chartHeight * 100}%` }} />
+                    )}
+                    <span className="landing-day-name" aria-hidden="true">{days[index].slice(0, 3)}</span>
+                  </Tabs.Trigger>
+                );
+              })}
+            </Tabs.List>
+            <span className="landing-day-cursor" aria-hidden="true" style={{
+              "--day-x": `${selected * 100}%`,
+              "--day-progress": minutesY(sampleSessions[selected].durationMinutes) / chartHeight,
+              "--day-y": `${minutesY(sampleSessions[selected].durationMinutes) / chartHeight * 100}%`,
+            } as CSSProperties}>
+              <span />
+            </span>
+          </div>
+        </div>
+
+        <div className="landing-workouts">
+          {sampleSessions.map((session, index) => (
+            <Tabs.Content
+              key={session.day}
+              value={session.day}
+              forceMount
+              aria-hidden={selected === index ? undefined : true}
+              tabIndex={selected === index ? 0 : -1}
+              className="landing-workout"
+            >
+              <WorkoutReadout session={session} />
+            </Tabs.Content>
+          ))}
+        </div>
+      </Tabs.Root>
+    </section>
+  );
+}
+
+export default function LandingPage() {
+  const film = useRef<HTMLElement>(null);
+  const plot = useRef<HTMLDivElement>(null);
+  const finale = useRef<HTMLElement>(null);
+
+  return (
+    <div className="landing" id="landing-top">
+      <a className="landing-skip" href="#landing-main">Skip to content</a>
+      <main className="landing-film" id="landing-main" tabIndex={-1} ref={film}>
+        <LandingCourse film={film} plot={plot} finale={finale} />
+        <div className="landing-flow">
+          <section className="landing-opening" aria-labelledby="landing-title">
+            <header className="landing-header">
+              <RunningCoachBrand />
+              <nav aria-label="Main navigation">
+                <Link to="/login">Log in <ArrowUpRight size={17} aria-hidden="true" /></Link>
+              </nav>
+            </header>
+
+            <div className="landing-opening-copy">
+              <h1 id="landing-title"><span><span>Every run</span></span><span><span>has a point.</span></span></h1>
+              <p>A weekly running plan built around you.</p>
+              <Link className="landing-action" to="/login">
+                Build your plan <ArrowUpRight size={20} aria-hidden="true" />
+              </Link>
             </div>
-            <div className="public-examples">
-              <figure>
-                <img
-                  src={scheduleImage}
-                  alt="The mobile week schedule with running, strength, mobility and rest days, plus planned and recorded durations and completion checks"
-                  width={780}
-                  height={1226}
-                  loading="lazy"
-                />
-                <figcaption>Sample week and completion status</figcaption>
-              </figure>
-              <figure>
-                <img
-                  src={recordedImage}
-                  alt="Mobile workout detail comparing a 42-minute plan with an 8.4-kilometre run recorded in 43.2 minutes"
-                  width={780}
-                  height={1150}
-                  loading="lazy"
-                />
-                <figcaption>Sample activity compared with its prescription</figcaption>
-              </figure>
-            </div>
+
+            <a className="landing-explore" href="#sample-plan">
+              Explore the sample week <ArrowDown size={18} aria-hidden="true" />
+            </a>
           </section>
 
-          <section id="how-it-works" className="public-section">
-            <h2>Set up your plan</h2>
-            <ol className="public-steps">
-              <li><h3>Connect a source</h3><p>Bring your training history from Strava or Intervals.icu.</p></li>
-              <li><h3>Set your running goals</h3><p>Choose your running days, preferred long-run day and race target if you have one.</p></li>
-              <li><h3>Open your week</h3><p>Read your coach’s focus and see the running, strength and recovery sessions on your schedule.</p></li>
-            </ol>
-          </section>
+          <SampleWeek plot={plot} />
 
-          <section className="public-section public-close">
-            <h2>Get your first plan</h2>
-            <Link className="public-action" to="/login">Start training <ArrowRight size={18} aria-hidden="true" /></Link>
+          <section className="landing-finish" ref={finale} aria-labelledby="finish-title">
+            <div className="landing-finish-content">
+              <h2 id="finish-title"><span><span>Your next run</span></span><span><span>starts here.</span></span></h2>
+              <Link className="landing-action" to="/login">
+                Build your plan <ArrowUpRight size={20} aria-hidden="true" />
+              </Link>
+            </div>
           </section>
         </div>
       </main>
 
-      <footer className="public-footer">
+      <footer className="landing-inner landing-footer">
         <RunningCoachBrand />
-        <Link to="/privacy">Privacy policy</Link>
+        <div>
+          <Link to="/privacy">Privacy policy</Link>
+          <a href="#landing-top">Back to top <ArrowUp size={16} aria-hidden="true" /></a>
+        </div>
       </footer>
     </div>
   );

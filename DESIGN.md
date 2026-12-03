@@ -10,6 +10,11 @@ colors:
   field-muted: "#c0cdbb"
   field-accent: "#dceda2"
   strava: "#fc5200"
+  landing-night: "#09172d"
+  landing-board: "#132d5d"
+  landing-white: "#f6f7ed"
+  landing-muted: "#c1d0ed"
+  landing-signal: "#e4fa62"
 typography:
   display:
     fontFamily: "Barlow Condensed"
@@ -78,18 +83,24 @@ places editable sections on the page and groups identity and heart-rate zones
 as supporting context. Save feedback, form constraints and discard confirmation
 use the existing workflow.
 
-## Public pages
+## Public landing page
 
-The landing page uses Taste's split stage. The existing trail photograph stays
-in view alongside the reading column on desktop. On mobile the introduction and
-sign-in action precede the photograph. Visitors can switch between labeled
-sample prescriptions and a recorded run using native radio controls. Login
-shares the split composition. Privacy and the fallback route use the reading
-layout.
+Course Trace uses full-bleed running photography, Barlow Condensed display
+type, and a yellow course line on a cobalt stage. As the opening photograph
+shutters away, the line bends into the planned durations for seven selectable
+days. The local sample uses the same session data shape as the portal. The
+full-width plot is a scrubber with labeled day tabs, a moving crosshair and
+diamond markers for key runs. The selected workout pairs its place in the
+week with a session readout. Planned and synced durations share a scale,
+interval segments reflect time and effort, and the synced example shows
+execution feedback. On phones the workout stacks beneath the plot. Vertical
+scroll and pinch zoom remain available over the touch surface.
 
-`src/assets/hero-running.jpg` is the incumbent project asset. The two WebP
-product examples come from local Chromium captures of the redesigned portal
-with a synthetic athlete and intercepted API responses. They show illustrative
-sessions and carry no athlete, account or provider connection data. Production
-page motion consists of a restrained photo entrance and staged content reveals,
-with a reduced-motion fallback.
+The line leaves the plot as the road photograph opens and the closing title
+emerges. Opening and closing paths follow separate screen-specific geometry.
+The photographs are existing ImageGen campaign imagery. Reduced motion keeps
+both photographs and the fully formed chart in the normal scroll flow. The
+primary action leads to the existing sign-in flow.
+
+Login uses the existing split composition. Privacy and the fallback route use
+the reading layout. These surfaces use the shared system above.
