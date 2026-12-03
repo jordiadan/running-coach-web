@@ -141,9 +141,10 @@
   color: var(--week-green);
 }
 .weekly-map {
-  --map-line: color-mix(in srgb, var(--field-ink) 24%, transparent);
-  padding: clamp(0.65rem, 2vw, 1.35rem);
-  border-radius: var(--week-radius) var(--week-radius) 0 0;
+  --plot-height: clamp(5.5rem, 8vw, 7rem);
+  --plot-top: 3.725rem;
+  --map-line: color-mix(in srgb, var(--field-muted) 24%, transparent);
+  padding: clamp(1rem, 2.3vw, 1.8rem);
   background: var(--field-ground);
   color: var(--field-ink);
 }
@@ -178,6 +179,7 @@
   font-weight: 700;
 }
 .weekly-map-grid {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   isolation: isolate;
@@ -209,8 +211,8 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  border-radius: var(--week-radius);
-  background: color-mix(in srgb, var(--field-accent) 9%, transparent);
+  background: linear-gradient(var(--course-rule), var(--course-rule)) center var(--plot-top) / 1px var(--plot-height) no-repeat;
+  border-bottom: 2px solid var(--field-accent);
 }
 .weekly-map-day {
   position: relative;
@@ -218,6 +220,7 @@
   justify-items: center;
   gap: 0.075rem;
   font-size: 0.75rem;
+  line-height: 1rem;
 }
 .weekly-map-day time {
   font-family: var(--display-font);
@@ -232,34 +235,64 @@
   text-decoration-thickness: 2px;
 }
 .weekly-map-plot {
-  display: grid;
-  grid-template-columns: repeat(2, clamp(0.5rem, 1.6vw, 1.65rem));
-  justify-content: center;
-  gap: clamp(0.15rem, 0.5vw, 0.45rem);
-  height: clamp(3.5rem, 7vw, 5.25rem);
+  position: relative;
+  height: var(--plot-height);
   margin: 0.75rem 0 0.375rem;
-  border-bottom: 1px solid var(--map-line); /* taste-skill-ignore: shared zero baseline for plotted minutes. */
+  pointer-events: none;
 }
-.weekly-map-bar {
-  height: 100%;
-  transform-origin: center bottom;
-  border-radius: 2px 2px 0 0;
+.weekly-course-trace {
+  position: absolute;
+  top: var(--plot-top);
+  width: 100%;
+  height: var(--plot-height);
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
 }
-.weekly-map-bar.is-planned,
-.weekly-map-legend .is-planned {
-  border: 1px solid var(--field-muted); /* taste-skill-ignore: outline encodes planned duration. */
+.weekly-course-gridline { stroke: var(--map-line); stroke-dasharray: 2 4; }
+.weekly-course-line { stroke: var(--field-accent); stroke-width: 1.5px; }
+.weekly-course-point {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  width: 0.55rem;
+  height: 0.55rem;
+  border: 1.5px solid var(--field-accent);
+  border-radius: 50%;
+  background: var(--field-ground);
+  transform: translate(-50%, 50%);
 }
-.weekly-map-station[aria-selected="true"] .weekly-map-bar.is-planned {
-  border-color: var(--field-accent);
-  background: color-mix(in srgb, var(--field-accent) 25%, transparent);
+.weekly-course-point.is-rest { border-color: var(--field-muted); }
+.weekly-course-point.is-key,
+.weekly-map-legend i.is-key {
+  border-radius: 0;
+  transform: translate(-50%, 50%) rotate(45deg);
 }
-.weekly-map-bar.is-recorded {
-  grid-column: 2;
+.weekly-map-legend i.is-key { transform: rotate(45deg); }
+.weekly-map-station[aria-selected="true"] .weekly-course-point {
+  background: var(--field-accent);
+  box-shadow: 0 0 0 3px var(--field-ground);
 }
-.weekly-map-bar.is-recorded,
-.weekly-map-legend .is-recorded {
-  background: var(--field-ink);
+.weekly-course-recorded {
+  position: absolute;
+  bottom: 0;
+  left: calc(50% + 0.5rem);
+  width: 2px;
+  background: var(--course-recorded);
 }
+.weekly-course-recorded::before {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 0.35rem;
+  height: 0.35rem;
+  background: inherit;
+  transform: translate(-50%, -50%);
+  content: "";
+}
+.weekly-map-legend :is(.is-planned, .is-key) { border: 1px solid var(--field-accent); }
+.weekly-map-legend .is-planned { border-radius: 50%; }
+.weekly-map-legend .is-recorded { background: var(--course-recorded); }
 .weekly-map-kind {
   display: flex;
   align-items: center;
@@ -295,14 +328,14 @@
   display: inline-block;
   width: 0.625rem;
   height: 0.625rem;
-  border-radius: 2px;
+  border-radius: var(--course-control);
 }
 .weekly-map-scale {
   margin-left: auto;
 }
 .weekly-workout-panel {
-  background: var(--week-surface);
-  border-radius: 0 0 var(--week-radius) var(--week-radius);
+  background: var(--week-ground);
+  border-bottom: 1px solid var(--week-line);
 }
 .weekly-workout-panel:focus-visible,
 .weekly-workout-name h2:focus-visible,
@@ -328,7 +361,7 @@
   flex: 1 1 12rem;
 }
 .weekly-workout-name h2 {
-  font-size: clamp(2.15rem, 5vw, 4rem);
+  font-size: clamp(2.5rem, 6vw, 5.5rem);
   line-height: 0.97;
   letter-spacing: -0.03em;
   scroll-margin-top: 5.5rem;
@@ -347,6 +380,13 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
+}
+.weekly-key-marker {
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-inline: 0.2rem;
+  border: 1.5px solid currentColor;
+  transform: rotate(45deg);
 }
 .weekly-workout-done {
   color: var(--week-green);
@@ -385,11 +425,11 @@
   border-radius: var(--week-control-radius);
 }
 .weekly-primary {
-  background: var(--field-accent);
-  color: var(--field-ground);
+  background: var(--week-action);
+  color: var(--week-on-green);
 }
 .weekly-primary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--field-accent) 82%, white);
+  background: color-mix(in srgb, var(--week-action) 86%, var(--week-ground));
 }
 .weekly-primary.is-done {
   background: var(--portal-selected);
@@ -459,9 +499,8 @@
   list-style: disc;
 }
 .weekly-workout-result {
-  padding: 1rem;
-  border-radius: var(--week-radius);
-  background: var(--week-soft);
+  padding: 0 clamp(1rem, 3vw, 2rem);
+  border-inline-start: 1px solid var(--week-line);
 }
 .weekly-workout-result .weekly-provider {
   margin-top: 0.4rem;
@@ -481,6 +520,25 @@
   color: var(--week-green);
   font-size: 1.65rem;
   font-variant-numeric: tabular-nums;
+}
+.weekly-score-rail {
+  height: 0.375rem;
+  margin: 0.25rem 0 0.875rem;
+  background: var(--week-line);
+}
+.weekly-score-rail span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--week-green);
+  transform: scaleX(var(--score));
+  transform-origin: left center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .weekly-score-rail span { animation: weekly-score-reveal 360ms var(--course-ease); }
+}
+@keyframes weekly-score-reveal {
+  from { transform: scaleX(0); }
 }
 .weekly-execution dl {
   display: grid;
@@ -760,29 +818,51 @@ a.weekly-provider:hover {
   font-size: 0.875rem;
 }
 .weekly-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  display: grid;
+  justify-items: start;
   gap: 1rem;
-  padding: 2rem;
-  border-radius: var(--week-radius);
-  background: var(--week-soft);
+  padding: clamp(1.25rem, 3.5vw, 3rem);
+  background: var(--course-board);
+  color: var(--course-paper);
 }
 .weekly-empty h2,
 .weekly-empty h3 {
   font-family: var(--display-font);
-  font-size: 1.5rem;
+  font-size: clamp(1.8rem, 3vw, 2.75rem);
+  line-height: 1.05;
 }
 .weekly-empty > p {
-  max-width: 65ch;
-  line-height: 1.7;
-  color: var(--week-muted);
+  max-width: 52ch;
+  line-height: 1.65;
+  color: var(--course-muted);
+}
+.weekly-empty button {
+  min-height: 2.75rem;
+  border-color: transparent;
+  background: var(--course-signal);
+  color: var(--course-night);
+}
+.weekly-empty button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--course-signal) 88%, white);
+  color: var(--course-night);
+}
+.weekly-empty :is(button, h2):focus-visible {
+  outline-color: var(--course-signal);
 }
 .weekly-skeleton {
-  height: 0.75rem;
-  width: 70%;
-  border-radius: 0.5rem;
-  background: var(--week-line);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: min(100%, 37rem);
+  min-height: 1.75rem;
+  background: linear-gradient(var(--course-rule), var(--course-rule)) center / 100% 1px no-repeat;
+}
+.weekly-skeleton span {
+  width: 0.45rem;
+  height: 0.45rem;
+  border: 1px solid var(--course-muted);
+  background: var(--course-board);
+  transform: rotate(45deg);
 }
 .weekly-plan--state {
   display: grid;

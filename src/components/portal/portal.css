@@ -1,3 +1,5 @@
+@import "../../course-tokens.css";
+
 /* Shared portal roles and settings layouts. */
 
 .portal-app,
@@ -17,7 +19,7 @@
   --portal-action: hsl(var(--primary));
   --portal-on-action: hsl(var(--primary-foreground));
   --portal-radius: var(--radius);
-  --portal-control-radius: var(--radius);
+  --portal-control-radius: var(--course-control);
   --portal-danger: color-mix(in srgb, hsl(var(--destructive)), black 10%);
   color: var(--portal-ink);
 }
@@ -105,8 +107,15 @@
   position: sticky;
   top: 0;
   z-index: 40;
-  background: var(--portal-ground);
-  border-bottom: 1px solid var(--portal-line);
+  background: var(--course-night);
+  color: var(--course-paper);
+  border-bottom: 1px solid var(--course-rule);
+}
+.portal-header .running-coach-brand svg { color: var(--course-signal); }
+.portal-header :is(a, button):focus-visible { outline-color: var(--course-signal); }
+.portal-header .portal-account-actions > button:hover {
+  background: var(--course-board);
+  color: var(--course-paper);
 }
 
 .portal-header-inner {
@@ -114,9 +123,9 @@
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
-  max-width: 80rem;
+  max-width: 96rem;
   min-height: 4rem;
-  padding: 0 clamp(1.25rem, 3vw, 2rem);
+  padding: 0 var(--course-gutter);
   margin: 0 auto;
 }
 
@@ -140,7 +149,7 @@
   min-height: 2.75rem;
   padding: 0.625rem;
   font-size: 0.8125rem;
-  color: var(--portal-muted);
+  color: var(--course-muted);
 }
 
 .portal-logout svg {
@@ -170,8 +179,8 @@
   left: 0;
   right: 0;
   padding: 0.5rem 1rem max(0.5rem, env(safe-area-inset-bottom));
-  background: var(--portal-surface);
-  border-top: 1px solid var(--portal-line);
+  background: var(--course-night);
+  border-top: 1px solid var(--course-rule);
 }
 
 .portal-nav-item {
@@ -184,7 +193,7 @@
   min-height: 3.5rem;
   padding: 0.5rem;
   border-radius: var(--portal-control-radius);
-  color: var(--portal-muted);
+  color: var(--course-muted);
   font-size: 0.75rem;
   line-height: 1.25;
   transition:
@@ -198,20 +207,27 @@
 }
 
 .portal-nav-item:hover {
-  color: var(--portal-ink);
-  background: var(--portal-soft);
+  color: var(--course-paper);
+  background: var(--course-board);
 }
 
 .portal-nav-item[aria-current="page"] {
-  background: var(--portal-selected);
-  color: var(--portal-primary);
+  color: var(--course-signal);
   font-weight: 700;
+}
+.portal-nav-item[aria-current="page"]::after {
+  position: absolute;
+  inset: auto calc(50% - 0.16rem) 0.1rem;
+  height: 0.32rem;
+  background: currentColor;
+  transform: rotate(45deg);
+  content: "";
 }
 
 .portal-content {
   scroll-margin-top: 6rem;
-  max-width: 80rem;
-  padding: 1.5rem clamp(1.25rem, 3vw, 2rem) 7rem;
+  max-width: 96rem;
+  padding: 1.5rem var(--course-gutter) 7rem;
   margin: 0 auto;
 }
 
@@ -225,8 +241,8 @@
 }
 
 .portal-page-heading h1 {
-  font-size: 2.5rem;
-  line-height: 1.1;
+  font-size: clamp(3rem, 7vw, 6rem);
+  line-height: 0.94;
   letter-spacing: -0.035em;
   text-wrap: balance;
 }
@@ -311,8 +327,7 @@
   flex-direction: column;
   align-items: flex-start;
   padding: 1.25rem;
-  background: var(--portal-soft);
-  border-radius: var(--portal-radius);
+  border-block-start: 1px solid var(--portal-line);
 }
 
 .connect-provider.is-connected {
@@ -325,7 +340,7 @@
   align-items: center;
   gap: 1rem;
   width: 100%;
-  margin-bottom: 1.5rem;
+  margin-bottom: 0.85rem;
 }
 
 .connect-provider-mark {
@@ -390,7 +405,7 @@
 
 .connect-provider h2 {
   font-family: var(--display-font);
-  font-size: 1.625rem;
+  font-size: clamp(1.85rem, 3vw, 2.65rem);
   font-weight: 600;
   letter-spacing: -0.025em;
 }
@@ -532,9 +547,8 @@
   align-items: center;
   gap: 1rem;
   padding: 1.5rem;
-  border-radius: var(--portal-radius);
-  background: var(--portal-surface);
-  border: 1px solid var(--portal-line);
+  background: var(--course-board);
+  color: var(--course-paper);
 }
 
 .profile-monogram {
@@ -547,9 +561,12 @@
   font-family: var(--display-font);
   font-size: 1.375rem;
   letter-spacing: -0.035em;
-  background: var(--portal-selected);
-  color: var(--portal-primary);
+  background: var(--course-signal);
+  color: var(--course-night);
 }
+
+.profile-identity .profile-summary :is(dt, dd > span) { color: var(--course-muted); }
+.profile-identity .profile-summary { border-color: var(--course-rule); }
 
 .profile-identity-name {
   flex: 1;
@@ -564,7 +581,7 @@
 .profile-identity-name p {
   margin-top: 0.375rem;
   font-size: 0.8125rem;
-  color: var(--portal-muted);
+  color: var(--course-muted);
 }
 
 .profile-summary {
@@ -720,7 +737,7 @@
   display: block;
   width: 0.25rem;
   height: 0.25rem;
-  border-radius: 50%;
+  transform: rotate(45deg);
   background: currentColor;
 }
 
@@ -768,31 +785,6 @@
 .profile-race p.text-muted-foreground {
   color: var(--portal-muted);
   font-size: 0.8125rem;
-}
-
-.profile-notes {
-  padding: 1.5rem;
-  border-top: 1px solid var(--portal-line);
-  color: var(--portal-muted);
-}
-
-.profile-notes p {
-  font-size: 0.8125rem;
-  line-height: 1.7;
-}
-
-.profile-notes p:first-child {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
-}
-
-.profile-notes strong {
-  font-weight: 500;
-  color: var(--portal-ink);
 }
 
 .profile-save-bar {
@@ -880,9 +872,6 @@
   .portal-header-inner {
     min-height: 4.25rem;
   }
-  .portal-page-heading h1 {
-    font-size: 3rem;
-  }
   .portal-content {
     padding-top: 2.5rem;
   }
@@ -919,9 +908,6 @@
   .profile-long-run {
     grid-template-columns: 1fr 12rem;
     align-items: center;
-  }
-  .profile-notes {
-    padding: 1.5rem 2rem;
   }
   .profile-save-bar {
     padding: 1.25rem 2rem;
@@ -966,14 +952,14 @@
     padding-bottom: 4rem;
   }
   .connect-layout {
-    grid-template-columns: minmax(0, 1fr) 16rem;
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 0.38fr);
     gap: 3rem;
   }
   .connect-guidance {
     padding-top: 1rem;
   }
   .profile-layout {
-    grid-template-columns: minmax(0, 1fr) 17.5rem;
+    grid-template-columns: minmax(0, 1fr) minmax(17.5rem, 0.45fr);
     gap: 2rem 3rem;
     grid-template-rows: auto 1fr;
   }
@@ -1153,9 +1139,73 @@
 
 @media (prefers-reduced-motion: reduce) {
   body:has(.portal-dialog) > [data-state],
-  .portal-dialog,
+  .portal-dialog {
+    /* Keep Radix's animation-end lifecycle when the preference changes mid-exit. */
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+  }
   .portal-dialog * {
     animation: none !important;
     transition: none !important;
   }
 }
+
+.portal-gate {
+  display: grid;
+  min-height: 100svh;
+  grid-template-rows: auto 1fr;
+  background: var(--course-night);
+  color: var(--course-paper);
+  padding: 1rem var(--course-gutter) 3rem;
+}
+
+.portal-gate .running-coach-brand svg { color: var(--course-signal); }
+.portal-gate :is(a, button):focus-visible { outline: 2px solid var(--course-signal); outline-offset: 4px; }
+
+.portal-gate-content {
+  align-self: center;
+  width: min(100%, 41rem);
+  margin-inline: auto;
+  padding-block: 2rem;
+  border-block: 1px solid var(--course-rule);
+}
+
+.portal-gate-content h1 {
+  font-size: clamp(3rem, 7vw, 5.5rem);
+  line-height: 0.94;
+  text-wrap: balance;
+}
+
+.portal-gate-content p {
+  max-width: 50ch;
+  margin-top: 1rem;
+  color: var(--course-muted);
+}
+.portal-gate-content [data-gate-primary] {
+  background: var(--course-signal);
+  color: var(--course-night);
+}
+.portal-gate-content [data-gate-primary]:hover {
+  background: color-mix(in srgb, var(--course-signal) 88%, white);
+}
+.portal-gate-content [data-gate-secondary] {
+  color: var(--course-paper);
+  border-color: var(--course-rule);
+}
+
+.portal-gate-progress {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: linear-gradient(var(--course-rule), var(--course-rule)) center / 100% 1px no-repeat;
+  margin-top: 2rem;
+}
+
+.portal-gate-progress span {
+  width: 0.5rem;
+  height: 0.5rem;
+  transform: rotate(45deg);
+  background: var(--course-night);
+  border: 1px solid var(--course-muted);
+}
+.portal-gate-progress span:first-child { background: var(--course-signal); border-color: var(--course-signal); }

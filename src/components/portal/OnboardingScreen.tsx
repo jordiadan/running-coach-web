@@ -38,7 +38,7 @@ function PlanMark({ ready, failed }: { ready: boolean; failed: boolean; }) {
   return <div className={`onboarding-plan-mark ${ready ? "is-ready" : ""}`} aria-hidden="true">
     <motion.svg viewBox="0 0 64 64" fill="none" animate={{ scale: ready ? 0.92 : 1 }} transition={stepSpring}>
       <motion.g initial={{ opacity: ready || failed ? 0 : 1 }} animate={{ opacity: ready || failed ? 0 : 1 }} transition={{ type: "tween", duration: reduceMotion ? 0 : 0.18 }}>
-        <path d="M10 54V28a18 18 0 0 1 36 0v26M18 54V28a10 10 0 0 1 20 0v26M26 54V28a2 2 0 0 1 4 0v26M54 54V28A26 26 0 0 0 28 2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        <path d="M6 48 20 36 31 40 48 21 58 24 M20 32l4 4-4 4-4-4Z M48 16l5 5-5 5-5-5Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
       </motion.g>
       {ready && <motion.path d="m17 33 10 10 22-24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" initial={reduceMotion ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: reduceMotion ? 0 : 0.32, delay: reduceMotion ? 0 : 0.08 }} />}
     </motion.svg>

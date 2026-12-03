@@ -1,5 +1,5 @@
 .weekly-plan--mobile {
-  --session-gutter: clamp(1.25rem, 3vw, 2rem);
+  --session-gutter: var(--course-gutter);
 }
 
 .weekly-plan--mobile .weekly-header {
@@ -308,7 +308,7 @@
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: hsl(160 24% 8% / 0.62);
+  background: color-mix(in srgb, var(--course-night) 62%, transparent);
 }
 
 .weekly-sheet {
@@ -528,4 +528,52 @@
     animation: none !important;
     transition: none !important;
   }
+}
+
+.weekly-plan--mobile .weekly-map {
+  --plot-height: 2.2rem;
+  --plot-top: 3.475rem;
+  margin-inline: calc(-1 * var(--session-gutter));
+  padding: 0.4rem var(--session-gutter) 0.55rem;
+}
+
+.weekly-plan--mobile .weekly-map-day time { font-size: 1.25rem; }
+.weekly-plan--mobile .weekly-map-station { min-height: 3.5rem; }
+.weekly-plan--mobile .weekly-map-selection { border-bottom-color: var(--field-accent); }
+.weekly-plan--mobile .weekly-map-legend {
+  gap: 0.25rem 0.65rem;
+  margin-top: 0.35rem;
+  font-size: 0.7rem;
+}
+
+.weekly-plan--mobile .weekly-workout-heading {
+  background: var(--week-ground);
+  color: var(--week-ink);
+  gap: 0.5rem;
+  padding-top: 0.6rem;
+  padding-bottom: 0;
+}
+
+.weekly-plan--mobile .weekly-workout-duration strong {
+  font-size: 1.75rem;
+}
+
+.weekly-plan--mobile :is(.weekly-session-toolbar, .weekly-workout-meta, .weekly-workout-duration) {
+  color: var(--week-muted);
+}
+
+.weekly-plan--mobile :is(.weekly-schedule-trigger, .weekly-workout-done, .weekly-workout-duration strong) {
+  color: var(--week-green);
+}
+
+.weekly-plan--mobile .weekly-workout-heading :is(button, h2):focus-visible {
+  outline-color: var(--week-green);
+}
+
+.weekly-plan--mobile .weekly-workout-panel:focus-visible { outline-offset: 0; }
+.weekly-plan--mobile .weekly-workout-panel { padding-bottom: 1rem; }
+.weekly-plan--mobile .weekly-workout-result { border-inline-start: 0; }
+
+@media (max-width: 359px) {
+  .weekly-plan--mobile .weekly-map-grid { margin-inline: -0.9rem; }
 }

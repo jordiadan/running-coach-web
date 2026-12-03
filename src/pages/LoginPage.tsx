@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import RunningCoachBrand from "@/components/RunningCoachBrand";
-import heroImage from "@/assets/hero-running.jpg";
+import finishImage from "@/assets/landing/course-finish.webp";
 import "./public.css";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -75,9 +75,13 @@ export default function LoginPage() {
         </div>
         <Link className="sign-in-privacy" to="/privacy">Privacy policy</Link>
       </main>
-      <figure className="sign-in-photo">
-        <img src={heroImage} alt="" />
-      </figure>
+      <div className="sign-in-photo" aria-hidden="true">
+        <img src={finishImage} alt="" width={1550} height={1034} fetchPriority="high" />
+        <svg viewBox="0 0 640 400" preserveAspectRatio="none" fill="none">
+          <path d="M-20 369 92 320 198 338 318 278 397 282 531 234 660 242" vectorEffect="non-scaling-stroke" />
+          <path d="m318 272 6 6-6 6-6-6Z" className="sign-in-waypoint" vectorEffect="non-scaling-stroke" />
+        </svg>
+      </div>
     </div>
   );
 }

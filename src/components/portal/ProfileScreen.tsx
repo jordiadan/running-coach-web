@@ -679,18 +679,11 @@ export default function ProfileScreen({
               </motion.div>
             ) : null}
 
-            {!isOnboarding && <div className="profile-notes">
-              <p>
-                <strong>Notes for your coach</strong>
-                <span>Coming soon</span>
-              </p>
-              <p>Soon you'll be able to add context for your coach, like race constraints, recovery notes, or travel.</p>
-            </div>}
           </fieldset>
           <div className={`profile-save-bar ${isDirty || saveMutation.isPending || saveMutation.isError ? "is-active" : ""}`}>
             <div className="profile-save-feedback" aria-live="polite" aria-atomic="true">
               {saveMutation.isPending ? <p>Saving your profile…</p> : saveMutation.isError ? <p className="portal-inline-error" role="alert">We couldn't save your profile. Try again.</p> : isDirty ? <p>Unsaved changes</p> : saveMutation.isSuccess ? <p className="profile-saved">
-                <Check size={16} aria-hidden="true" /> Profile saved.</p> : !isOnboarding ? <p>Your training, your way.</p> : null}
+                <Check size={16} aria-hidden="true" /> Profile saved.</p> : null}
               {!isFormComplete && <p className="profile-validation-hint">Complete the required fields to save.</p>}
             </div>
             <Button variant="hero" disabled={saveMutation.isPending || !isFormComplete}>
