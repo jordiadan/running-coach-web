@@ -381,53 +381,12 @@
 .weekly-map-scale {
   margin-left: auto;
 }
-.weekly-workout-panel {
-  background: var(--week-ground);
-  border-bottom: 1px solid var(--week-line);
-}
-.weekly-workout-panel:focus-visible,
-.weekly-workout-name h2:focus-visible,
 #weekly-schedule-title:focus-visible {
   outline: 2px solid var(--week-green);
   outline-offset: 3px;
 }
 .weekly-map :is(#weekly-schedule-title, .weekly-schedule-trigger):focus-visible {
   outline-color: var(--field-accent);
-}
-.weekly-workout {
-  padding: var(--week-space);
-}
-.weekly-workout-heading,
-.weekly-workout-actions {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.6rem 1.25rem;
-}
-.weekly-workout-name {
-  flex: 1 1 12rem;
-}
-.weekly-workout-name h2 {
-  font-size: clamp(2.5rem, 6vw, 5.5rem);
-  line-height: 0.97;
-  letter-spacing: -0.03em;
-  scroll-margin-top: 5.5rem;
-  overflow-wrap: anywhere;
-}
-.weekly-workout-meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.3rem 0.85rem;
-  margin-top: 0.6rem;
-  color: var(--week-muted);
-  font-size: 0.875rem;
-}
-.weekly-workout-meta > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
 }
 .weekly-key-marker {
   width: 0.45rem;
@@ -436,184 +395,12 @@
   border: 1.5px solid currentColor;
   transform: rotate(45deg);
 }
-.weekly-workout-done {
-  color: var(--week-green);
-  font-weight: 700;
-}
-.weekly-workout-duration {
-  display: flex;
-  align-items: baseline;
-  gap: 0.3rem;
-  color: var(--week-muted);
-  font-size: 0.8125rem;
-  white-space: nowrap;
-}
-.weekly-workout-duration strong {
-  color: var(--week-ink);
-  font-family: var(--display-font);
-  font-size: clamp(1.7rem, 4vw, 3.75rem);
-  line-height: 0.9;
-  font-variant-numeric: tabular-nums;
-}
-.weekly-workout-actions {
-  align-items: center;
-  justify-content: flex-start;
-  margin-top: 1.15rem;
-}
-.weekly-primary,
-.weekly-up-next {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: 2.875rem;
-  padding: 0.55rem 0.85rem;
-  font-size: 0.875rem;
-  font-weight: 700;
-  border-radius: var(--week-control-radius);
-}
-.weekly-primary {
-  background: var(--week-action);
-  color: var(--week-on-green);
-}
-.weekly-primary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--week-action) 86%, var(--week-ground));
-}
-.weekly-primary.is-done {
-  background: var(--portal-selected);
-  color: var(--week-green);
-}
-.weekly-primary:disabled {
-  opacity: 0.7;
-}
-.weekly-up-next {
-  justify-content: space-between;
-  margin-top: 0.75rem;
-  padding-inline: 0;
-  text-align: left;
-  color: var(--week-green);
-}
-.weekly-up-next svg {
-  flex-shrink: 0;
-}
-.weekly-up-next:hover {
-  background: var(--portal-selected);
-}
-.weekly-today-empty,
-.weekly-save-status {
-  color: var(--week-muted);
-  font-size: 0.875rem;
-}
 .weekly-today-empty {
+  color: var(--week-muted);
+  font-size: 0.875rem;
   padding: 0.625rem var(--week-space) 0;
   background: var(--week-surface);
 }
-.weekly-save-status:not(:empty) {
-  margin-top: 0.5rem;
-}
-.weekly-workout-body {
-  display: grid;
-  gap: 1.4rem;
-  margin-top: 1.15rem;
-}
-.weekly-workout-prescription {
-  max-width: 62ch;
-  line-height: 1.55;
-}
-.weekly-workout-prescription h3,
-.weekly-guidance h3,
-.weekly-execution h3 {
-  margin-bottom: 0.35rem;
-  font-family: inherit;
-  font-size: 0.9375rem;
-  font-weight: 700;
-}
-.weekly-guidance {
-  display: grid;
-  gap: 1rem;
-}
-.weekly-instructions h3 {
-  font: 600 1.5rem/1.1 var(--display-font);
-  letter-spacing: -0.02em;
-}
-.weekly-workout-instructions {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.weekly-coaching-notes,
-.weekly-instructions-empty {
-  color: var(--week-muted);
-}
-.weekly-strength-focus {
-  display: grid;
-  gap: 0.35rem;
-  padding-left: 1.1rem;
-  list-style: disc;
-}
-.weekly-workout-result {
-  align-self: start;
-  padding: 1.125rem;
-  background: var(--week-ground);
-  border: 1px solid var(--week-line);
-}
-.weekly-workout-result .weekly-provider {
-  margin-top: 0.8rem;
-}
-.weekly-execution {
-  margin-top: 0.875rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--week-line);
-}
-.weekly-execution-heading,
-.weekly-execution dl > div {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 0.55rem;
-}
-.weekly-execution-heading strong {
-  font-family: var(--display-font);
-  color: var(--week-green);
-  font-size: 2rem;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-.weekly-score-rail {
-  height: 0.375rem;
-  margin: 0.25rem 0 0.875rem;
-  background: var(--week-line);
-}
-.weekly-score-rail span {
-  display: block;
-  width: 100%;
-  height: 100%;
-  background: var(--week-green);
-  transform: scaleX(var(--score));
-  transform-origin: left center;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .weekly-score-rail span { animation: weekly-score-reveal 360ms var(--course-ease); }
-}
-@keyframes weekly-score-reveal {
-  from { transform: scaleX(0); }
-}
-.weekly-execution dl {
-  display: grid;
-  gap: 0.3rem;
-  font-size: 0.875rem;
-}
-.weekly-execution dt {
-  color: var(--week-muted);
-}
-.weekly-execution dd {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.4rem;
-  text-align: end;
-}
-.weekly-execution dd svg { flex: none; color: var(--week-muted); }
-.weekly-execution dd .is-on-target { color: var(--week-green); }
 #weekly-schedule-title {
   scroll-margin-top: 5.5rem;
 }
@@ -631,86 +418,6 @@
   font-size: 1.625rem;
   font-weight: 600;
   letter-spacing: -0.01em;
-}
-.weekly-recorded {
-  display: grid;
-  gap: 0.875rem;
-  font-size: 0.875rem;
-  font-variant-numeric: tabular-nums;
-}
-.weekly-recorded > div,
-.weekly-recorded dl > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-.weekly-recorded h3 {
-  font-family: inherit;
-  font-weight: 700;
-}
-.weekly-recorded-distance {
-  white-space: nowrap;
-  font: 600 2.25rem/1 var(--display-font);
-  color: var(--week-ink);
-}
-.weekly-recorded dl {
-  display: grid;
-  gap: 0.375rem;
-}
-.weekly-recorded dt {
-  width: 4.5rem;
-  color: var(--week-muted);
-}
-.weekly-recorded dd {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 4.5rem;
-  align-items: center;
-  gap: 0.5rem;
-  flex: 1;
-  text-align: right;
-}
-.weekly-recorded-track {
-  display: block;
-  background: var(--week-soft);
-}
-.weekly-recorded-track > span {
-  display: block;
-  height: 0.5rem;
-  background: var(--week-muted);
-}
-.weekly-recorded dl > div:last-child .weekly-recorded-track > span {
-  background: var(--week-green);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .weekly-recorded-track > span {
-    transform-origin: left center;
-    animation: weekly-score-reveal 260ms var(--week-ease);
-  }
-}
-.weekly-provider {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  color: var(--week-green);
-  font-size: 0.8125rem;
-}
-a.weekly-provider {
-  min-height: 2.75rem;
-  text-decoration: underline;
-  text-underline-offset: 0.25rem;
-}
-a.weekly-provider:hover {
-  text-decoration-thickness: 2px;
-}
-.weekly-provider-logo {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.125rem;
-  height: 1.125rem;
-  border-radius: 50%;
-  background: var(--week-strava);
 }
 .weekly-review {
   margin-top: clamp(2rem, 5vw, 4rem);
@@ -964,29 +671,11 @@ a.weekly-provider:hover {
     text-overflow: ellipsis;
     font-size: 0.8125rem;
   }
-  .weekly-workout-body.has-activity,
   .weekly-review-content {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
-  .weekly-workout-body.has-activity .weekly-workout-result {
-    grid-column: 1;
-    grid-row: 1;
-    padding: 1.15rem;
-  }
-  .weekly-workout-body.has-activity .weekly-workout-prescription {
-    grid-column: 2;
-    grid-row: 1;
-  }
 }
 @media (min-width: 900px) {
-  .weekly-workout-body:not(.has-activity) .weekly-workout-prescription:has(.weekly-coaching-notes) {
-    max-width: none;
-  }
-  .weekly-workout-body:not(.has-activity) .weekly-guidance:has(.weekly-coaching-notes) {
-    grid-template-columns: minmax(0, 65ch) minmax(14rem, 30ch);
-    gap: clamp(2rem, 5vw, 5rem);
-    align-items: start;
-  }
   .weekly-review-content {
     grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
     gap: clamp(1.75rem, 3vw, 3.5rem);

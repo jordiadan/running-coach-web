@@ -522,7 +522,7 @@ describe("weekly training redesign regressions", () => {
     ).not.toBeInTheDocument();
     fireEvent.click(detail);
     expect(
-      within(schedule).getByText("0 minutes planned at low intensity."),
+      within(schedule).getByText("Planned duration unavailable"),
     ).toBeInTheDocument();
     expect(schedule).not.toHaveTextContent(/NaN|Infinity/);
   });
@@ -536,6 +536,7 @@ describe("weekly training redesign regressions", () => {
           day: "TUE",
           title: "Strength",
           modality: "STRENGTH",
+          instructions: undefined,
           notes: "Work with control.",
         },
       ]),
