@@ -18,20 +18,21 @@ next or first available session.
 
 ## Direction
 
-The route from Course Trace becomes an interactive duration plot. An agenda
-made exact titles easy to scan but pushed today below preceding sessions.
-An adjacent-day deck made the workout prominent but buried non-adjacent days.
-The selected direction keeps the whole week within reach and preserves a
-single reading surface. The phone shows a short trace and offers the full
-agenda in the existing Schedule sheet.
+The week is a roadbook. A dated index lets the runner pick a station, and the
+workout opens beside it on wide screens. On phones the index compresses to a
+date strip, and the Schedule sheet supplies the full week on demand. The
+workout title leads in a Course Trace field. Track markings identify the
+brand and carry no training measurements.
 
-- Planned points and recorded stems share a duration scale. Key sessions use
-  diamonds. Rest and no plan remain distinct. Completion has its own check.
-- Selecting a date moves the crosshair and updates the prescription or result
-  below it. Arrow keys, Home and End work at both sizes. Choosing a day from
-  the sheet focuses its workout heading.
-- The backend’s canonical instructions remain exact. Results lead with
-  distance and planned versus recorded duration, then eligible execution
-  feedback. The original plan stays available.
-- Loading, empty, retry and pending save states preserve the existing server
+- Planned and recorded lengths share a duration scale. Key sessions use a
+  diamond. Rest, missing data and completion each have a visible state.
+- Moving between dates updates the workout and date labels immediately.
+  The selection mark follows the direction of the index. Choosing a day from
+  Schedule focuses its workout heading.
+- The backend’s canonical instructions remain exact. The reading area keeps
+  instructions prominent and puts coaching notes in the margin or a disclosure.
+  Results lead with distance and planned versus recorded duration, then eligible
+  execution feedback. The original plan stays available.
+- The review gathers the week objective, training snapshot and race goal.
+  Loading, empty, retry and pending save states preserve the existing server
   behavior. Reduced motion keeps all selection and status indicators visible.

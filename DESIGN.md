@@ -42,15 +42,16 @@ rounded:
 # Running Coach
 
 Course Trace carries a runner’s route from the public site into the training
-week. On the landing it follows the road. In the app it plots planned minutes,
-locates the selected workout and connects the stages of setup.
+week. On the landing it follows the road. In the app it connects the stages
+of setup, locates the selected workout and compares planned with recorded
+time.
 
 ## Foundations
 
 - `src/course-tokens.css` defines the app’s course roles. Night frames
   navigation and sign-in. Cobalt holds plotted data and setup progress.
-  Lime marks the current point and planned route. Sky blue is reserved for
-  recorded activity on the plot. A check confirms completion independently.
+  Lime marks the current point and planned route. Sky blue distinguishes
+  recorded activity on branded fields. A check confirms completion independently.
 - Reading surfaces and controls follow the athlete’s saved theme. Branded
   plot, navigation and setup surfaces keep their own high-contrast palette
   across themes. Provider marks and heart-rate bands keep their meanings.
@@ -64,29 +65,28 @@ locates the selected workout and connects the stages of setup.
 
 ## Training week
 
-Today leads, with the next or first available session as fallback. The wide
-layout shows seven selectable days, their titles and the selected prescription.
-Phones use seven compact date tabs above the workout. The Schedule sheet
-pairs exact session durations with aligned planned and recorded bars on one
-scale. Today returns to the current session from another day or week.
+Today leads, with the next or first available session as fallback. The workout
+title anchors a cobalt field with Course Trace lane markings. A recorded
+session or rest day uses the quieter night field. The lanes are decorative
+brand geometry. Planned duration comes from the session data.
 
-The desktop plot uses one duration scale for both planned and recorded minutes.
-Circles mark planned sessions, diamonds identify key sessions, and a distinct
-hollow marker at zero represents prescribed rest. A blank date and a break
-in the line indicate missing plan data. Offset stems show recorded durations.
-Checks and labels carry completion independently of duration. The active day
-uses a crosshair and an underline. Date tabs support arrow keys, Home and End,
-and expose the same selection and duration information to assistive technology.
+On wider screens, the schedule is a dated index beside the workout. The
+duration lines use one shared scale for planned and recorded minutes. The key
+session diamond, completion check, rest entry and unavailable date have
+separate meanings. On phones the same index becomes a seven-day strip with an
+optional Schedule sheet for titles and duration comparisons. The active date
+updates its fill and labels immediately while the selection mark moves. Arrow
+keys, Home and End support selection, and the sheet returns focus to the
+workout heading after choosing a day.
 
 Workout instructions use the canonical backend text verbatim. Keep modality,
-intensity and completion beside the title, with planned minutes for workouts
-without recorded activity. Coaching notes sit beside the instructions on
-wide planned views and open on demand on phones when instructions are
-available. Recorded sessions lead with distance and the paired
-planned and recorded durations. Eligible feedback groups the score with its
-duration, intensity and structure verdicts. The source link follows the
-comparison. On phones the original prescription opens beneath the result.
-Draw interval segments only when structured timing is available from the backend.
+intensity and completion beside the title. Coaching notes occupy a margin
+on wide planned views and open on demand on phones when instructions are
+available. Recorded sessions lead with distance and the paired planned and
+recorded durations. Eligible feedback groups the score with its duration,
+intensity and structure verdicts. The source link follows the comparison.
+On phones the original prescription opens beneath the result. Draw interval
+segments only when structured timing is available from the backend.
 
 Week review holds the objective, metrics and race goal. On phones it starts
 expanded when the race goal has an available action. Navigation moves from the

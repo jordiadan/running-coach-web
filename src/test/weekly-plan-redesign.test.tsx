@@ -293,14 +293,15 @@ describe("weekly training redesign regressions", () => {
     expect(within(today).getByText("Run with relaxed shoulders.")).toBeVisible();
   });
 
-  it("changes the selected workout with arrow keys and keeps focus on its day", async () => {
+  it.each(["ArrowDown", "ArrowRight"])("changes the selected desktop workout with %s and keeps focus on its day", async (key) => {
     open(payload([
       run,
       { ...run, day: "THU", title: "Strength", modality: "STRENGTH", strengthFocus: ["Core"] },
     ]));
     const first = await screen.findByRole("tab", { name: /Monday.*Easy run/ });
+    expect(screen.getByRole("tablist", { name: "Sessions by day" })).toHaveAttribute("aria-orientation", "vertical");
     first.focus();
-    fireEvent.keyDown(first, { key: "ArrowRight" });
+    fireEvent.keyDown(first, { key });
     const strength = screen.getByRole("tab", { name: /Thursday.*Strength/ });
     expect(strength).toHaveFocus();
     expect(strength).toHaveAttribute("aria-selected", "true");
