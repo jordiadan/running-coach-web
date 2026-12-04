@@ -80,7 +80,9 @@ and expose the same selection and duration information to assistive technology.
 
 Workout instructions use the canonical backend text verbatim. Keep modality,
 intensity and completion beside the title, with planned minutes for workouts
-without recorded activity. Recorded sessions lead with distance and the paired
+without recorded activity. Coaching notes sit beside the instructions on
+wide planned views and open on demand on phones when instructions are
+available. Recorded sessions lead with distance and the paired
 planned and recorded durations. Eligible feedback groups the score with its
 duration, intensity and structure verdicts. The source link follows the
 comparison. On phones the original prescription opens beneath the result.
@@ -117,12 +119,10 @@ first and the photograph follows. Privacy and the fallback route use the
 same header with a focused reading layout.
 
 Motion explains selection or progress. A shared spring moves the guide
-between workout dates. The selected workout settles over 220ms and the
-execution rail fills once over 360ms. Recorded duration bars fill over 260ms.
-Destination changes swap the content immediately. The setup heading and action
-communicate readiness immediately,
-as the check draws in once. Reduced motion keeps the guide, check and rail in
-their final position and suppresses spatial transitions.
+between workout dates. The selected date, prescription and recorded metrics
+update immediately. The setup heading and action communicate readiness
+immediately as the check draws in once. Reduced motion keeps the guide and
+check in their final position and suppresses spatial transitions.
 
 ## Public landing page
 

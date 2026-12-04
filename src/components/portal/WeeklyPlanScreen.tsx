@@ -212,7 +212,7 @@ function ExecutionFeedbackDetails({
 }) {
   if (!evaluation || evaluation.status === "INSUFFICIENT_EVIDENCE") {
     return (
-      <p className="mt-3 text-sm text-foreground/70">
+      <p className="weekly-execution-empty">
         {evaluation
           ? "Not enough activity data to evaluate this workout."
           : "No execution evaluation available."}
@@ -265,7 +265,7 @@ function ExecutionFeedbackDetails({
       <div className="weekly-execution-heading">
         <h3>Compared with plan</h3>
         <span role="img" aria-label={`Execution score ${evaluation.score} out of 100`}>
-          <strong>{evaluation.score}/100</strong>
+          <strong>{evaluation.score}<small>/100</small></strong>
         </span>
       </div>
       <div className="weekly-score-rail" aria-hidden="true">
@@ -458,34 +458,29 @@ function goalOutcomeErrorMessage(error: unknown) {
   return "Could not update race outcome. Try again.";
 }
 
-function SessionGuidance({ session, mobile }: { session: WeeklyCoachSession; mobile: boolean }) {
-  const running = session.modality === "RUN";
-  const notes = !running || session.instructions !== undefined ? session.notes : undefined;
+function RunningGuidance({ session, mobile }: { session: WeeklyCoachSession; mobile: boolean }) {
+  const notes = session.instructions !== undefined ? session.notes : undefined;
   return (
     <div className="weekly-guidance">
-      {running ? (
-        session.instructions ? (
-          <section aria-label="Workout instructions">
-            <h3>Workout instructions</h3>
-            <p className="weekly-workout-instructions">{session.instructions}</p>
-          </section>
+      <section aria-label="Workout instructions">
+        <h3>Workout instructions</h3>
+        {session.instructions ? (
+          <p className="weekly-workout-instructions">{session.instructions}</p>
         ) : (
-          <p>Structured workout instructions are unavailable for this session.</p>
-        )
-      ) : null}
+          <p className="weekly-instructions-empty">Structured workout instructions are unavailable for this session.</p>
+        )}
+      </section>
       {notes ? (
-        running && mobile ? (
+        mobile && session.instructions ? (
           <details className="weekly-disclosure weekly-coaching-notes">
             <summary>Coaching notes<ChevronDown size={18} aria-hidden="true" /></summary>
             <p>{notes}</p>
           </details>
-        ) : running ? (
+        ) : (
           <section aria-label="Coaching notes" className="weekly-coaching-notes">
             <h3>Coaching notes</h3>
             <p>{notes}</p>
           </section>
-        ) : (
-          <p>{notes}</p>
         )
       ) : null}
     </div>
@@ -848,7 +843,6 @@ function SelectedWorkout({
   onComplete: () => void;
   onSelectNext: (day: string) => void;
 }) {
-  const reduceMotion = useReducedMotion();
   const isRest = session.modality === "REST";
   const isDone = session.completed === true && !isRest;
   const isToday = todayDay === session.day;
@@ -863,8 +857,12 @@ function SelectedWorkout({
   const heading = useRef<HTMLHeadingElement>(null);
   const prescription = (
     <div className="weekly-workout-prescription">
-      {session.modality !== "RUN" ? <h3>{isRest ? "Recovery notes" : "Prescription"}</h3> : null}
-      {session.modality === "RUN" || session.notes ? <SessionGuidance session={session} mobile={mobile} /> : null}
+      {session.modality === "RUN" ? <RunningGuidance session={session} mobile={mobile} /> : (
+        <>
+          <h3>{isRest ? "Recovery notes" : "Prescription"}</h3>
+          {session.notes ? <p>{session.notes}</p> : null}
+        </>
+      )}
       {session.strengthFocus?.length ? (
         <ul className="weekly-strength-focus" aria-label="Strength focus">
           {session.strengthFocus.map(focus => <li key={focus}>{focus}</li>)}
@@ -882,31 +880,6 @@ function SelectedWorkout({
       heading.current?.scrollIntoView({ block: "nearest" });
     });
   }
-
-  const completionControls = (
-    <>
-      {canComplete ? (
-        <div className="weekly-workout-actions">
-          <button
-            type="button"
-            className={`weekly-primary${isDone ? " is-done" : ""}`}
-            aria-label={`Mark ${session.title} as ${isDone ? "incomplete" : "complete"}`}
-            aria-pressed={isDone}
-            disabled={isPending}
-            onClick={onComplete}
-          >
-            {isDone ? (
-              <RefreshCcw size={16} aria-hidden="true" />
-            ) : (
-              <Check size={17} aria-hidden="true" />
-            )}
-            {isPending ? "Saving…" : isDone ? "Undo completion" : "Mark as complete"}
-          </button>
-        </div>
-      ) : null}
-      <p className="weekly-save-status" role="status">{saveMessage}</p>
-    </>
-  );
 
   return (
     <div
@@ -957,12 +930,9 @@ function SelectedWorkout({
             <p className="weekly-workout-duration"><strong>{formatDecimal(sessionMinutes(session.durationMinutes))}</strong><span>min planned</span></p>
           ) : null}
         </header>
-        <motion.div
+        <div
           key={session.day}
           className={`weekly-workout-body${activity ? " has-activity" : ""}`}
-          initial={reduceMotion ? false : { opacity: 0.72, y: 5 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.16, 1, 0.3, 1] }}
         >
           {activity ? (
             <div className="weekly-workout-result">
@@ -977,16 +947,39 @@ function SelectedWorkout({
               {prescription}
             </details>
           ) : prescription}
-        </motion.div>
-        {completionControls}
-        {next ? (
-          <button type="button" className="weekly-up-next" onClick={() => {
-            onSelectNext(next.day);
-            focusWorkout();
-          }}>
-            {mobile ? <span><small>Up next</small><strong>{next.title}</strong></span> : `Next · ${next.title}`}
-            <ArrowRight size={mobile ? 18 : 16} aria-hidden="true" />
-          </button>
+        </div>
+        {canComplete || next ? (
+          <div className="weekly-workout-actions">
+            {canComplete ? (
+              <div>
+                <button
+                  type="button"
+                  className={`weekly-primary${isDone ? " is-done" : ""}`}
+                  aria-label={`Mark ${session.title} as ${isDone ? "incomplete" : "complete"}`}
+                  aria-pressed={isDone}
+                  disabled={isPending}
+                  onClick={onComplete}
+                >
+                  {isDone ? (
+                    <RefreshCcw size={16} aria-hidden="true" />
+                  ) : (
+                    <Check size={17} aria-hidden="true" />
+                  )}
+                  {isPending ? "Saving…" : isDone ? "Undo completion" : "Mark as complete"}
+                </button>
+                <p className="weekly-save-status" role="status">{saveMessage}</p>
+              </div>
+            ) : null}
+            {next ? (
+              <button type="button" className="weekly-up-next" onClick={() => {
+                onSelectNext(next.day);
+                focusWorkout();
+              }}>
+                {mobile ? <span><small>Up next</small><strong>{next.title}</strong></span> : `Next · ${next.title}`}
+                <ArrowRight size={mobile ? 18 : 16} aria-hidden="true" />
+              </button>
+            ) : null}
+          </div>
         ) : null}
         {isToday && isDone && !next ? <p className="weekly-save-status">No upcoming sessions this week.</p> : null}
       </section>

@@ -138,34 +138,20 @@
 }
 
 .weekly-plan--mobile .weekly-workout-body {
-  display: grid;
-  gap: 1.5rem;
-  margin-top: 1.375rem;
+  gap: 0.875rem;
+  margin-top: 1.25rem;
 }
 
 .weekly-plan--mobile .weekly-workout-body.has-activity {
   grid-template-columns: minmax(0, 1fr);
 }
 
-.weekly-plan--mobile .weekly-workout-prescription,
-.weekly-plan--mobile .weekly-workout-body.has-activity .weekly-workout-prescription {
-  grid-area: auto;
-  padding: 0;
-  line-height: 1.65;
+.weekly-plan--mobile :is(.weekly-recorded h3, .weekly-execution h3) {
+  font-size: 1.375rem;
 }
 
-.weekly-plan--mobile :is(.weekly-workout-prescription h3, .weekly-recorded h3, .weekly-execution h3) {
-  font-size: 1rem;
-  font-weight: 700;
-  letter-spacing: 0;
-}
-
-.weekly-plan--mobile .weekly-guidance {
-  gap: 1rem;
-}
-
-.weekly-plan--mobile .weekly-guidance > p {
-  color: var(--week-ink);
+.weekly-plan--mobile .weekly-execution-heading {
+  gap: 0.5rem;
 }
 
 .weekly-disclosure > summary {
@@ -201,9 +187,18 @@
   margin-top: 0.5rem;
 }
 
-.weekly-plan--mobile .weekly-coaching-notes summary,
 .weekly-original-plan summary {
   color: var(--week-green);
+}
+
+.weekly-plan--mobile .weekly-coaching-notes summary {
+  min-height: 2.75rem;
+  color: var(--week-ink);
+}
+
+.weekly-plan--mobile .weekly-coaching-notes[open] > summary + p {
+  margin-top: 0;
+  padding-bottom: 0.25rem;
 }
 
 .weekly-original-plan {
@@ -214,13 +209,14 @@
   padding-bottom: 1rem;
 }
 
-.weekly-plan--mobile .weekly-workout-body.has-activity .weekly-workout-result {
-  grid-area: auto;
-  padding: 1rem;
+.weekly-plan--mobile .weekly-workout-actions {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
 }
 
-.weekly-plan--mobile .weekly-workout-actions {
-  margin-top: 1.25rem;
+.weekly-plan--mobile :is(.weekly-workout button, .weekly-workout a, .weekly-workout summary) {
+  scroll-margin-bottom: calc(5rem + env(safe-area-inset-bottom));
 }
 
 .weekly-plan--mobile .weekly-primary {
@@ -239,9 +235,8 @@
 .weekly-plan--mobile .weekly-up-next {
   display: flex;
   width: 100%;
-  min-height: 4.75rem;
-  margin-top: 1.625rem;
-  padding: 0.875rem 0;
+  min-height: 4rem;
+  padding: 0.625rem 0;
   border-top: 1px solid var(--week-line); /* taste-skill-ignore: boundary of the next-session control. */
   border-radius: 0;
   overflow-wrap: anywhere;
