@@ -517,6 +517,17 @@ function workoutStatus(session: WeeklyCoachSession, elapsed: boolean) {
   return elapsed ? "Completion unconfirmed" : "Planned";
 }
 
+function canShowExecution(session: WeeklyCoachSession) {
+  return session.completed === true && session.modality === "RUN" &&
+    ["EASY", "RECOVERY", "LONG_RUN", "TEMPO", "VO2"].includes(session.type) &&
+    Boolean(session.syncedActivity);
+}
+
+function getExecutionScore(session: WeeklyCoachSession) {
+  const evaluation = session.executionEvaluation;
+  return canShowExecution(session) && evaluation?.status === "EVALUATED" ? evaluation.score : undefined;
+}
+
 function WeekSchedule({
   sessions,
   selectedDay,
@@ -595,6 +606,7 @@ function WeekSchedule({
               const recorded = sessionMinutes(session?.syncedActivity?.durationMinutes);
               const isComplete = !isRest && session?.completed === true;
               const status = session ? workoutStatus(session, index < elapsedThrough) : undefined;
+              const score = session ? getExecutionScore(session) : undefined;
               const modality = session ? (typeConfig[session.modality] ?? typeConfig.RUN) : undefined;
               const Icon = modality?.icon;
               const dateLabel = isToday ? "Today" : format(date, "EEE");
@@ -631,6 +643,7 @@ function WeekSchedule({
                           {minutes > 0 && <span style={{ width: `${boundedPercent(minutes, maxMinutes)}%` }} />}
                           {recorded > 0 && <span className="is-recorded" style={{ width: `${boundedPercent(recorded, maxMinutes)}%` }} />}
                         </span>}
+                        {score !== undefined ? <span className="weekly-sheet-meta">Execution {score}/100</span> : null}
                       </span>
                       <span className="weekly-sheet-status">
                         {minutes > 0 ? <span className="weekly-sheet-duration">{formatDecimal(minutes)} min <span className="sr-only">planned</span></span> : null}
@@ -681,6 +694,10 @@ function WeekMap({
   const days = weekDayOrder.filter(day => byDay.has(day));
   const { training, planned, completed, hasCompletion, hasRecorded, maxMinutes } = weekLoad;
   const weekStart = parseISO(weekStartDate);
+  const coursePosition = boundedPercent(
+    elapsedThrough + (todayDay ? 0.5 : 0),
+    weekDayOrder.length,
+  );
 
   function moveSelection(event: KeyboardEvent<HTMLButtonElement>, day: string) {
     const index = days.findIndex(available => available === day);
@@ -712,9 +729,19 @@ function WeekMap({
         </div>
       </div>
       <div className="weekly-map-grid" role="tablist" aria-label="Sessions by day">
+        {(mobile || maxMinutes > 0) && (
+          <div
+            className="weekly-course-trace"
+            style={{ "--course-position": `${coursePosition}%` } as CSSProperties}
+            aria-hidden="true"
+          >
+            <span />
+            {todayDay ? <i /> : null}
+          </div>
+        )}
         {!mobile && maxMinutes > 0 && (
           <svg className="weekly-course-grid" viewBox="0 0 700 100" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M0 50H700 M0 100H700" className="weekly-course-gridline" vectorEffect="non-scaling-stroke" />
+            <path d="M0 50H700" className="weekly-course-gridline" vectorEffect="non-scaling-stroke" />
           </svg>
         )}
         {weekDayOrder.map((day, index) => {
@@ -765,6 +792,7 @@ function WeekMap({
             );
           }
           const status = workoutStatus(session, index < elapsedThrough);
+          const score = getExecutionScore(session);
           return (
             <button
               key={day}
@@ -810,10 +838,14 @@ function WeekMap({
                 <span>{isRest ? "Rest" : `${formatDecimal(duration)}m`}</span>
               </span>}
               {!mobile && <span className="weekly-map-title" aria-hidden="true">{session.title}</span>}
+              {!mobile && score !== undefined ? (
+                <span className="weekly-map-score" aria-hidden="true">Execution <strong>{score}/100</strong></span>
+              ) : null}
               <span id={`week-day-${day}-summary`} className="sr-only">
                 {status}{isRest ? "" : `, ${config?.label}, ${intensityLabels[session.intensityCategory] ?? session.intensityCategory} intensity, ${formatDecimal(duration)} min planned`}
                 {activity ? `, ${formatDecimal(activity.durationMinutes)} min recorded` : ""}
                 {session.role === "KEY" ? ", key session" : ""}
+                {score !== undefined ? `, execution score ${score} out of 100` : ""}
               </span>
             </button>
           );
@@ -870,8 +902,7 @@ function SelectedWorkout({
   const isNext = upNextDay === session.day;
   const activity = session.syncedActivity;
   const canComplete = isCurrentWeek && !isRest && typeof session.completed === "boolean";
-  const showExecution = isDone && session.modality === "RUN" &&
-    ["EASY", "RECOVERY", "LONG_RUN", "TEMPO", "VO2"].includes(session.type) && Boolean(activity);
+  const showExecution = canShowExecution(session);
   const evaluation = showExecution ? session.executionEvaluation : undefined;
   const config = typeConfig[session.modality] ?? typeConfig.RUN;
   const Icon = config.icon;

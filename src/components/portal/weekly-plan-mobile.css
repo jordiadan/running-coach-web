@@ -525,6 +525,11 @@
 
 .weekly-plan--mobile .weekly-map-day time { font-size: 1.25rem; }
 .weekly-plan--mobile .weekly-map-station { min-height: 2.875rem; }
+.weekly-plan--mobile .weekly-course-trace {
+  top: auto;
+  bottom: -0.125rem;
+}
+.weekly-plan--mobile .weekly-course-trace > i { width: 0.25rem; }
 .weekly-plan--mobile .weekly-map-selection {
   background: color-mix(in srgb, var(--field-accent) 9%, transparent);
 }
