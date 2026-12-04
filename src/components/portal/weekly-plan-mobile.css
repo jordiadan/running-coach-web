@@ -81,7 +81,7 @@
 }
 
 .weekly-plan--mobile .weekly-workout-name h2 {
-  font-size: 3.5rem;
+  font-size: 2.65rem;
 }
 .weekly-plan--mobile .weekly-workout-duration strong {
   font-size: 2.65rem;
@@ -422,7 +422,7 @@
 
 .weekly-sheet-key,
 .weekly-sheet-meta > span:first-child,
-.weekly-sheet-complete {
+.weekly-sheet-status-label {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
@@ -444,8 +444,8 @@
   font-weight: 700;
 }
 
-.weekly-sheet-complete {
-  color: var(--sheet-accent);
+.weekly-sheet-status-label {
+  color: var(--sheet-ink);
   font-weight: 700;
 }
 
@@ -467,39 +467,7 @@
 }
 
 .weekly-plan--mobile .weekly-map {
-  --map-ink: var(--course-paper);
-  --map-muted: var(--course-muted);
-  --map-accent: var(--course-signal);
   margin-inline: calc(-1 * var(--session-gutter));
-  padding: 0.25rem max(0.25rem, calc(var(--session-gutter) - 0.65rem)) 0;
-  background: var(--course-night);
-}
-.weekly-plan--mobile .weekly-map-grid {
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-}
-.weekly-plan--mobile .weekly-map-station {
-  grid-template-columns: 1fr;
-  min-height: 3.15rem;
-  padding: 0.3rem 0;
-  border: 0;
-  text-align: center;
-}
-.weekly-plan--mobile .weekly-map-day time {
-  font-size: 1.35rem;
-}
-.weekly-plan--mobile .weekly-map-check {
-  bottom: 0.1rem;
-  left: calc(50% + 0.55rem);
-}
-.weekly-plan--mobile .weekly-map-station > .weekly-map-key {
-  bottom: 0.6rem;
-  left: calc(50% - 0.95rem);
-}
-.weekly-plan--mobile .weekly-map-selection {
-  inset: auto 0 0;
-  width: auto;
-  height: 2px;
-  background: var(--course-signal);
 }
 
 .weekly-sheet-load {
@@ -539,6 +507,6 @@
 }
 @media (max-width: 359px) {
   .weekly-plan--mobile .weekly-workout-name h2 {
-    font-size: 3rem;
+    font-size: 2.35rem;
   }
 }

@@ -18,17 +18,19 @@ next or first available session.
 
 ## Direction
 
-The week is a roadbook. A dated index lets the runner pick a station, and the
-workout opens beside it on wide screens. On phones the index compresses to a
-date strip, and the Schedule sheet supplies the full week on demand. The
-workout title leads in a Course Trace field. Track markings identify the
-brand and carry no training measurements.
+The week is a course. Seven stations trace a continuous route across the
+screen. On phones the course turns back in a hairpin so the full week stays
+within reach. Selecting a station opens its workout directly below the route.
 
-- Planned and recorded lengths share a duration scale. Key sessions use a
-  diamond. Rest, missing data and completion each have a visible state.
-- Moving between dates updates the workout and date labels immediately.
-  The selection mark follows the direction of the index. Choosing a day from
-  Schedule focuses its workout heading.
+- The brighter trace marks days passed. Today stays marked when the runner
+  inspects a different station. The completion count and bar use confirmed
+  workout completions. Route geometry carries no training measurements.
+- Key sessions use a diamond. Completed, missed, planned, rest, unavailable
+  and recorded sessions each have a visible state. Past sessions with unknown
+  completion show “No result.”
+- The selection ring moves between stations. Arrow keys move through available
+  stations in chronological order. Schedule compares planned and recorded
+  durations on a shared scale. Choosing a day there focuses its workout title.
 - The backend’s canonical instructions remain exact. The reading area keeps
   instructions prominent and puts coaching notes in the margin or a disclosure.
   Results lead with distance and planned versus recorded duration, then eligible
