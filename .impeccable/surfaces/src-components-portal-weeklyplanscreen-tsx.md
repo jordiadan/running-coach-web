@@ -18,23 +18,24 @@ next or first available session.
 
 ## Direction
 
-The week is a course. Seven stations trace a continuous route across the
-screen. On phones the course turns back in a hairpin so the full week stays
-within reach. Selecting a station opens its workout directly below the route.
+Seven aligned days separate elapsed training, today and the days ahead. The
+week fits across a phone, with the selected workout immediately below it.
 
-- The brighter trace marks days passed. Today stays marked when the runner
-  inspects a different station. The completion count and bar use confirmed
-  workout completions. Route geometry carries no training measurements.
-- Key sessions use a diamond. Completed, missed, planned, rest, unavailable
-  and recorded sessions each have a visible state. Past sessions with unknown
-  completion show “No result.”
-- The selection ring moves between stations. Arrow keys move through available
-  stations in chronological order. Schedule compares planned and recorded
-  durations on a shared scale. Choosing a day there focuses its workout title.
+- The rule above the days marks calendar progression. Today keeps its accent
+  when the selection moves. The summary shows confirmed completions and planned
+  training still ahead, including today's session if it's still planned.
+- Shape and text distinguish completed, recorded, missed, planned, rest and
+  unavailable days. Past sessions with unknown completion show “No result.”
+  A diamond marks key workouts independently of their status.
+- Paired bars compare planned and recorded minutes on one scale across the
+  week. A manual completion without a recording shows the planned bar alone.
+  The overview shows modality on phones and workout titles on wider screens.
+- Arrow keys move through available dates in order. Schedule gives full titles
+  and exact durations, and choosing a workout there focuses its title.
 - The backend’s canonical instructions remain exact. The reading area keeps
   instructions prominent and puts coaching notes in the margin or a disclosure.
   Results lead with distance and planned versus recorded duration, then eligible
   execution feedback. The original plan stays available.
-- The review gathers the week objective, training snapshot and race goal.
-  Loading, empty, retry and pending save states preserve the existing server
-  behavior. Reduced motion keeps all selection and status indicators visible.
+- Week review gathers the objective, training snapshot and race goal. Loading,
+  empty, retry and pending save states preserve existing server behavior.
+  Reduced motion keeps all selection and status indicators visible.

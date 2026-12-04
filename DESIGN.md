@@ -65,19 +65,18 @@ time.
 
 ## Training week
 
-Today leads, with the next or first available session as fallback. The workout
-title anchors a cobalt field with Course Trace lane markings. A recorded
-session or rest day uses the quieter night field. The lanes are decorative
-brand geometry. Planned duration comes from the session data.
+Today leads, with the next or first available session as fallback. A compact
+seven-day overview sits above the selected workout at every width. One
+horizontal rule distinguishes elapsed days, today and the days ahead. The
+selection underline follows the inspected day while today keeps its accent.
+The workout title anchors the cobalt field below the overview.
 
-On wider screens, the schedule is a dated index beside the workout. The
-duration lines use one shared scale for planned and recorded minutes. The key
-session diamond, completion check, rest entry and unavailable date have
-separate meanings. On phones the same index becomes a seven-day strip with an
-optional Schedule sheet for titles and duration comparisons. The active date
-updates its fill and labels immediately while the selection mark moves. Arrow
-keys, Home and End support selection, and the sheet returns focus to the
-workout heading after choosing a day.
+The schedule uses one scale for planned and recorded minutes. The key session
+diamond, completion check, rest entry and unavailable date have separate
+meanings. Phones show workout modality in the overview. Wider screens show
+workout titles. The Schedule sheet provides full titles and exact durations.
+Arrow keys, Home and End support selection, and the sheet focuses the workout
+heading after a day is chosen.
 
 Workout instructions use the canonical backend text verbatim. Keep modality,
 intensity and completion beside the title. Coaching notes occupy a margin

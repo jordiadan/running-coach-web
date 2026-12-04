@@ -466,8 +466,12 @@
   }
 }
 
-.weekly-plan--mobile .weekly-map {
+.weekly-plan--mobile .weekly-overview {
   margin-inline: calc(-1 * var(--session-gutter));
+}
+
+.weekly-plan--mobile .weekly-overview-days {
+  margin-inline: -0.5rem;
 }
 
 .weekly-sheet-load {

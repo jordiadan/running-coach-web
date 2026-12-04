@@ -402,7 +402,7 @@ describe("weekly training redesign regressions", () => {
       ]),
     );
     const schedule = await screen.findByRole("region", {
-      name: "Week route",
+      name: "Week overview",
     });
     expect(within(schedule).getByText("75 min")).toBeInTheDocument();
     fireEvent.click(within(schedule).getByRole("button", { name: "Schedule" }));
@@ -445,7 +445,7 @@ describe("weekly training redesign regressions", () => {
     expect(within(schedule).queryByText("Rest day")).not.toBeInTheDocument();
   });
 
-  it("keeps elapsed time, session outcomes, and the selected station distinct", async () => {
+  it("keeps elapsed time, session outcomes, and the selected day distinct", async () => {
     const data = payload([
       run,
       { ...run, day: "TUE", title: "Unknown completion", completed: undefined },
@@ -473,6 +473,7 @@ describe("weekly training redesign regressions", () => {
     expect(within(route).getByRole("tab", { name: /Completed workout/ }))
       .toHaveAccessibleDescription(/^Completed/);
     expect(screen.getByText("1 of 5", { exact: true })).toBeVisible();
+    expect(screen.getByText("2", { exact: true, selector: ".weekly-overview-summary strong" })).toBeVisible();
 
     fireEvent.click(monday);
     expect(monday).toHaveAttribute("aria-selected", "true");
@@ -502,7 +503,7 @@ describe("weekly training redesign regressions", () => {
       ]),
     );
     const schedule = await screen.findByRole("region", {
-      name: "Week route",
+      name: "Week overview",
     });
     expect(within(schedule).getByText("1 rest day")).toBeInTheDocument();
     expect(within(schedule).queryByText(/complete$/)).not.toBeInTheDocument();
@@ -517,7 +518,7 @@ describe("weekly training redesign regressions", () => {
   it("keeps zero-duration sessions inspectable without an invalid comparison scale", async () => {
     open(payload([{ ...run, title: "Strength session", modality: "STRENGTH", durationMinutes: 0 }]));
     const schedule = await screen.findByRole("region", {
-      name: "Week route",
+      name: "Week overview",
     });
     const detail = within(schedule).getByRole("tab", { name: /Strength session/ });
     expect(detail).toHaveAccessibleDescription(/0 min planned/);
@@ -575,7 +576,7 @@ describe("weekly training redesign regressions", () => {
         screen.getByRole("tab", { name: /Easy run/ }),
       ).toHaveAccessibleDescription(/25 min planned/),
     );
-    const schedule = screen.getByRole("region", { name: "Week route" });
+    const schedule = screen.getByRole("region", { name: "Week overview" });
     expect(
       within(schedule).getByRole("tab", { name: /Easy run/ }),
     ).toHaveAttribute("aria-selected", "true");
@@ -592,7 +593,7 @@ describe("weekly training redesign regressions", () => {
       open(data, week);
       fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
       expect(
-        await screen.findByRole("heading", { name: "Week route" }),
+        await screen.findByRole("heading", { name: "Week overview" }),
       ).toBeVisible();
       expect(api.getScreen).toHaveBeenLastCalledWith(week);
     },
