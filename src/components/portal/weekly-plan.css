@@ -140,303 +140,251 @@
   font-size: 0.875rem;
   color: var(--week-green);
 }
-.weekly-overview {
-  --overview-planned: color-mix(in srgb, var(--course-muted) 68%, var(--course-rule));
-  background: var(--course-night);
-  color: var(--course-paper);
-  padding: 1.125rem var(--course-gutter) 0.875rem;
+.weekly-map {
+  --plot-height: clamp(3.125rem, 5vw, 4.25rem);
+  --plot-top: 3.725rem;
+  --map-line: color-mix(in srgb, var(--field-muted) 24%, transparent);
+  padding: clamp(1rem, 2.3vw, 1.8rem);
+  background: var(--field-ground);
+  color: var(--field-ink);
 }
-.weekly-overview-header,
-.weekly-overview-summary,
-.weekly-overview-legend {
+.weekly-map-header {
   display: flex;
-  align-items: baseline;
   flex-wrap: wrap;
-  gap: 0.35rem 0.85rem;
-}
-.weekly-overview-header {
   justify-content: space-between;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding-inline: 0.25rem;
   margin-bottom: 0.75rem;
 }
-.weekly-overview-header h2 {
-  font: 650 1.5rem/1 var(--display-font);
+.weekly-map h2,
+.weekly-review > h2,
+.weekly-schedule > h2 {
+  font-size: clamp(1.65rem, 3vw, 2.25rem);
+  line-height: 1;
   letter-spacing: -0.02em;
 }
-.weekly-overview-summary,
-.weekly-overview-legend {
-  color: var(--course-muted);
-  font-size: 0.75rem;
+.weekly-map-total,
+.weekly-map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.95rem;
+  color: var(--field-muted);
+  font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
 }
-.weekly-overview-summary strong {
-  color: var(--course-paper);
+.weekly-map-total strong {
+  color: var(--field-ink);
   font-weight: 700;
 }
-.weekly-overview-summary > span + span {
-  border-inline-start: 1px solid var(--course-rule);
-  padding-inline-start: 0.65rem;
+.weekly-map-total .weekly-schedule-trigger {
+  margin-inline: 0;
+  color: var(--field-ink);
 }
-.weekly-overview-days {
+.weekly-map-grid {
   position: relative;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  border-bottom: 2px solid var(--course-rule);
+  isolation: isolate;
 }
-.weekly-overview .weekly-overview-day {
-  --day-rule: var(--course-rule);
+.weekly-map-station {
+  position: relative;
   display: grid;
-  grid-template-rows: subgrid;
-  grid-row: span 4;
-  align-items: start;
-  gap: 0.3rem;
-  border-top: 3px solid var(--day-rule);
-  padding: 0.375rem 0.125rem 0.55rem;
-  color: var(--course-muted);
-  text-align: start;
+  align-content: start;
+  padding: 0.4rem 0 0.3rem;
+  min-height: 4.5rem;
+  text-align: center;
 }
-.weekly-overview .weekly-overview-day[data-elapsed] {
-  --day-rule: var(--course-muted);
-  background: color-mix(in srgb, var(--course-board) 45%, var(--course-night));
+.weekly-map-station:not(.is-unplanned):hover {
+  background: color-mix(in srgb, var(--field-ink) 5%, transparent);
+  border-radius: var(--week-radius);
 }
-.weekly-overview .weekly-overview-day[aria-current="date"] {
-  --day-rule: var(--course-signal);
-  background: color-mix(in srgb, var(--course-board) 70%, var(--course-night));
+.weekly-map-station.is-unplanned {
+  color: var(--field-muted);
 }
-.weekly-overview .weekly-overview-day[aria-selected="true"] {
-  background: var(--course-board);
+.weekly-map-station[aria-selected="true"] {
+  color: var(--field-accent);
 }
-.weekly-overview .weekly-overview-day:active {
-  transform: none;
-}
-.weekly-overview-selection {
-  position: absolute;
-  inset-block-end: -2px;
-  inset-inline-start: calc(var(--selected-day) * 100% / 7);
-  width: calc(100% / 7);
-  height: 2px;
-  background: var(--course-paper);
-  pointer-events: none;
-  transition: inset-inline-start 200ms var(--week-ease);
-}
-.weekly-overview :is(button.weekly-overview-day, #weekly-schedule-title):focus-visible {
+.weekly-map .weekly-map-station:focus-visible {
   z-index: 1;
-  outline: 2px solid var(--course-signal);
+  outline-color: var(--field-accent);
   outline-offset: -2px;
 }
-@media (hover: hover) {
-  .weekly-overview button.weekly-overview-day:hover {
-    background: var(--course-board);
-  }
+.weekly-map-selection {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(var(--course-rule), var(--course-rule)) center var(--plot-top) / 1px var(--plot-height) no-repeat;
+  border-bottom: 2px solid var(--field-accent);
 }
-.weekly-overview-date {
+.weekly-map-day {
+  position: relative;
   display: grid;
-  gap: 0.2rem;
-  color: var(--course-paper);
-  font-weight: 700;
-  font-size: 0.6875rem;
-  line-height: 1.2;
+  justify-items: center;
+  gap: 0.075rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
 }
-.weekly-overview-date-number {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.125rem;
-  font-size: 1.25rem;
+.weekly-map-day time {
+  font-family: var(--display-font);
+  font-size: 1.5rem;
+  font-weight: 600;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
-.weekly-overview-day[aria-current="date"] .weekly-overview-date,
-.weekly-overview-date-number svg {
-  color: var(--course-signal);
+.weekly-map-station[aria-current="date"] .weekly-map-day > span:first-child {
+  color: var(--field-accent);
+  font-weight: 700;
 }
-.weekly-overview-date-number svg,
-.weekly-overview-key svg {
-  fill: currentColor;
+.weekly-map-plot {
+  position: relative;
+  height: var(--plot-height);
+  margin: 0.75rem 0 0.375rem;
+  pointer-events: none;
 }
-.weekly-overview-title {
-  color: var(--course-paper);
-  font-size: 0.625rem;
-  font-weight: 600;
-  line-height: 1.15;
+.weekly-course-grid {
+  position: absolute;
+  top: var(--plot-top);
+  width: 100%;
+  height: var(--plot-height);
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
 }
-.weekly-overview-title > span + span {
-  letter-spacing: -0.035em;
-  white-space: nowrap;
+.weekly-course-gridline { stroke: var(--map-line); stroke-dasharray: 2 4; }
+.weekly-course-point {
+  position: absolute;
+  z-index: 1;
+  left: var(--planned-x, 50%);
+  width: 0.55rem;
+  height: 0.55rem;
+  border: 1.5px solid var(--field-accent);
+  border-radius: 50%;
+  background: var(--field-ground);
+  transform: translate(-50%, 50%);
 }
-.weekly-overview-title > span:first-child,
-.weekly-overview-legend .weekly-overview-total {
-  display: none;
+.weekly-course-point.is-rest { border-color: var(--field-muted); }
+.weekly-course-point.is-key,
+.weekly-map-legend i.is-key {
+  border-radius: 0;
+  transform: translate(-50%, 50%) rotate(45deg);
 }
-.weekly-overview-state {
-  display: grid;
-  gap: 0.15rem;
-  font-size: 0.625rem;
-  line-height: 1.2;
+.weekly-map-legend i.is-key { transform: rotate(45deg); }
+.weekly-map-station[aria-selected="true"] .weekly-course-point {
+  background: var(--field-accent);
+  box-shadow: 0 0 0 3px var(--field-ground);
 }
-.weekly-overview-state > span {
-  overflow-wrap: normal;
+.weekly-map-plot.has-recorded { --planned-x: calc(50% - 0.375rem); }
+.weekly-course-planned,
+.weekly-course-recorded {
+  position: absolute;
+  bottom: 0;
+  width: 3px;
+  transform: translateX(-50%);
 }
-.weekly-overview-day:is([data-state="completed"], [data-state="recorded"]) .weekly-overview-state {
-  color: var(--course-recorded);
+.weekly-course-planned {
+  left: var(--planned-x, 50%);
+  background: var(--field-accent);
 }
-.weekly-overview-day[data-state="missed"] .weekly-overview-state,
-.weekly-workout-missed {
-  color: var(--course-error);
-}
-.weekly-overview-duration {
-  display: grid;
-  grid-template-rows: repeat(2, 3px);
-  gap: 3px;
-  margin-top: 0.1rem;
-}
-.weekly-overview-duration > span,
-.weekly-overview-legend i {
-  height: 3px;
-  background: var(--overview-planned);
-}
-.weekly-overview-duration .is-recorded,
-.weekly-overview-legend .is-recorded {
-  grid-row: 2;
+.weekly-course-recorded {
+  left: calc(50% + 0.375rem);
   background: var(--course-recorded);
 }
-.weekly-overview-legend {
-  gap: 0.25rem 0.65rem;
-  margin-top: 0.6rem;
-  font-size: 0.6875rem;
+.weekly-course-recorded::before {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 0.35rem;
+  height: 0.35rem;
+  background: inherit;
+  transform: translate(-50%, -50%);
+  content: "";
 }
-.weekly-overview-legend > span {
+.weekly-map-legend :is(.is-planned, .is-key) { border: 1px solid var(--field-accent); }
+.weekly-map-legend .is-planned { border-radius: 50%; }
+.weekly-map-legend .is-recorded { background: var(--course-recorded); }
+.weekly-map-kind {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0 0.2rem;
+  min-height: 2rem;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.weekly-map-check {
+  position: absolute;
+  top: 1.075rem;
+  left: calc(50% + 0.6rem);
+}
+.weekly-map-check,
+.weekly-map-legend-check {
+  color: var(--field-accent);
+}
+.weekly-map-title {
+  display: none;
+}
+.weekly-map-legend {
+  margin-top: 0.65rem;
+  padding-inline: 0.25rem;
+}
+.weekly-map-legend span {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.35rem;
 }
-.weekly-overview-legend i {
-  width: 0.65rem;
+.weekly-map-legend i {
+  display: inline-block;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: var(--course-control);
 }
-.weekly-overview-legend .weekly-overview-key {
-  margin-inline-start: auto;
+.weekly-map-scale {
+  margin-left: auto;
 }
-.weekly-overview-key svg {
-  color: var(--course-signal);
-}
-@media (min-width: 360px) {
-  .weekly-overview .weekly-overview-day {
-    padding-inline: 0.25rem;
-  }
-  .weekly-overview-title,
-  .weekly-overview-state {
-    font-size: 0.6875rem;
-  }
-  .weekly-overview-title > span + span {
-    letter-spacing: normal;
-  }
-}
-@media (min-width: 768px) {
-  .weekly-overview .weekly-overview-day {
-    gap: 0.375rem;
-    padding: 0.65rem clamp(0.375rem, 1.15vw, 1rem) 0.75rem;
-  }
-  .weekly-overview-date {
-    grid-template-columns: auto 1fr;
-    align-items: baseline;
-    gap: 0.35rem;
-    font-size: 0.8125rem;
-  }
-  .weekly-overview-title > span + span {
-    display: none;
-  }
-  .weekly-overview-title > span:first-child {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
-    font-size: 0.875rem;
-    font-weight: 700;
-    line-height: 1.2;
-    overflow-wrap: anywhere;
-  }
-  .weekly-overview-legend {
-    font-size: 0.75rem;
-  }
-  .weekly-overview-legend .weekly-overview-total {
-    display: inline-flex;
-  }
-  .weekly-overview-state {
-    display: flex;
-    align-items: center;
-    gap: 0.375rem;
-    font-size: 0.75rem;
-  }
-}
-.weekly-review > h2,
-.weekly-schedule > h2 {
-  font: 650 1.75rem/1 var(--display-font);
+.weekly-workout-panel {
+  background: var(--week-ground);
+  border-bottom: 1px solid var(--week-line);
 }
 .weekly-workout-panel:focus-visible,
+.weekly-workout-name h2:focus-visible,
 #weekly-schedule-title:focus-visible {
   outline: 2px solid var(--week-green);
-  outline-offset: 4px;
-}
-.weekly-workout {
-  --workout-inset: var(--course-gutter);
-}
-.weekly-workout-heading {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "date date" "title title" "meta duration";
-  align-items: end;
-  gap: 0.7rem 1rem;
-  overflow: hidden;
-  padding: 0.6rem var(--workout-inset) 1.25rem;
-  background: var(--course-board);
-  color: var(--course-paper);
-}
-.weekly-workout-heading:has(.weekly-workout-duration) {
-  grid-template-areas: "date date" "title duration" "meta meta";
-}
-.weekly-session-toolbar {
-  grid-area: date;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0 0.375rem;
-  color: var(--course-muted);
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-.weekly-workout-name {
-  grid-area: title;
-}
-.weekly-workout-name h2 {
-  width: fit-content;
-  max-width: 27ch;
-  font: 650 3rem/0.98 var(--display-font);
-  letter-spacing: -0.03em;
-  text-wrap: initial;
-  overflow-wrap: anywhere;
-  scroll-margin-top: 5.5rem;
-}
-.weekly-workout-heading :is(h2, button, [role="button"]):focus-visible {
-  outline: 2px solid var(--course-signal);
   outline-offset: 3px;
 }
-.weekly-workout-name h2 > span {
-  display: block;
-  animation: weekly-title-arrival 200ms var(--week-ease) both;
+.weekly-map :is(#weekly-schedule-title, .weekly-schedule-trigger):focus-visible {
+  outline-color: var(--field-accent);
 }
-@keyframes weekly-title-arrival {
-  from { transform: translateY(0.18rem); opacity: 0.82; }
-  to { transform: none; opacity: 1; }
+.weekly-workout {
+  padding: var(--week-space);
+}
+.weekly-workout-heading,
+.weekly-workout-actions {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.25rem;
+}
+.weekly-workout-name {
+  flex: 1 1 12rem;
+}
+.weekly-workout-name h2 {
+  font-size: clamp(2.5rem, 6vw, 5.5rem);
+  line-height: 0.97;
+  letter-spacing: -0.03em;
+  scroll-margin-top: 5.5rem;
+  overflow-wrap: anywhere;
 }
 .weekly-workout-meta {
-  grid-area: meta;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.35rem 1rem;
-  color: var(--course-muted);
+  gap: 0.3rem 0.85rem;
+  margin-top: 0.6rem;
+  color: var(--week-muted);
   font-size: 0.875rem;
 }
 .weekly-workout-meta > span {
@@ -452,33 +400,28 @@
   transform: rotate(45deg);
 }
 .weekly-workout-done {
-  color: var(--course-signal);
+  color: var(--week-green);
   font-weight: 700;
 }
 .weekly-workout-duration {
-  grid-area: duration;
-  display: grid;
-  justify-items: end;
-  gap: 0.15rem;
-  color: var(--course-muted);
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  color: var(--week-muted);
   font-size: 0.8125rem;
   white-space: nowrap;
 }
 .weekly-workout-duration strong {
-  color: var(--course-signal);
-  font: 600 3.5rem/0.9 var(--display-font);
+  color: var(--week-ink);
+  font-family: var(--display-font);
+  font-size: clamp(1.7rem, 4vw, 3.75rem);
+  line-height: 0.9;
   font-variant-numeric: tabular-nums;
 }
-.weekly-workout-body,
 .weekly-workout-actions {
-  margin-inline: var(--workout-inset);
-}
-.weekly-workout-actions {
-  display: flex;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.5rem;
-  margin-top: 1.5rem;
+  align-items: center;
+  justify-content: flex-start;
+  margin-top: 1.15rem;
 }
 .weekly-primary,
 .weekly-up-next {
@@ -503,25 +446,21 @@
   background: var(--portal-selected);
   color: var(--week-green);
 }
-.weekly-primary.is-done:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--week-green) 14%, var(--week-ground));
-}
 .weekly-primary:disabled {
   opacity: 0.7;
 }
 .weekly-up-next {
   justify-content: space-between;
+  margin-top: 0.75rem;
   padding-inline: 0;
   text-align: left;
   color: var(--week-green);
 }
 .weekly-up-next svg {
-  transition: transform 160ms var(--week-ease);
+  flex-shrink: 0;
 }
-@media (hover: hover) {
-  .weekly-up-next:hover svg {
-    transform: translateX(0.2rem);
-  }
+.weekly-up-next:hover {
+  background: var(--portal-selected);
 }
 .weekly-today-empty,
 .weekly-save-status {
@@ -537,59 +476,36 @@
 }
 .weekly-workout-body {
   display: grid;
-  gap: 1.25rem;
-  margin-top: 1.75rem;
+  gap: 1.4rem;
+  margin-top: 1.15rem;
 }
 .weekly-workout-prescription {
-  line-height: 1.6;
-}
-.weekly-workout-prescription p {
-  max-inline-size: 65ch;
-}
-.weekly-workout-prescription h3 {
-  margin-bottom: 0.375rem;
+  max-width: 62ch;
+  line-height: 1.55;
 }
 .weekly-workout-prescription h3,
-.weekly-recorded h3,
+.weekly-guidance h3,
 .weekly-execution h3 {
-  font: 600 1.5rem/1.1 var(--display-font);
+  margin-bottom: 0.35rem;
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 700;
 }
 .weekly-guidance {
   display: grid;
-  align-items: start;
-  gap: 1.25rem;
+  gap: 1rem;
 }
-.weekly-instructions > h3 {
-  margin-bottom: 0.65rem;
-  font-size: 1.75rem;
+.weekly-instructions h3 {
+  font: 600 1.5rem/1.1 var(--display-font);
+  letter-spacing: -0.02em;
 }
 .weekly-workout-instructions {
-  max-inline-size: 64ch;
-  font-size: 1.0625rem;
-  line-height: 1.65;
   white-space: pre-wrap;
-  text-wrap: wrap;
+  overflow-wrap: anywhere;
 }
 .weekly-coaching-notes,
-.weekly-instructions-empty,
-.weekly-execution-empty {
+.weekly-instructions-empty {
   color: var(--week-muted);
-}
-.weekly-coaching-notes {
-  font-size: 0.9375rem;
-  line-height: 1.6;
-}
-.weekly-coaching-notes > h3 {
-  margin-bottom: 0.55rem;
-  font-family: inherit;
-  font-size: 0.875rem;
-  font-weight: 700;
-  line-height: 1.4;
-  color: var(--week-ink);
-}
-.weekly-coaching-notes p {
-  max-inline-size: 38ch;
-  white-space: pre-line;
 }
 .weekly-strength-focus {
   display: grid;
@@ -597,31 +513,26 @@
   padding-left: 1.1rem;
   list-style: disc;
 }
-.weekly-workout-prescription > p + .weekly-strength-focus {
-  margin-top: 0.625rem;
-}
 .weekly-workout-result {
   align-self: start;
+  padding: 1.125rem;
+  background: var(--week-ground);
+  border: 1px solid var(--week-line);
 }
 .weekly-workout-result .weekly-provider {
-  margin-top: 0.375rem;
-  width: fit-content;
+  margin-top: 0.8rem;
 }
 .weekly-execution {
-  margin-top: 1.125rem;
-  padding-top: 1rem;
+  margin-top: 0.875rem;
+  padding-top: 0.75rem;
   border-top: 1px solid var(--week-line);
 }
-.weekly-execution-heading {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
+.weekly-execution-heading,
 .weekly-execution dl > div {
-  display: grid;
-  grid-template-columns: minmax(4rem, 1fr) minmax(0, auto);
-  gap: 0.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.55rem;
 }
 .weekly-execution-heading strong {
   font-family: var(--display-font);
@@ -629,20 +540,10 @@
   font-size: 2rem;
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.weekly-execution-heading small {
-  margin-inline-start: 0.1em;
-  color: var(--week-muted);
-  font-size: 0.6em;
-}
-.weekly-execution-empty {
-  margin-top: 0.875rem;
-  font-size: 0.875rem;
 }
 .weekly-score-rail {
-  height: 0.25rem;
-  margin: 0.5rem 0 0.875rem;
+  height: 0.375rem;
+  margin: 0.25rem 0 0.875rem;
   background: var(--week-line);
 }
 .weekly-score-rail span {
@@ -653,9 +554,15 @@
   transform: scaleX(var(--score));
   transform-origin: left center;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .weekly-score-rail span { animation: weekly-score-reveal 360ms var(--course-ease); }
+}
+@keyframes weekly-score-reveal {
+  from { transform: scaleX(0); }
+}
 .weekly-execution dl {
   display: grid;
-  gap: 0.375rem;
+  gap: 0.3rem;
   font-size: 0.875rem;
 }
 .weekly-execution dt {
@@ -663,16 +570,12 @@
 }
 .weekly-execution dd {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: flex-end;
   gap: 0.4rem;
   text-align: end;
 }
-.weekly-execution dd svg {
-  flex: none;
-  align-self: center;
-  color: var(--week-muted);
-}
+.weekly-execution dd svg { flex: none; color: var(--week-muted); }
 .weekly-execution dd .is-on-target { color: var(--week-green); }
 #weekly-schedule-title {
   scroll-margin-top: 5.5rem;
@@ -705,9 +608,13 @@
   justify-content: space-between;
   gap: 0.75rem;
 }
+.weekly-recorded h3 {
+  font-family: inherit;
+  font-weight: 700;
+}
 .weekly-recorded-distance {
   white-space: nowrap;
-  font: 600 2.875rem/1 var(--display-font);
+  font: 600 2.25rem/1 var(--display-font);
   color: var(--week-ink);
 }
 .weekly-recorded dl {
@@ -720,7 +627,7 @@
 }
 .weekly-recorded dd {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(4.5rem, max-content);
+  grid-template-columns: minmax(0, 1fr) 4.5rem;
   align-items: center;
   gap: 0.5rem;
   flex: 1;
@@ -737,6 +644,12 @@
 }
 .weekly-recorded dl > div:last-child .weekly-recorded-track > span {
   background: var(--week-green);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .weekly-recorded-track > span {
+    transform-origin: left center;
+    animation: weekly-score-reveal 260ms var(--week-ease);
+  }
 }
 .weekly-provider {
   display: inline-flex;
@@ -784,7 +697,9 @@ a.weekly-provider:hover {
   color: var(--week-muted);
 }
 .weekly-goal {
-  padding: 0;
+  padding: 1.25rem;
+  background: var(--week-soft);
+  border-radius: var(--week-radius);
 }
 .weekly-metrics dl {
   display: grid;
@@ -1000,37 +915,41 @@ a.weekly-provider:hover {
   .weekly-navigator-range {
     min-width: 15rem;
   }
+  .weekly-map-kind {
+    min-height: 1.5rem;
+    gap: 0.35rem;
+  }
+  .weekly-map-title {
+    display: block;
+    overflow: hidden;
+    padding-inline: 0.35rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 0.8125rem;
+  }
+  .weekly-workout-body.has-activity,
   .weekly-review-content {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
-}
-@media (min-width: 768px) {
-  .weekly-header h1 {
-    font-size: 2.5rem;
+  .weekly-workout-body.has-activity .weekly-workout-result {
+    grid-column: 1;
+    grid-row: 1;
+    padding: 1.15rem;
   }
-  .weekly-review {
-    padding-top: 1.25rem;
-    border-top: 1px solid var(--week-line);
-  }
-}
-@media (min-width: 1050px) {
-  .weekly-workout-name h2 {
-    font-size: 3.85rem;
-  }
-  .weekly-workout-body.has-activity {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-    gap: 2.25rem;
-  }
-  .weekly-workout-body:not(.has-activity) .weekly-guidance:has(.weekly-coaching-notes) {
-    grid-template-columns: minmax(0, 1.8fr) minmax(11rem, 1fr);
-    gap: 2rem;
-  }
-  .weekly-coaching-notes {
-    padding: 0.875rem 1rem;
-    background: var(--week-soft);
+  .weekly-workout-body.has-activity .weekly-workout-prescription {
+    grid-column: 2;
+    grid-row: 1;
   }
 }
 @media (min-width: 900px) {
+  .weekly-workout-body:not(.has-activity) .weekly-workout-prescription:has(.weekly-coaching-notes) {
+    max-width: none;
+  }
+  .weekly-workout-body:not(.has-activity) .weekly-guidance:has(.weekly-coaching-notes) {
+    grid-template-columns: minmax(0, 65ch) minmax(14rem, 30ch);
+    gap: clamp(2rem, 5vw, 5rem);
+    align-items: start;
+  }
   .weekly-review-content {
     grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
     gap: clamp(1.75rem, 3vw, 3.5rem);

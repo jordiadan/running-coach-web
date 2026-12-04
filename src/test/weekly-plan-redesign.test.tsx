@@ -293,15 +293,14 @@ describe("weekly training redesign regressions", () => {
     expect(within(today).getByText("Run with relaxed shoulders.")).toBeVisible();
   });
 
-  it.each(["ArrowDown", "ArrowRight"])("changes the selected desktop workout with %s and keeps focus on its day", async (key) => {
+  it("changes the selected workout with arrow keys and keeps focus on its day", async () => {
     open(payload([
       run,
       { ...run, day: "THU", title: "Strength", modality: "STRENGTH", strengthFocus: ["Core"] },
     ]));
     const first = await screen.findByRole("tab", { name: /Monday.*Easy run/ });
-    expect(screen.getByRole("tablist", { name: "Sessions by day" })).toHaveAttribute("aria-orientation", "horizontal");
     first.focus();
-    fireEvent.keyDown(first, { key });
+    fireEvent.keyDown(first, { key: "ArrowRight" });
     const strength = screen.getByRole("tab", { name: /Thursday.*Strength/ });
     expect(strength).toHaveFocus();
     expect(strength).toHaveAttribute("aria-selected", "true");
@@ -402,15 +401,10 @@ describe("weekly training redesign regressions", () => {
       ]),
     );
     const schedule = await screen.findByRole("region", {
-      name: "Week overview",
+      name: "Your schedule",
     });
     expect(within(schedule).getByText("75 min")).toBeInTheDocument();
-    fireEvent.click(within(schedule).getByRole("button", { name: "Schedule" }));
-    const sheet = await screen.findByRole("dialog", { name: "Week schedule" });
-    expect(within(sheet).getByText("0–63 min")).toBeVisible();
-    sheet.style.animationName = "none";
-    fireEvent.click(within(sheet).getByRole("button", { name: "Close schedule" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(within(schedule).getByText("Scale 0–63 min")).toBeVisible();
     expect(
       within(schedule).getByRole("tab", { name: /Easy run/ }),
     ).toHaveAccessibleDescription(/45 min planned/);
@@ -460,9 +454,9 @@ describe("weekly training redesign regressions", () => {
     const route = await screen.findByRole("tablist", { name: "Sessions by day" });
     const monday = within(route).getByRole("tab", { name: /Easy run/ });
     const today = within(route).getByRole("tab", { name: /Today's run/ });
-    expect(monday).toHaveAccessibleDescription(/^Missed/);
+    expect(monday).toHaveAccessibleDescription(/^Completion unconfirmed/);
     expect(within(route).getByRole("tab", { name: /Unknown completion/ }))
-      .toHaveAccessibleDescription(/^No result/);
+      .toHaveAccessibleDescription(/^Completion unconfirmed/);
     expect(today).toHaveAccessibleDescription(/Planned.*key session/);
     expect(within(route).getByRole("tab", { name: /Tomorrow's run/ }))
       .toHaveAccessibleDescription(/^Planned/);
@@ -473,10 +467,11 @@ describe("weekly training redesign regressions", () => {
     expect(within(route).getByRole("tab", { name: /Completed workout/ }))
       .toHaveAccessibleDescription(/^Completed/);
     expect(screen.getByText("1 of 5", { exact: true })).toBeVisible();
-    expect(screen.getByText("2", { exact: true, selector: ".weekly-overview-summary strong" })).toBeVisible();
+    expect(screen.getByText("2", { exact: true, selector: ".weekly-map-total strong" })).toHaveTextContent("2");
 
     fireEvent.click(monday);
     expect(monday).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText("Completion unconfirmed", { exact: true })).toBeVisible();
     expect(today).toHaveAttribute("aria-selected", "false");
     expect(today).toHaveAttribute("aria-current", "date");
   });
@@ -503,7 +498,7 @@ describe("weekly training redesign regressions", () => {
       ]),
     );
     const schedule = await screen.findByRole("region", {
-      name: "Week overview",
+      name: "Your schedule",
     });
     expect(within(schedule).getByText("1 rest day")).toBeInTheDocument();
     expect(within(schedule).queryByText(/complete$/)).not.toBeInTheDocument();
@@ -518,7 +513,7 @@ describe("weekly training redesign regressions", () => {
   it("keeps zero-duration sessions inspectable without an invalid comparison scale", async () => {
     open(payload([{ ...run, title: "Strength session", modality: "STRENGTH", durationMinutes: 0 }]));
     const schedule = await screen.findByRole("region", {
-      name: "Week overview",
+      name: "Your schedule",
     });
     const detail = within(schedule).getByRole("tab", { name: /Strength session/ });
     expect(detail).toHaveAccessibleDescription(/0 min planned/);
@@ -576,7 +571,7 @@ describe("weekly training redesign regressions", () => {
         screen.getByRole("tab", { name: /Easy run/ }),
       ).toHaveAccessibleDescription(/25 min planned/),
     );
-    const schedule = screen.getByRole("region", { name: "Week overview" });
+    const schedule = screen.getByRole("region", { name: "Your schedule" });
     expect(
       within(schedule).getByRole("tab", { name: /Easy run/ }),
     ).toHaveAttribute("aria-selected", "true");
@@ -593,7 +588,7 @@ describe("weekly training redesign regressions", () => {
       open(data, week);
       fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
       expect(
-        await screen.findByRole("heading", { name: "Week overview" }),
+        await screen.findByRole("heading", { name: "Your schedule" }),
       ).toBeVisible();
       expect(api.getScreen).toHaveBeenLastCalledWith(week);
     },

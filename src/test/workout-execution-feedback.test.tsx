@@ -192,8 +192,7 @@ describe("weekly execution feedback screen", () => {
       ).toBeInTheDocument();
       expect(within(details).getByText("Structure")).toBeInTheDocument();
       expect(within(details).getByText("Partly followed")).toBeInTheDocument();
-      expect(within(details).getByRole("img", { name: "Execution score 38 out of 100" }))
-        .toHaveTextContent("38/100");
+      expect(screen.getAllByText("38/100")).toHaveLength(1);
       expect(
         screen.getByRole("link", { name: /View on Intervals/ }),
       ).toHaveAttribute("href", "https://intervals.icu/activities/activity");

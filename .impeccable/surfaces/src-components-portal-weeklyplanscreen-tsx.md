@@ -18,24 +18,21 @@ next or first available session.
 
 ## Direction
 
-Seven aligned days separate elapsed training, today and the days ahead. The
-week fits across a phone, with the selected workout immediately below it.
+The workout is the primary reading surface. The phone keeps a compact date strip
+and uses the Schedule sheet for detailed comparisons. Desktop retains the
+cobalt duration plot with separate planned and recorded stems on a shared scale.
 
-- The rule above the days marks calendar progression. Today keeps its accent
-  when the selection moves. The summary shows confirmed completions and planned
-  training still ahead, including today's session if it's still planned.
-- Shape and text distinguish completed, recorded, missed, planned, rest and
-  unavailable days. Past sessions with unknown completion show “No result.”
-  A diamond marks key workouts independently of their status.
-- Paired bars compare planned and recorded minutes on one scale across the
-  week. A manual completion without a recording shows the planned bar alone.
-  The overview shows modality on phones and workout titles on wider screens.
-- Arrow keys move through available dates in order. Schedule gives full titles
-  and exact durations, and choosing a workout there focuses its title.
-- The backend’s canonical instructions remain exact. The reading area keeps
-  instructions prominent and puts coaching notes in the margin or a disclosure.
+- The progress summary counts confirmed completions and workouts still scheduled
+  for today or later. Today keeps its text label when selection moves.
+- Rest, unavailable sessions, recorded activity and confirmed completion have
+  separate meanings. Past workouts without a recording or confirmed completion
+  show “Completion unconfirmed.” Key sessions keep their diamond.
+- Arrow keys, Home and End move between available days. Choosing a workout from
+  the Schedule sheet focuses its heading. The selection guide and workout
+  transition respect reduced motion.
+- Keep canonical workout instructions verbatim. Coaching notes sit in a margin
+  on wide screens and a disclosure on phones when instructions are available.
   Results lead with distance and planned versus recorded duration, then eligible
-  execution feedback. The original plan stays available.
+  feedback. The original plan stays available.
 - Week review gathers the objective, training snapshot and race goal. Loading,
   empty, retry and pending save states preserve existing server behavior.
-  Reduced motion keeps all selection and status indicators visible.

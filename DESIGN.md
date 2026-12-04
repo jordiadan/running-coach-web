@@ -42,16 +42,15 @@ rounded:
 # Running Coach
 
 Course Trace carries a runner’s route from the public site into the training
-week. On the landing it follows the road. In the app it connects the stages
-of setup, locates the selected workout and compares planned with recorded
-time.
+week. On the landing it follows the road. In the app, the selected day guides
+the athlete to the prescription and its recorded result.
 
 ## Foundations
 
 - `src/course-tokens.css` defines the app’s course roles. Night frames
   navigation and sign-in. Cobalt holds plotted data and setup progress.
-  Lime marks the current point and planned route. Sky blue distinguishes
-  recorded activity on branded fields. A check confirms completion independently.
+  Lime marks the current day, the selection and planned time. Sky blue is reserved for
+  recorded activity on the plot. A check confirms completion independently.
 - Reading surfaces and controls follow the athlete’s saved theme. Branded
   plot, navigation and setup surfaces keep their own high-contrast palette
   across themes. Provider marks and heart-rate bands keep their meanings.
@@ -65,27 +64,29 @@ time.
 
 ## Training week
 
-Today leads, with the next or first available session as fallback. A compact
-seven-day overview sits above the selected workout at every width. One
-horizontal rule distinguishes elapsed days, today and the days ahead. The
-selection underline follows the inspected day while today keeps its accent.
-The workout title anchors the cobalt field below the overview.
+Today leads, with the next or first available session as fallback. Phones use a
+compact date strip above the workout. The Schedule sheet gives exact titles,
+statuses and durations at both sizes. Today stays labeled as the selected day moves. The
+current week shows confirmed completions and workouts still scheduled for today
+or later. Rest, missing days and workouts with recorded activity are excluded
+from the remaining count.
 
-The schedule uses one scale for planned and recorded minutes. The key session
-diamond, completion check, rest entry and unavailable date have separate
-meanings. Phones show workout modality in the overview. Wider screens show
-workout titles. The Schedule sheet provides full titles and exact durations.
-Arrow keys, Home and End support selection, and the sheet focuses the workout
-heading after a day is chosen.
+The desktop plot places planned and recorded durations side by side on one
+scale. Circles mark planned sessions, diamonds identify key workouts and a muted
+circle at zero marks prescribed rest. A blank date indicates missing plan data.
+A check confirms completion independently of recorded duration. An elapsed
+workout without a result has unconfirmed completion. Date tabs support arrow
+keys, Home and End and announce the status and durations.
 
 Workout instructions use the canonical backend text verbatim. Keep modality,
-intensity and completion beside the title. Coaching notes occupy a margin
-on wide planned views and open on demand on phones when instructions are
-available. Recorded sessions lead with distance and the paired planned and
-recorded durations. Eligible feedback groups the score with its duration,
-intensity and structure verdicts. The source link follows the comparison.
-On phones the original prescription opens beneath the result. Draw interval
-segments only when structured timing is available from the backend.
+intensity and completion beside the title, with planned minutes for workouts
+without recorded activity. Coaching notes sit beside the prescription on wide
+screens. On phones they open on demand when instructions are available and stay
+visible when they are the only guidance. Recorded sessions lead with distance and the paired
+planned and recorded durations. Eligible feedback groups the score with its
+duration, intensity and structure verdicts. The source link follows the
+comparison. On phones the original prescription opens beneath the result.
+Draw interval segments only when structured timing is available from the backend.
 
 Week review holds the objective, metrics and race goal. On phones it starts
 expanded when the race goal has an available action. Navigation moves from the
@@ -118,10 +119,12 @@ first and the photograph follows. Privacy and the fallback route use the
 same header with a focused reading layout.
 
 Motion explains selection or progress. A shared spring moves the guide
-between workout dates. The selected date, prescription and recorded metrics
-update immediately. The setup heading and action communicate readiness
-immediately as the check draws in once. Reduced motion keeps the guide and
-check in their final position and suppresses spatial transitions.
+between workout dates. The selected workout settles over 220ms and the
+execution rail fills once over 360ms. Recorded duration bars fill over 260ms.
+Destination changes swap the content immediately. The setup heading and action
+communicate readiness immediately,
+as the check draws in once. Reduced motion keeps the guide, check and rail in
+their final position and suppresses spatial transitions.
 
 ## Public landing page
 
