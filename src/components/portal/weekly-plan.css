@@ -493,12 +493,16 @@
 .weekly-guidance {
   display: grid;
   align-items: start;
-  gap: 1rem;
+  gap: 1.25rem;
 }
-.weekly-guidance > section:first-child {
-  max-inline-size: 65ch;
+.weekly-instructions > h3 {
+  margin-bottom: 0.65rem;
+  font-size: 1.625rem;
 }
 .weekly-workout-instructions {
+  max-inline-size: 64ch;
+  font-size: 1.0625rem;
+  line-height: 1.55;
   white-space: pre-wrap;
   text-wrap: wrap;
 }
@@ -512,6 +516,7 @@
   line-height: 1.6;
 }
 .weekly-coaching-notes > h3 {
+  margin-bottom: 0.55rem;
   font-family: inherit;
   font-size: 0.875rem;
   font-weight: 700;
@@ -519,7 +524,7 @@
   color: var(--week-ink);
 }
 .weekly-coaching-notes p {
-  max-inline-size: 48ch;
+  max-inline-size: 38ch;
   white-space: pre-line;
 }
 .weekly-strength-focus {
@@ -956,12 +961,25 @@ a.weekly-provider:hover {
   }
 }
 @media (min-width: 768px) {
-  .weekly-workout-body:not(.has-activity) .weekly-guidance:has(.weekly-coaching-notes) {
-    grid-template-columns: minmax(0, 58ch) minmax(12rem, 30ch);
-    gap: clamp(2rem, 5vw, 4.5rem);
+  .weekly-workout--planned-run {
+    --workout-columns: minmax(0, 3fr) minmax(0, 2fr);
+    --workout-column-gap: clamp(2rem, 5vw, 4.5rem);
   }
-  .weekly-workout-body:not(.has-activity) .weekly-coaching-notes {
-    margin-top: 0.25rem;
+  .weekly-workout--planned-run :is(.weekly-workout-heading, .weekly-guidance:has(.weekly-coaching-notes)) {
+    display: grid;
+    grid-template-columns: var(--workout-columns);
+    column-gap: var(--workout-column-gap);
+    max-inline-size: 65rem;
+  }
+  .weekly-workout--planned-run .weekly-workout-duration strong {
+    font-size: 2.75rem;
+  }
+  .weekly-workout--planned-run .weekly-workout-body {
+    margin-top: 1.875rem;
+  }
+  .weekly-workout--planned-run .weekly-coaching-notes > h3 {
+    margin-bottom: 0.65rem;
+    font: 600 1.25rem/1.8rem var(--display-font);
   }
 }
 @media (min-width: 900px) {

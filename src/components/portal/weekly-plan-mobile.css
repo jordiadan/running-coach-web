@@ -191,14 +191,51 @@
   color: var(--week-green);
 }
 
+.weekly-plan--mobile .weekly-guidance {
+  gap: 0.5rem;
+}
+
+.weekly-plan--mobile .weekly-instructions {
+  margin-inline: calc(-1 * var(--session-gutter));
+  padding: 0.875rem var(--session-gutter) 1rem;
+  background: var(--week-soft);
+}
+
 .weekly-plan--mobile .weekly-coaching-notes summary {
   min-height: 2.75rem;
-  color: var(--week-ink);
+  width: fit-content;
+  gap: 0.5rem;
+  color: var(--week-green);
+  touch-action: manipulation;
+}
+
+@media (hover: hover) {
+  .weekly-plan--mobile .weekly-coaching-notes summary:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
 }
 
 .weekly-plan--mobile .weekly-coaching-notes[open] > summary + p {
   margin-top: 0;
-  padding-bottom: 0.25rem;
+  padding-bottom: 0.375rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .weekly-plan--mobile .weekly-coaching-notes[open] > p {
+    animation: weekly-notes-reveal 180ms var(--week-ease) both;
+  }
+}
+
+@keyframes weekly-notes-reveal {
+  from {
+    opacity: 0.88;
+    transform: translateY(-0.2rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .weekly-original-plan {

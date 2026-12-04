@@ -462,7 +462,7 @@ function RunningGuidance({ session, mobile }: { session: WeeklyCoachSession; mob
   const notes = session.instructions !== undefined ? session.notes : undefined;
   return (
     <div className="weekly-guidance">
-      <section aria-label="Workout instructions">
+      <section aria-label="Workout instructions" className="weekly-instructions">
         <h3>Workout instructions</h3>
         {session.instructions ? (
           <p className="weekly-workout-instructions">{session.instructions}</p>
@@ -890,7 +890,7 @@ function SelectedWorkout({
       tabIndex={0}
     >
       <section
-        className="weekly-workout"
+        className={`weekly-workout${session.modality === "RUN" && !activity ? " weekly-workout--planned-run" : ""}`}
         aria-label={isToday ? "Today's session" : isNext ? "Next session" : "Selected workout"}
       >
         <header className="weekly-workout-heading">

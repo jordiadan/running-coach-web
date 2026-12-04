@@ -253,13 +253,44 @@ describe("weekly training redesign regressions", () => {
     expect(screen.getAllByRole("region", { name: "Workout instructions" })).toHaveLength(1);
   });
 
-  it("preserves backend approved coaching when an older session has no structured workout", async () => {
+  it("toggles mobile coaching notes and resets the disclosure when switching workouts", async () => {
+    vi.stubGlobal("innerWidth", 390);
+    const notes = "Keep the effort conversational.";
+    open(payload([
+      { ...run, notes },
+      { ...run, day: "THU", title: "Steady run", notes: "Ease into the first mile." },
+    ]));
+
+    const today = await screen.findByRole("region", { name: "Today's session" });
+    const summary = within(today).getByText("Coaching notes", { selector: "summary" });
+    const disclosure = summary.closest("details");
+    const coaching = within(today).getByText(notes);
+    expect(disclosure).not.toHaveAttribute("open");
+    expect(coaching).not.toBeVisible();
+    expect(within(today).getByRole("region", { name: "Workout instructions" })).toBeVisible();
+
+    fireEvent.click(summary);
+    expect(disclosure).toHaveAttribute("open");
+    expect(coaching).toBeVisible();
+    fireEvent.click(summary);
+    expect(coaching).not.toBeVisible();
+
+    fireEvent.click(summary);
+    fireEvent.click(screen.getByRole("tab", { name: /Thursday.*Steady run/ }));
+    expect(screen.getByText("Ease into the first mile.")).not.toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: /Monday.*Easy run/ }));
+    expect(screen.getByText(notes)).not.toBeVisible();
+  });
+
+  it.each([390, 1024])("shows approved coaching at %ipx when an older session has no structured workout", async (width) => {
+    vi.stubGlobal("innerWidth", width);
     open(payload([{ ...run, instructions: null, notes: "Run with relaxed shoulders." }]));
     const today = await screen.findByRole("region", { name: "Today's session" });
     expect(within(today).getByText(
       "Structured workout instructions are unavailable for this session.",
     )).toBeVisible();
-    expect(within(today).getByRole("region", { name: "Coaching notes" })).toHaveTextContent("Run with relaxed shoulders.");
+    expect(within(today).getByRole("region", { name: "Coaching notes" })).toBeVisible();
+    expect(within(today).getByText("Run with relaxed shoulders.")).toBeVisible();
   });
 
   it("changes the selected workout with arrow keys and keeps focus on its day", async () => {
