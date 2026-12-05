@@ -24,7 +24,35 @@ async function verify(width, height, device) {
     assert(await page.locator('.canonical').first().evaluate(element => element.getBoundingClientRect().bottom < innerHeight));
     assert.match(await page.locator('#week-progress').innerText(), /2 of 6 workouts complete.*1 unconfirmed · 3 still scheduled/s);
     assert.equal(await tab('Friday').getAttribute('aria-current'), 'date');
+    const minTarget = await page.getByRole('tab').evaluateAll(nodes => Math.min(...nodes.map(node => Math.min(node.offsetHeight, node.offsetWidth))));
+    assert(minTarget >= 44, `${width}: date target ${minTarget}px`);
+    if (device) await page.screenshot({ path: `${output}/${device}-today.png` });
+
+    if (width <= 860) {
+      assert(await page.locator('#overview').evaluate(element => element.getBoundingClientRect().bottom < document.querySelector('#workout').getBoundingClientRect().top));
+      const overlapping = await page.getByRole('tab').evaluateAll(nodes => nodes.flatMap(node => {
+        const date = node.querySelector('.day-date').getBoundingClientRect();
+        const status = node.querySelector('.compact-day').getBoundingClientRect();
+        const bounds = node.getBoundingClientRect();
+        return date.bottom <= status.top && status.left >= bounds.left && status.right <= bounds.right
+          ? [] : [{ day: node.id, date, status, bounds }];
+      }));
+      assert.deepEqual(overlapping, [], `${width}: compact date and status labels overlap`);
+      for (const [day, label] of [['Monday', 'Complete'], ['Wednesday', 'Unconfirmed'], ['Thursday', 'Rest'], ['Friday', 'Today'], ['Saturday', 'Upcoming']]) {
+        assert.match(await tab(day).innerText(), new RegExp(label));
+      }
+      await choose('Wednesday');
+      await heading('Threshold intervals').waitFor();
+      assert.equal(await tab('Friday').getAttribute('aria-current'), 'date');
+      assert.equal(await tab('Wednesday').getAttribute('aria-selected'), 'true');
+      assert.equal(await page.evaluate(() => scrollY), 0);
+      await button('Full schedule').click();
+      assert.equal(await button('Compact week').getAttribute('aria-expanded'), 'true');
+      if (device) await page.screenshot({ path: `${output}/${device}-week.png` });
+    }
     assert.match(await tab('Monday').innerText(), /Completed.*Execution 94\/100.*Intensity higher than planned.*Planned.*42 min.*Recorded.*43.2 min/s);
+    assert.match(await tab('Monday').evaluate(element => document.getElementById(element.getAttribute('aria-describedby')).textContent),
+      /Execution 94\/100.*Intensity higher than planned/s);
     assert.match(await tab('Tuesday').innerText(), /Marked complete/);
     assert.match(await tab('Wednesday').innerText(), /Key.*Completion unconfirmed/s);
     assert.match(await tab('Thursday').innerText(), /Scheduled rest/);
@@ -38,20 +66,15 @@ async function verify(width, height, device) {
     assert(tracks[1].fill > tracks[0].fill && tracks[0].fill > 0, `${width}: ${JSON.stringify(tracks)}`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${width} overflows`);
     assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
-    const minTarget = await page.getByRole('tab').evaluateAll(nodes => Math.min(...nodes.map(node => node.offsetHeight)));
-    assert(minTarget >= 44, `${width}: date target ${minTarget}px`);
-    if (device) await page.screenshot({ path: `${output}/${device}-today.png` });
-
-    if (width <= 860) {
-      await page.getByRole('link', { name: 'See week' }).click();
-      assert.equal(await page.locator(':focus').textContent(), 'The week');
-      if (device) await page.screenshot({ path: `${output}/${device}-week.png` });
-    }
     await choose('Monday');
     await heading('Easy aerobic run').waitFor();
+    if (width <= 860) {
+      assert.equal(await button('Full schedule').getAttribute('aria-expanded'), 'false');
+      assert.equal(await tab('Monday').evaluate(element => element === document.activeElement), true);
+    }
     assert.equal(await tab('Friday').getAttribute('aria-current'), 'date');
     assert.equal(await tab('Monday').getAttribute('aria-selected'), 'true');
-    assert.match(await workout.innerText(), /Recorded result.*8.4 km · Strava.*1.2 min over plan.*94\/100.*Higher than planned.*Original prescription.*Easy miles before Wednesday’s speed work/s);
+    assert.match(await workout.innerText(), /Recorded result.*8\.4 km\s+Strava.*1\.2 min over plan.*94\/100.*Higher than planned.*Original prescription.*Easy miles before Wednesday’s speed work/s);
     if (device) await page.screenshot({ path: `${output}/${device}-result.png` });
 
     await tab('Monday').focus();

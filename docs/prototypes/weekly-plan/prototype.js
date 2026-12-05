@@ -31,6 +31,7 @@ let selected = requestedDay >= 0 ? requestedDay : today;
 const workout = document.querySelector('#workout');
 const overview = document.querySelector('#overview');
 const tabs = overview.querySelector('.week-tabs');
+const scheduleToggle = overview.querySelector('.schedule-toggle');
 const progress = document.querySelector('#week-progress');
 const announcement = document.querySelector('#announcement');
 const number = new Intl.NumberFormat('en', { maximumFractionDigits: 1 });
@@ -109,8 +110,7 @@ function renderProgress() {
     `${scheduled} still scheduled`,
   ].filter(Boolean);
   progress.innerHTML = `<div><p><strong>${completed} of ${total}</strong> workouts complete</p>
-    <p class="progress-detail">${remaining.join(' · ')}</p></div>
-    <a class="see-week" href="#schedule-title">See week ${icon('down')}</a>`;
+    <p class="progress-detail">${remaining.join(' · ')}</p></div>`;
 }
 
 function durationLine(label, minutes, style) {
@@ -138,26 +138,44 @@ function scheduleTab(session, index) {
   const [kind, label] = state(session, index);
   const title = session?.title ?? 'No session available';
   const position = index === today ? 'current' : index < today ? 'elapsed' : 'ahead';
+  const minutes = plannedMinutes(session);
+  const recorded = recordedMinutes(session);
+  const feedback = overviewFeedback(session);
+  const compactStatus = {
+    done: 'Complete', manual: 'Complete', recorded: 'Recorded', unconfirmed: 'Unconfirmed',
+    rest: 'Rest', upcoming: 'Upcoming', missing: 'No session',
+  }[kind];
+  const accessibleName = [
+    dayNames[index], dateNames[index], index === today ? 'Today' : '',
+    title, session ? label : '', session?.role === 'KEY' ? 'Key session' : '',
+    minutes === undefined ? '' : `${number.format(minutes)} minutes planned`,
+    recorded === undefined ? '' : `${number.format(recorded)} minutes recorded`,
+  ].filter(Boolean).join(', ');
   return `<button type="button" class="day day-${kind}" id="day-${index}" data-index="${index}" data-position="${position}"
-    role="tab" aria-controls="workout" aria-selected="${selected === index}" tabindex="${selected === index ? 0 : -1}"${index === today ? ' aria-current="date"' : ''}>
+    role="tab" aria-label="${escapeText(accessibleName)}" aria-controls="workout" aria-selected="${selected === index}" tabindex="${selected === index ? 0 : -1}"
+    ${index === today ? 'aria-current="date"' : ''} ${feedback ? `aria-describedby="day-feedback-${index}"` : ''}>
     <span class="day-guide" aria-hidden="true"></span><span class="day-node" aria-hidden="true">${icon(kind)}</span>
-    <span class="day-date"><span class="sr-only">${dayNames[index]}</span><span aria-hidden="true">${shortNames[index]}</span>
-      <b><span class="sr-only">${dateNames[index]}</span><span aria-hidden="true">${index === 0 ? 30 : index}</span></b></span>
+    <span class="day-date" aria-hidden="true"><span>${shortNames[index]}</span><b>${index === 0 ? 30 : index}</b></span>
+    <span class="compact-day" aria-hidden="true">
+      ${index === today ? '<strong>Today</strong>' : ''}
+      ${index !== today || kind !== 'upcoming' ? `<span>${compactStatus}</span>` : ''}
+      ${index >= today && minutes !== undefined ? `<b>${number.format(minutes)} min</b>` : ''}
+    </span>
     <span class="day-info">
       ${index === today ? '<span class="day-today">Today</span>' : ''}
       <span class="day-title">${escapeText(title)}${session?.role === 'KEY' ? `<span class="day-key">${icon('key')}Key</span>` : ''}</span>
       ${session ? `<span class="day-state">${label}</span>` : ''}
-      ${overviewFeedback(session)}
+      ${feedback ? `<span id="day-feedback-${index}">${feedback}</span>` : ''}
     </span>
     <span class="day-duration">
-      ${durationLine('Planned', plannedMinutes(session), 'planned')}
-      ${durationLine('Recorded', recordedMinutes(session), 'actual')}
+      ${durationLine('Planned', minutes, 'planned')}
+      ${durationLine('Recorded', recorded, 'actual')}
     </span>
   </button>`;
 }
 
 function renderOverview() {
-  document.querySelector('#duration-scale').textContent = `Shared scale · 0–${scale} min`;
+  document.querySelector('#duration-scale').innerHTML = `<span>Shared scale · </span>0–${scale} min`;
   tabs.innerHTML = week.map(scheduleTab).join('');
 }
 
@@ -169,9 +187,10 @@ function renderResults(session) {
   const delta = planned === undefined || recorded === undefined ? undefined : Math.round((recorded - planned) * 10) / 10;
   const evaluation = evaluationFor(session);
   const provider = activity.provider === 'STRAVA' ? 'Strava' : 'Intervals.icu';
-  const distance = Number.isFinite(activity.distanceKm) && activity.distanceKm > 0 ? `${number.format(activity.distanceKm)} km · ` : '';
+  const distance = Number.isFinite(activity.distanceKm) && activity.distanceKm > 0
+    ? `<span class="result-distance"><strong>${number.format(activity.distanceKm)} <small>km</small></strong></span>` : '';
   return `<section class="results" aria-labelledby="results-title">
-    <header><h3 id="results-title">Recorded result</h3><p>${distance}${provider}</p></header>
+    <header><h3 id="results-title">Recorded result</h3><p class="result-source">${distance}<span>${provider}</span></p></header>
     <div class="result-grid">
       <div class="result-time">
         <h4>Duration</h4>
@@ -182,7 +201,7 @@ function renderResults(session) {
       <div class="result-execution"><h4>Execution feedback</h4>
         ${evaluation?.status === 'EVALUATED'
           ? `<p class="score"><strong>${evaluation.score}<small>/100</small></strong> <span>Execution score</span></p>
-            <dl>${Object.entries(verdicts).map(([field, [label, labels]]) => `<div><dt>${label}</dt><dd>${labels[evaluation[field]]}</dd></div>`).join('')}</dl>`
+            <dl>${Object.entries(verdicts).map(([field, [label, labels]]) => `<div data-verdict="${evaluation[field]}"><dt>${label}</dt><dd>${labels[evaluation[field]]}</dd></div>`).join('')}</dl>`
           : `<p>${evaluation?.status === 'INSUFFICIENT_EVIDENCE' ? 'Not enough activity data to evaluate this workout.' :
             session.completed === true ? 'No execution evaluation available.' : 'Completion is still unconfirmed.'}</p>`}
       </div>
@@ -231,7 +250,6 @@ function renderWorkout(animate = false) {
   const minutes = plannedMinutes(session);
   const meta = [
     session && session.modality !== 'REST' ? modalityLabels[session.modality] : '',
-    minutes === undefined ? '' : `${number.format(minutes)} min planned`,
     intensityLabels[session?.intensityCategory],
   ].filter(Boolean).join(' · ');
   workout.setAttribute('aria-labelledby', `day-${selected}`);
@@ -243,12 +261,18 @@ function renderWorkout(animate = false) {
         </div>
         ${selected === today ? '' : `<button type="button" class="return-today" data-select="${today}">${icon('back')}Today</button>`}
       </div>
-      <h2 tabindex="-1">${escapeText(title)}</h2>
-      <div class="workout-status">
-        ${session ? `<strong class="status-${kind}">${icon(kind)}${label}</strong>` : ''}
-        ${session?.role === 'KEY' ? `<strong class="key-label">${icon('key')}Key session</strong>` : ''}
+      <div class="workout-heading">
+        <div>
+          <h2 tabindex="-1">${escapeText(title)}</h2>
+          <div class="workout-status">
+            ${session ? `<strong class="status-${kind}">${icon(kind)}${label}</strong>` : ''}
+            ${session?.role === 'KEY' ? `<strong class="key-label">${icon('key')}Key session</strong>` : ''}
+          </div>
+          ${meta ? `<p class="workout-meta">${meta}</p>` : ''}
+        </div>
+        ${minutes !== undefined && !session.syncedActivity
+          ? `<p class="workout-measure"><strong>${number.format(minutes)} <small>min</small></strong><span>Planned</span></p>` : ''}
       </div>
-      ${meta ? `<p class="workout-meta">${meta}</p>` : ''}
     </header>
     <div class="workout-body">
       ${session?.syncedActivity ? renderResults(session) : ''}
@@ -259,8 +283,16 @@ function renderWorkout(animate = false) {
 }
 
 function focusWorkout() {
-  workout.querySelector('h2').focus({ preventScroll: true });
-  workout.scrollIntoView({ behavior: motion.matches ? 'instant' : 'smooth', block: 'start' });
+  const heading = workout.querySelector('h2');
+  heading.focus({ preventScroll: true });
+  heading.scrollIntoView({ behavior: motion.matches ? 'instant' : 'smooth', block: 'nearest' });
+}
+
+function setScheduleExpanded(expanded) {
+  overview.classList.toggle('is-expanded', expanded);
+  scheduleToggle.setAttribute('aria-expanded', String(expanded));
+  scheduleToggle.innerHTML = `${expanded ? 'Compact week' : 'Full schedule'} ${icon('down')}`;
+  tabs.setAttribute('aria-orientation', compact.matches && !expanded ? 'horizontal' : 'vertical');
 }
 
 function select(index, source) {
@@ -273,7 +305,7 @@ function select(index, source) {
     selected = index;
     current.setAttribute('aria-selected', 'true');
     current.tabIndex = 0;
-    if (!motion.matches) {
+    if (!motion.matches && (!compact.matches || overview.classList.contains('is-expanded'))) {
       current.querySelector('.day-guide').animate(
         [{ transform: `translateY(${offset}px)`, opacity: 0.35 }, { transform: 'none', opacity: 1 }],
         { duration: 200, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
@@ -282,7 +314,7 @@ function select(index, source) {
     renderWorkout(true);
     if (source === 'keyboard') current.focus();
   }
-  if (source === 'action' || (source === 'pointer' && compact.matches)) focusWorkout();
+  if (source === 'action') focusWorkout();
 }
 
 function toggleCompletion() {
@@ -322,21 +354,26 @@ if (weekUnavailable) {
   renderProgress();
   renderOverview();
   renderWorkout();
-  progress.addEventListener('click', event => {
-    if (!event.target.closest('.see-week')) return;
-    event.preventDefault();
-    const heading = document.querySelector('#schedule-title');
-    heading.focus({ preventScroll: true });
-    overview.scrollIntoView({ behavior: motion.matches ? 'instant' : 'smooth', block: 'start' });
+  setScheduleExpanded(false);
+  compact.addEventListener('change', () => setScheduleExpanded(false));
+  scheduleToggle.addEventListener('click', () => {
+    setScheduleExpanded(scheduleToggle.getAttribute('aria-expanded') === 'false');
   });
   tabs.addEventListener('click', event => {
     const tab = event.target.closest('[data-index]');
-    if (tab) select(Number(tab.dataset.index), 'pointer');
+    if (!tab) return;
+    select(Number(tab.dataset.index), 'pointer');
+    if (compact.matches && overview.classList.contains('is-expanded')) {
+      setScheduleExpanded(false);
+      tab.focus({ preventScroll: true });
+      overview.scrollIntoView({ behavior: motion.matches ? 'instant' : 'smooth', block: 'nearest' });
+    }
   });
   tabs.addEventListener('keydown', event => {
     if (!event.target.matches('[role="tab"]')) return;
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
+      if (compact.matches) setScheduleExpanded(false);
       focusWorkout();
       return;
     }

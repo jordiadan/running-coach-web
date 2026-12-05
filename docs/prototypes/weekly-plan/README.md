@@ -2,11 +2,11 @@
 
 Open [index.html](index.html) directly in a browser from this checkout. The prototype uses an illustrative week and needs no account or API. It opens on Friday, December 4.
 
-On desktop, the course follows the week beside the selected workout. The solid line reaches Today and the dotted line continues ahead. Today remains labeled when another workout is selected. On a phone, the prescription opens first, with the completion count above it and the next session below. **See week** moves to the full course. Selecting a day on the phone brings its briefing into view.
+On desktop, the course follows the week beside the selected workout. The solid line reaches Today and the dotted line continues ahead. Today remains labeled when another workout is selected. On a phone, a compact course above the workout shows every date and its status, with planned minutes for today and the days ahead. Select any day to update the briefing in place. **Full schedule** expands the same course to show titles, comparisons, key sessions, and execution feedback. Selecting a day in the full schedule returns to the compact view.
 
 The overview labels each state in words. Planned and recorded durations share a 0–90 minute scale, with exact values beside each bar. Monday shows 42 minutes planned, 43.2 recorded, and the fixture’s execution score and intensity verdict. Tuesday’s manual completion, Wednesday’s unconfirmed key session, Thursday’s scheduled rest, and the remaining workouts are visible without opening them.
 
-The selected workout uses the same composition across the week. A recorded result sits above the original prescription, with coaching context set apart. The prototype uses Barlow Condensed, DM Sans, and the existing Course Trace color tokens. Selection motion follows the course and respects reduced-motion preferences.
+The selected workout uses the same composition across the week. Planned time leads beside the title until a result is available. The recorded result brings distance, duration and execution quality forward. The original prescription and coaching context sit together below. The prototype uses Barlow Condensed, DM Sans, and the existing Course Trace color tokens. Selection motion follows the course and respects reduced-motion preferences.
 
 ## Review flow
 

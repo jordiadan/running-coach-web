@@ -28,14 +28,15 @@
         <div id="week-progress" class="week-progress"></div>
       </header>
       <div class="workspace" id="workspace">
-        <section id="workout" class="workout" tabindex="-1" role="tabpanel"></section>
         <section class="overview" id="overview" aria-labelledby="schedule-title">
           <header class="overview-head">
             <h2 id="schedule-title" tabindex="-1">The week</h2>
             <p id="duration-scale"></p>
+            <button type="button" class="schedule-toggle" aria-expanded="false" aria-controls="training-days">Full schedule</button>
           </header>
-          <div class="week-tabs" role="tablist" aria-label="Training days" aria-orientation="vertical"></div>
+          <div class="week-tabs" id="training-days" role="tablist" aria-label="Training days" aria-orientation="vertical"></div>
         </section>
+        <section id="workout" class="workout" tabindex="-1" role="tabpanel"></section>
       </div>
       <details class="review">
         <summary>Prototype data and edge cases</summary>
