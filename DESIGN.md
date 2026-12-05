@@ -42,14 +42,14 @@ rounded:
 # Running Coach
 
 Course Trace carries a runner’s route from the public site into the training
-week. On the landing it follows the road. In the app it plots planned minutes,
-locates the selected workout and connects the stages of setup.
+week. On the landing it follows the road. In the app, the selected day guides
+the athlete to the prescription and its recorded result.
 
 ## Foundations
 
 - `src/course-tokens.css` defines the app’s course roles. Night frames
   navigation and sign-in. Cobalt holds plotted data and setup progress.
-  Lime marks the current point and planned route. Sky blue is reserved for
+  Lime marks the current day, the selection and planned time. Sky blue is reserved for
   recorded activity on the plot. A check confirms completion independently.
 - Reading surfaces and controls follow the athlete’s saved theme. Branded
   plot, navigation and setup surfaces keep their own high-contrast palette
@@ -64,23 +64,25 @@ locates the selected workout and connects the stages of setup.
 
 ## Training week
 
-Today leads, with the next or first available session as fallback. The wide
-layout shows seven selectable days, their titles and the selected prescription.
-Phones use seven compact date tabs above the workout. The Schedule sheet
-pairs exact session durations with aligned planned and recorded bars on one
-scale. Today returns to the current session from another day or week.
+Today leads, with the next or first available session as fallback. Phones use a
+compact date strip above the workout. The Schedule sheet gives exact titles,
+statuses and durations at both sizes. Today stays labeled as the selected day moves. The
+current week shows confirmed completions and workouts still scheduled for today
+or later. Rest, missing days and workouts with recorded activity are excluded
+from the remaining count.
 
-The desktop plot uses one duration scale for both planned and recorded minutes.
-Circles mark planned sessions, diamonds identify key sessions, and a distinct
-hollow marker at zero represents prescribed rest. A blank date and a break
-in the line indicate missing plan data. Offset stems show recorded durations.
-Checks and labels carry completion independently of duration. The active day
-uses a crosshair and an underline. Date tabs support arrow keys, Home and End,
-and expose the same selection and duration information to assistive technology.
+The desktop plot places planned and recorded durations side by side on one
+scale. Circles mark planned sessions, diamonds identify key workouts and a muted
+circle at zero marks prescribed rest. A blank date indicates missing plan data.
+A check confirms completion independently of recorded duration. An elapsed
+workout without a result has unconfirmed completion. Date tabs support arrow
+keys, Home and End and announce the status and durations.
 
 Workout instructions use the canonical backend text verbatim. Keep modality,
 intensity and completion beside the title, with planned minutes for workouts
-without recorded activity. Recorded sessions lead with distance and the paired
+without recorded activity. Coaching notes sit beside the prescription on wide
+screens. On phones they open on demand when instructions are available and stay
+visible when they are the only guidance. Recorded sessions lead with distance and the paired
 planned and recorded durations. Eligible feedback groups the score with its
 duration, intensity and structure verdicts. The source link follows the
 comparison. On phones the original prescription opens beneath the result.

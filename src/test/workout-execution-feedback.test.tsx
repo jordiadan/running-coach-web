@@ -158,6 +158,8 @@ describe("weekly execution feedback screen", () => {
       await screen.findByText("Keep a relaxed, conversational effort."),
     ).toBeInTheDocument();
     expect(screen.queryByLabelText(/Execution score/)).not.toBeInTheDocument();
+    expect(await screen.findByRole("tab", { name: /Easy run/ }))
+      .not.toHaveAccessibleDescription(/execution score/i);
   });
 
   it.each(
@@ -179,6 +181,7 @@ describe("weekly execution feedback screen", () => {
         screen.getAllByLabelText("Execution score 38 out of 100"),
       ).toHaveLength(1);
       expect(dayTab).toHaveAttribute("aria-selected", "true");
+      expect(dayTab).toHaveAccessibleDescription(/execution score 38 out of 100/);
       const details = screen.getByRole("region", {
         name: "Compared with plan",
       });
@@ -192,7 +195,7 @@ describe("weekly execution feedback screen", () => {
       ).toBeInTheDocument();
       expect(within(details).getByText("Structure")).toBeInTheDocument();
       expect(within(details).getByText("Partly followed")).toBeInTheDocument();
-      expect(screen.getAllByText("38/100")).toHaveLength(1);
+      expect(within(details).getAllByText("38/100")).toHaveLength(1);
       expect(
         screen.getByRole("link", { name: /View on Intervals/ }),
       ).toHaveAttribute("href", "https://intervals.icu/activities/activity");

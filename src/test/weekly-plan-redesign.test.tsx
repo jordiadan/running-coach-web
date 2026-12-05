@@ -253,13 +253,44 @@ describe("weekly training redesign regressions", () => {
     expect(screen.getAllByRole("region", { name: "Workout instructions" })).toHaveLength(1);
   });
 
-  it("preserves backend approved coaching when an older session has no structured workout", async () => {
+  it("toggles mobile coaching notes and resets the disclosure when switching workouts", async () => {
+    vi.stubGlobal("innerWidth", 390);
+    const notes = "Keep the effort conversational.";
+    open(payload([
+      { ...run, notes },
+      { ...run, day: "THU", title: "Steady run", notes: "Ease into the first mile." },
+    ]));
+
+    const today = await screen.findByRole("region", { name: "Today's session" });
+    const summary = within(today).getByText("Coaching notes", { selector: "summary" });
+    const disclosure = summary.closest("details");
+    const coaching = within(today).getByText(notes);
+    expect(disclosure).not.toHaveAttribute("open");
+    expect(coaching).not.toBeVisible();
+    expect(within(today).getByRole("region", { name: "Workout instructions" })).toBeVisible();
+
+    fireEvent.click(summary);
+    expect(disclosure).toHaveAttribute("open");
+    expect(coaching).toBeVisible();
+    fireEvent.click(summary);
+    expect(coaching).not.toBeVisible();
+
+    fireEvent.click(summary);
+    fireEvent.click(screen.getByRole("tab", { name: /Thursday.*Steady run/ }));
+    expect(screen.getByText("Ease into the first mile.")).not.toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: /Monday.*Easy run/ }));
+    expect(screen.getByText(notes)).not.toBeVisible();
+  });
+
+  it.each([390, 1024])("shows approved coaching at %ipx when an older session has no structured workout", async (width) => {
+    vi.stubGlobal("innerWidth", width);
     open(payload([{ ...run, instructions: null, notes: "Run with relaxed shoulders." }]));
     const today = await screen.findByRole("region", { name: "Today's session" });
     expect(within(today).getByText(
       "Structured workout instructions are unavailable for this session.",
     )).toBeVisible();
-    expect(within(today).getByRole("region", { name: "Coaching notes" })).toHaveTextContent("Run with relaxed shoulders.");
+    expect(within(today).getByRole("region", { name: "Coaching notes" })).toBeVisible();
+    expect(within(today).getByText("Run with relaxed shoulders.")).toBeVisible();
   });
 
   it("changes the selected workout with arrow keys and keeps focus on its day", async () => {
@@ -373,9 +404,7 @@ describe("weekly training redesign regressions", () => {
       name: "Your schedule",
     });
     expect(within(schedule).getByText("75 min")).toBeInTheDocument();
-    expect(
-      within(schedule).getByText("Scale 0–63 min"),
-    ).toBeInTheDocument();
+    expect(within(schedule).getByText("Scale 0–63 min")).toBeVisible();
     expect(
       within(schedule).getByRole("tab", { name: /Easy run/ }),
     ).toHaveAccessibleDescription(/45 min planned/);
@@ -410,6 +439,43 @@ describe("weekly training redesign regressions", () => {
     expect(within(schedule).queryByText("Rest day")).not.toBeInTheDocument();
   });
 
+  it("keeps elapsed time, session outcomes, and the selected day distinct", async () => {
+    const data = payload([
+      run,
+      { ...run, day: "TUE", title: "Unknown completion", completed: undefined },
+      { ...run, day: "WED", title: "Today's run", role: "KEY" },
+      { ...run, day: "THU", title: "Tomorrow's run" },
+      { ...run, day: "FRI", title: "Rest", modality: "REST", completed: true },
+      { ...run, day: "SUN", title: "Completed workout", completed: true },
+    ]);
+    data.todaySessionDay = "WED";
+    open(data);
+
+    const route = await screen.findByRole("tablist", { name: "Sessions by day" });
+    const monday = within(route).getByRole("tab", { name: /Easy run/ });
+    const today = within(route).getByRole("tab", { name: /Today's run/ });
+    expect(monday).toHaveAccessibleDescription(/^Completion unconfirmed/);
+    expect(within(route).getByRole("tab", { name: /Unknown completion/ }))
+      .toHaveAccessibleDescription(/^Completion unconfirmed/);
+    expect(today).toHaveAccessibleDescription(/Planned.*key session/);
+    expect(within(route).getByRole("tab", { name: /Tomorrow's run/ }))
+      .toHaveAccessibleDescription(/^Planned/);
+    expect(within(route).getByRole("tab", { name: /Friday.*Rest/ }))
+      .toHaveAccessibleDescription("Rest");
+    expect(within(route).getByRole("tab", { name: /Saturday.*No session/ }))
+      .toHaveAttribute("aria-disabled", "true");
+    expect(within(route).getByRole("tab", { name: /Completed workout/ }))
+      .toHaveAccessibleDescription(/^Completed/);
+    expect(screen.getByText("1 of 5", { exact: true })).toBeVisible();
+    expect(screen.getByText("2", { exact: true, selector: ".weekly-map-total strong" })).toHaveTextContent("2");
+
+    fireEvent.click(monday);
+    expect(monday).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText("Completion unconfirmed", { exact: true })).toBeVisible();
+    expect(today).toHaveAttribute("aria-selected", "false");
+    expect(today).toHaveAttribute("aria-current", "date");
+  });
+
   it("shows the next session when the current day has no prescription", async () => {
     open(payload([{ ...run, day: "TUE", title: "Next easy run" }]));
     const next = await screen.findByRole("region", { name: "Next session" });
@@ -437,7 +503,7 @@ describe("weekly training redesign regressions", () => {
     expect(within(schedule).getByText("1 rest day")).toBeInTheDocument();
     expect(within(schedule).queryByText(/complete$/)).not.toBeInTheDocument();
     expect(
-      within(schedule).queryByText(/Scale 0/),
+      within(schedule).queryByText(/NaN|Infinity/),
     ).not.toBeInTheDocument();
     expect(
       within(schedule).queryByRole("button", { name: /Mark/ }),
@@ -452,11 +518,11 @@ describe("weekly training redesign regressions", () => {
     const detail = within(schedule).getByRole("tab", { name: /Strength session/ });
     expect(detail).toHaveAccessibleDescription(/0 min planned/);
     expect(
-      within(schedule).queryByText(/Scale 0/),
+      within(schedule).queryByText(/NaN|Infinity/),
     ).not.toBeInTheDocument();
     fireEvent.click(detail);
     expect(
-      within(schedule).getByText("0 minutes planned at low intensity."),
+      within(schedule).getByText("Planned duration unavailable"),
     ).toBeInTheDocument();
     expect(schedule).not.toHaveTextContent(/NaN|Infinity/);
   });
@@ -470,6 +536,7 @@ describe("weekly training redesign regressions", () => {
           day: "TUE",
           title: "Strength",
           modality: "STRENGTH",
+          instructions: undefined,
           notes: "Work with control.",
         },
       ]),

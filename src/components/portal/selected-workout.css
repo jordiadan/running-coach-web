@@ -1,0 +1,479 @@
+.weekly-workout-panel {
+  background: var(--week-ground);
+}
+
+.weekly-workout-panel:focus-visible,
+.weekly-workout-name h2:focus-visible {
+  outline: 2px solid var(--week-green);
+  outline-offset: 3px;
+}
+
+.weekly-workout {
+  --workout-section-gap: 1.5rem;
+  display: grid;
+  gap: var(--workout-section-gap);
+  padding-block: 0.75rem 1.25rem;
+}
+
+.weekly-workout > .weekly-session-toolbar {
+  margin-bottom: calc(0.375rem - var(--workout-section-gap));
+  color: var(--week-muted);
+}
+
+.weekly-workout .weekly-session-toolbar .weekly-schedule-trigger {
+  color: var(--week-green);
+}
+
+.weekly-workout .weekly-session-toolbar .weekly-schedule-trigger:is(:hover, :active) {
+  background: var(--portal-selected);
+}
+
+.weekly-workout-heading {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.weekly-workout-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.375rem 1.25rem;
+}
+
+.weekly-workout-name h2 {
+  flex: 1 1 100%;
+  font-family: var(--display-font);
+  font-size: 2.5rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+  scroll-margin-top: 5.5rem;
+  text-wrap: wrap;
+}
+
+.weekly-workout-status,
+.weekly-workout-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.weekly-workout-status {
+  min-height: 1.5rem;
+  color: var(--week-muted);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.weekly-workout-status.is-done {
+  color: var(--week-green);
+}
+
+.weekly-workout-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 1.125rem;
+  padding: 0.625rem 0.75rem;
+  background: var(--week-surface);
+  color: var(--week-ink);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.weekly-workout-meta svg {
+  color: var(--week-green);
+}
+
+.weekly-workout-body,
+.weekly-guidance,
+.weekly-workout-prescription {
+  display: grid;
+  align-items: start;
+  gap: var(--workout-section-gap);
+}
+
+.weekly-workout :is(.weekly-guidance h3, .weekly-execution h3, .weekly-recorded h3) {
+  font: 600 1.5rem/1.125 var(--display-font);
+  letter-spacing: -0.01em;
+}
+
+.weekly-guidance p {
+  max-width: 66ch;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  text-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+
+.weekly-guidance h3 + :is(p, ul) {
+  margin-top: 0.5rem;
+}
+
+.weekly-coaching-notes p,
+.weekly-guidance-empty,
+.weekly-execution > p {
+  color: var(--week-muted);
+}
+
+.weekly-strength-focus {
+  display: grid;
+  gap: 0.25rem;
+  padding-left: 1.1rem;
+  list-style: disc;
+  overflow-wrap: anywhere;
+}
+
+.weekly-workout .weekly-disclosure > summary {
+  padding-inline: 0.75rem;
+  background: var(--week-surface);
+  color: var(--week-green);
+}
+
+.weekly-workout .weekly-disclosure[open] > summary + * {
+  padding-top: 0.5rem;
+}
+
+.weekly-workout .weekly-disclosure > summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.weekly-workout .weekly-disclosure[open] > summary + * {
+  margin-top: 0.375rem;
+}
+
+.weekly-workout-result {
+  display: grid;
+}
+
+.weekly-recorded {
+  display: grid;
+  align-items: start;
+  gap: 1rem;
+  padding: 1rem;
+  background: var(--course-board);
+  color: var(--course-paper);
+  font-variant-numeric: tabular-nums;
+}
+
+.weekly-recorded-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.875rem;
+}
+
+.weekly-recorded-heading h3 {
+  flex-basis: 100%;
+  margin-bottom: 0.35rem;
+}
+
+.weekly-recorded-heading .weekly-provider {
+  align-self: center;
+}
+
+.weekly-recorded-distance {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  color: var(--course-muted);
+  font-size: 0.875rem;
+}
+
+.weekly-recorded-distance strong {
+  color: var(--course-recorded);
+  font: 600 1.75rem/1.05 var(--display-font);
+}
+
+.weekly-provider {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--course-paper);
+  font-size: 0.875rem;
+}
+
+a.weekly-provider {
+  min-height: 2.75rem;
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}
+
+a.weekly-provider:hover {
+  color: var(--course-recorded);
+}
+
+.weekly-recorded a:focus-visible {
+  outline-color: var(--course-signal);
+}
+
+.weekly-provider-logo {
+  display: grid;
+  place-items: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 50%;
+  background: var(--week-strava);
+}
+
+.weekly-duration-comparison {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.weekly-duration-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  font-size: 0.875rem;
+}
+
+.weekly-duration-heading h4 {
+  font-weight: 700;
+}
+
+.weekly-duration-heading p {
+  color: var(--course-muted);
+}
+
+.weekly-duration-comparison dl {
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.weekly-duration-comparison dl > div,
+.weekly-duration-comparison dd {
+  display: grid;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.weekly-duration-comparison dl > div {
+  grid-template-columns: 4.25rem minmax(0, 1fr);
+}
+
+.weekly-duration-comparison dt {
+  color: var(--course-muted);
+}
+
+.weekly-duration-comparison dd {
+  grid-template-columns: minmax(0, 1fr) 5rem;
+  text-align: end;
+}
+
+.weekly-recorded-track {
+  position: relative;
+  display: block;
+  height: 0.45rem;
+  background: color-mix(in srgb, var(--course-muted) 22%, var(--course-board));
+}
+
+.weekly-recorded-track > span {
+  display: block;
+  height: 100%;
+  background: var(--course-signal);
+}
+
+.weekly-duration-comparison .is-recorded .weekly-recorded-track > span {
+  background: var(--course-recorded);
+}
+
+.weekly-recorded-track i {
+  position: absolute;
+  inset-block: -0.2rem;
+  width: 2px;
+  background: var(--course-signal);
+  transform: translateX(-100%);
+}
+
+.weekly-execution {
+  display: grid;
+  align-items: start;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: var(--week-surface);
+}
+
+.weekly-execution-score {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  color: var(--week-muted);
+  font-size: 0.875rem;
+}
+
+.weekly-execution-score strong {
+  color: var(--week-ink);
+  font: 600 1.375rem/1.2 var(--display-font);
+  font-variant-numeric: tabular-nums;
+}
+
+.weekly-execution dl {
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.weekly-execution dl > div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.125rem 0.5rem;
+}
+
+.weekly-execution dt {
+  color: var(--week-muted);
+}
+
+.weekly-execution dd {
+  display: flex;
+  align-items: start;
+  gap: 0.375rem;
+  font-weight: 600;
+}
+
+.weekly-execution dd svg {
+  margin-top: 0.125rem;
+  color: var(--week-muted);
+}
+
+.weekly-execution dd .is-on-target {
+  color: var(--week-green);
+}
+
+.weekly-workout-actions {
+  display: grid;
+  align-items: start;
+  gap: 0.75rem 1.5rem;
+  padding-top: 0.25rem;
+}
+
+.weekly-primary,
+.weekly-up-next {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  padding: 0.625rem 0.875rem;
+  border-radius: var(--week-control-radius);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.weekly-primary {
+  width: 100%;
+  justify-content: center;
+  background: var(--week-action);
+  color: var(--week-on-green);
+}
+
+.weekly-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--week-action) 86%, var(--week-ground));
+}
+
+.weekly-primary.is-done,
+.weekly-up-next:hover {
+  background: var(--portal-selected);
+  color: var(--week-green);
+}
+
+.weekly-primary.is-done:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--week-green) 16%, var(--week-ground));
+}
+
+.weekly-primary:disabled {
+  opacity: 0.7;
+}
+
+.weekly-up-next {
+  justify-content: space-between;
+  padding-inline: 0.75rem;
+  background: var(--week-surface);
+  color: var(--week-green);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.weekly-up-next small,
+.weekly-up-next strong {
+  display: block;
+}
+
+.weekly-up-next small,
+.weekly-save-status {
+  color: var(--week-muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.weekly-save-status:not(:empty) {
+  margin-top: 0.375rem;
+}
+
+.weekly-plan--mobile .weekly-workout-panel:focus-visible {
+  outline-offset: 0;
+}
+
+.weekly-plan--mobile .weekly-workout :is(button, a, summary) {
+  scroll-margin-bottom: calc(5rem + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 640px) {
+  .weekly-plan:not(.weekly-plan--mobile) .weekly-workout {
+    --workout-section-gap: 1.75rem;
+    padding: var(--week-space);
+  }
+
+  .weekly-workout-name h2 {
+    flex: 0 1 auto;
+    font-size: 3.25rem;
+  }
+
+  .weekly-workout-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .weekly-primary {
+    width: auto;
+  }
+
+  .weekly-up-next {
+    margin-inline-start: auto;
+  }
+
+  .weekly-recorded,
+  .weekly-execution {
+    grid-template-columns: minmax(10rem, 1fr) minmax(0, 2fr);
+    gap: 1.25rem;
+    padding: 1.25rem;
+  }
+
+  .weekly-recorded-heading {
+    display: grid;
+    justify-items: start;
+  }
+
+  .weekly-execution dl {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .weekly-execution dl > div {
+    display: grid;
+    justify-content: start;
+    align-content: start;
+  }
+
+  .weekly-guidance:has(.weekly-workout-prescription + section) {
+    grid-template-columns: minmax(0, 32rem) minmax(0, 24rem);
+    gap: clamp(1.75rem, 4vw, 3rem);
+  }
+}
