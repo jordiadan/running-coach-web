@@ -56,11 +56,11 @@ h1 { font: 700 3.75rem/.95 var(--display); letter-spacing: -.025em; }
 
 .workspace { display: grid; grid-template-columns: minmax(390px, .87fr) minmax(0, 1.13fr); gap: clamp(20px, 2.5vw, 36px); align-items: start; }
 .workspace.single { display: block; }
-.overview { grid-area: 1 / 1; background: var(--course-board); min-width: 0; scroll-margin-top: 12px; }
-.overview-head { min-height: 52px; padding: 9px 20px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--board-rule); }
+.overview { grid-area: 1 / 1; background: var(--course-board); min-width: 0; padding: 8px 0 0; scroll-margin-top: 12px; }
+.overview-head { min-height: 44px; padding: 4px 20px 8px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--board-rule); }
 .overview-head h2 { font: 600 1.65rem/1 var(--display); }
 .overview-head p { color: var(--course-muted); font-size: .74rem; font-variant-numeric: tabular-nums; }
-.week-tabs { --station-x: 26px; --station-y: 23px; position: relative; }
+.week-tabs { --station-x: 26px; --station-y: 23px; position: relative; padding: 3px 8px 8px; }
 .day {
   position: relative;
   width: 100%;
@@ -275,7 +275,7 @@ h1 { font: 700 3.75rem/.95 var(--display); letter-spacing: -.025em; }
 
 @media (max-width: 860px) {
   .masthead { min-height: 53px; }
-  .week-head { gap: 9px 15px; flex-wrap: wrap; align-items: end; padding-block: 16px 14px; }
+  .week-head { gap: 9px 15px; flex-wrap: wrap; align-items: end; padding-block: 16px 10px; }
   h1 { font-size: 2.75rem; }
   .range { margin-top: 3px; font-size: .8rem; }
   .week-progress p { font-size: .89rem; }
@@ -291,7 +291,7 @@ h1 { font: 700 3.75rem/.95 var(--display); letter-spacing: -.025em; }
   .schedule-toggle { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin-inline-start: auto; padding: 0; border: 0; background: transparent; color: var(--course-paper); font-size: .81rem; font-weight: 700; white-space: nowrap; }
   .schedule-toggle .mark { color: var(--course-signal); }
   .schedule-toggle[aria-expanded='true'] .mark { transform: rotate(180deg); }
-  .overview:not(.is-expanded) .week-tabs { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); padding: 3px 4px 4px; }
+  .overview:not(.is-expanded) .week-tabs { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); }
   .overview:not(.is-expanded) .day { grid-column: span 3; grid-template-columns: minmax(0, 1fr); min-height: 59px; display: grid; align-content: start; justify-items: center; gap: 2px; text-align: center; padding: 15px 1px 5px; }
   .overview:not(.is-expanded) .day:nth-child(n + 5) { grid-column: span 4; }
   .overview:not(.is-expanded) .day::before { inset: 8px 0 auto; width: auto; height: 1px; background: var(--course-recorded); }
@@ -354,4 +354,9 @@ h1 { font: 700 3.75rem/.95 var(--display); letter-spacing: -.025em; }
   .workout-head h2 { font-size: 2.12rem; }
   .next { margin-inline-start: 0; padding-inline-start: 0; }
   .overview:not(.is-expanded) .compact-day { font-size: .68rem; }
+  .overview:not(.is-expanded) .week-tabs { grid-template-columns: repeat(24, minmax(0, 1fr)); }
+  .overview:not(.is-expanded) .day { grid-column: span 6; }
+  .overview:not(.is-expanded) .day:nth-child(3) { grid-column: span 7; }
+  .overview:not(.is-expanded) .day:nth-child(4) { grid-column: span 5; }
+  .overview:not(.is-expanded) .day:nth-child(n + 5) { grid-column: span 8; }
 }
