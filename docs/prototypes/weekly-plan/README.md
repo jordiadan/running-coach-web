@@ -1,46 +1,29 @@
-# Weekly Plan prototype review
+# Course Trace weekly plan prototype
 
-Open `index.html` in a browser and switch concepts in the header. Each concept opens on Friday’s workout. Changing concepts keeps the selected day. The prototype runs locally without a server or credentials.
+Open [index.html](index.html) directly in a browser from this checkout. The prototype uses an illustrative week and needs no account or API. It opens on Friday, December 4.
 
-The review task is to open the plan as a runner, recognize today and the next session, then check whether Monday’s easy run matched its plan. On desktop and phone, also check whether Wednesday’s unconfirmed key workout reads differently from Tuesday’s manual completion and Thursday’s rest.
+On desktop, the course follows the week beside the selected workout. The solid line reaches Today and the dotted line continues ahead. Today remains labeled when another workout is selected. On a phone, the prescription opens first, with the completion count above it and the next session below. **See week** moves to the full course. Selecting a day on the phone brings its briefing into view.
 
-| Concept | How the week and workout work together | What to weigh in review |
-| --- | --- | --- |
-| **Briefing** | The week is a ruled agenda beside one juniper workout surface. The selected day becomes a prescription and coach’s note. On phones the week becomes a date strip above the same reading surface. | The closest to opening a note from a coach. The desktop agenda makes pending and confirmed outcomes easy to distinguish. On phones, the week’s status vocabulary depends on symbols and the day-symbol key. |
-| **Week in minutes** | Seven common-scale columns compare planned and recorded time. The selected day opens onto a detailed comparison using the same two measures. Today remains tinted when another day is selected. | The clearest view of the week’s distribution and Monday’s recorded effort. The plot occupies prime space on a phone, especially when the runner came to read one simple workout. The chart depicts time, with importance shown separately by the key-session diamond. |
-| **Session card** | The selected workout leads in one oxblood field. The plan, coach’s focus and following session sit together, with earlier work and upcoming training in two bands beneath. | The fastest path from opening the app to reading today’s instructions. On a phone, Sunday’s key run is below the fold. A runner scanning the whole week reaches the full schedule later here than in the other two concepts. |
+The overview labels each state in words. Planned and recorded durations share a 0–90 minute scale, with exact values beside each bar. Monday shows 42 minutes planned, 43.2 recorded, and the fixture’s execution score and intensity verdict. Tuesday’s manual completion, Wednesday’s unconfirmed key session, Thursday’s scheduled rest, and the remaining workouts are visible without opening them.
 
-## Data and states
+The selected workout uses the same composition across the week. A recorded result sits above the original prescription, with coaching context set apart. The prototype uses Barlow Condensed, DM Sans, and the existing Course Trace color tokens. Selection motion follows the course and respects reduced-motion preferences.
 
-- All three use the repository’s existing [illustrative week](../../../src/pages/landing-sample-week.ts), with Friday, December 4 as the fixed reference day. Monday’s evaluation, distance and durations are copied verbatim. Wednesday’s workout is elapsed with completion unconfirmed. The week counts two completed and three still scheduled, including today.
-- The recorded-only scenario keeps Monday’s activity and removes confirmed completion and evaluation. The insufficient-evidence scenario uses the existing backend `INSUFFICIENT_EVIDENCE` contract. The missing-session scenario removes Saturday’s plan entry. Empty and unavailable weeks are also available under **Prototype data and edge cases**.
-- Planned and recorded lengths are read from the fixture. The 90-minute axis is a chart scale. Workout instructions retain the source wording. The only new coaching sentence carries Monday’s existing conversational-effort cue forward from the fixture’s `TOO_HIGH` intensity verdict.
-- The fixed week and local completion toggle are for review. The portal’s date navigation, provider actions, goal and week review, data fetches and persistent completion still live in the production implementation.
+## Review flow
 
-## Design assessment
+1. Read Friday’s workout and use **Up next** to open Saturday. Continue to Sunday, then use **Today** to return.
+2. Open Monday from the week and compare the overview with its recorded result. Use the arrow keys to browse days and Enter to move focus to the selected workout.
+3. Mark Friday complete, check the revised week summary, and undo. Open **Prototype data and edge cases** to try recorded without completion, insufficient evidence, a missing session, an empty week, and an unavailable week.
 
-Course Trace contributes four things to all three designs: today is prominent independently of selection, the key diamond survives, completion and recorded time are separate, and the original plan stays available alongside the result. The duration chart in Measures carries the shared-scale comparison furthest. No direction uses a route or draws interval timings from prose.
+## Data
 
-| Review criterion | Briefing | Week in minutes | Session card |
-| --- | --- | --- | --- |
-| Athlete orientation | Chronological agenda gives the selected session context. | Today tint and selected underline answer different questions. | Today is dominant immediately. When a past workout is open, the return action matters more. |
-| Plan versus execution | Plain enough to read as part of the coach’s note. | Paired stems expose the existing recording before selection. | The duration figures feel integral to the session. Weekly context drops lower when the result panel grows. |
-| Phone scan | Seven days fit at once. The day-symbol key carries detail beyond the icon. | It preserves the chart on a phone, with smaller labels and an extra decoding step. | Full text labels survive. The athlete has to scroll further to see what remains. |
+The fixture mirrors the repository’s [illustrative week](../../../src/pages/landing-sample-week.ts). Instructions retain their wording and line breaks. Coaching context comes from the fixture’s placement reasons and notes. Execution feedback follows the portal’s eligibility rules, using the supplied score and verdicts. The simulated completion toggle resets on reload. Live week navigation, provider actions, goal and week review, data fetches, and persistent completion remain in the portal.
 
-All three update through arrow keys or touch. Enter or Space takes keyboard focus to the selected workout. The short workout and bar transitions respect reduced motion.
+## Reproduce the review
 
-Taste’s artifact, chapter and subject-specific composition prompts shaped the three directions. The desktop comps supplied the main geometry, typography mood and color proportions. The browser builds use the confirmed fixture values, phone layouts derived from each composition, and time visualizations backed by the portal’s fields. Generated comp values and interval diagrams were excluded from the evidence.
-
-Taste’s public-site checks flagged functional day labels, grid rules, compact app sections and the absence of photography and load choreography. Both public-site checkers returned open findings. The app-specific review tightened chart and date legibility, corrected a 320px overflow and rebalanced the palettes. Impeccable’s final browser scan retained one intentional palette finding for the Session card’s bone ground at both widths. The project's design-system hook also flagged Georgia and Helvetica Neue, two intentional prototype typefaces. No rule suppressions were added. This is a designer review with automated evidence, with user review still pending.
-
-## Reproduce the review evidence
-
-From the repository root, with the existing Playwright dependency and Chrome installed:
+From the repository root, using the installed Playwright dependency and Chrome:
 
 ```sh
-node docs/prototypes/weekly-plan/capture.mjs /private/tmp/running-coach-pr35-review
+node docs/prototypes/weekly-plan/capture.mjs /private/tmp/running-coach-pr35-course-trace
 ```
 
-The script records desktop (1440×900) and phone (390×844) for each concept, with arrival and comparison screenshots. It also checks 320, 390, 768, 1024 and 1440 widths, keyboard selection and the 44px date targets, reduced motion, and the shared missing-data scenarios. The recordings and screenshots stay outside the repository.
-
-Review all three against the same week before deciding which progression model to carry into production.
+The script verifies keyboard and touch navigation, completion and undo, scenario states, common duration baselines, original instructions, reduced motion and layout at six widths. It captures the running prototype at desktop and phone sizes. Captures stay outside the repository.

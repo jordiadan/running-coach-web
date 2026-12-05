@@ -3,8 +3,9 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Three interactive Running Coach concepts for the same training week.">
+    <meta name="description" content="An interactive Course Trace prototype for the Running Coach weekly plan.">
     <title>Weekly Plan · Running Coach</title>
+    <link rel="stylesheet" href="../../../src/course-tokens.css">
     <link rel="stylesheet" href="prototype.css">
     <script defer src="fixture.js"></script>
     <script defer src="prototype.js"></script>
@@ -13,24 +14,32 @@
     <a class="skip" href="#workout">Skip to selected workout</a>
     <header class="top">
       <div class="frame masthead">
-        <p class="wordmark"><svg viewBox="0 0 32 28" width="26" height="23" aria-hidden="true"><path fill="currentColor" d="M2 25 16 3h7L9 25zm12 0L28 3h3L17 25z"/></svg>Running Coach</p>
-        <nav class="concepts" aria-label="Prototype concepts">
-          <a data-concept="briefing" href="?concept=briefing">Briefing</a>
-          <a data-concept="measures" href="?concept=measures">Measures</a>
-          <a data-concept="session" href="?concept=session" aria-label="Session card">Session</a>
-        </nav>
+        <p class="wordmark"><svg viewBox="0 0 32 28" width="25" height="22" aria-hidden="true"><path fill="currentColor" d="M2 25 16 3h7L9 25zm12 0L28 3h3L17 25z"/></svg>Running Coach</p>
+        <span class="sample-label">Illustrative week</span>
       </div>
     </header>
     <main class="frame">
       <noscript><p>Enable JavaScript to try the interactive training week.</p></noscript>
-      <header class="week-head" id="week-head"></header>
+      <header class="week-head">
+        <div>
+          <h1>Weekly Plan</h1>
+          <p class="range"><time datetime="2026-11-30">Nov 30</time> – <time datetime="2026-12-06">Dec 6, 2026</time></p>
+        </div>
+        <div id="week-progress" class="week-progress"></div>
+      </header>
       <div class="workspace" id="workspace">
-        <section class="overview" id="overview" aria-labelledby="schedule-title"></section>
         <section id="workout" class="workout" tabindex="-1" role="tabpanel"></section>
+        <section class="overview" id="overview" aria-labelledby="schedule-title">
+          <header class="overview-head">
+            <h2 id="schedule-title" tabindex="-1">The week</h2>
+            <p id="duration-scale"></p>
+          </header>
+          <div class="week-tabs" role="tablist" aria-label="Training days" aria-orientation="vertical"></div>
+        </section>
       </div>
       <details class="review">
         <summary>Prototype data and edge cases</summary>
-        <p>Illustrative training week. Completion changes reset when you reload.</p>
+        <p>Completion changes reset when you reload.</p>
         <nav aria-label="Prototype data scenarios" id="scenarios"></nav>
       </details>
     </main>
