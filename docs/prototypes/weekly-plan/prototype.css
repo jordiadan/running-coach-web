@@ -156,8 +156,8 @@ h1 { font: 600 clamp(2.6rem, 5vw, 5rem)/.98 var(--display); letter-spacing: -.04
 .next strong { font-size: .9rem; grid-row: 2; }
 .next .mark { grid-column: 2; grid-row: 1 / span 2; transition: transform 160ms ease; }
 .next:hover .mark { transform: translateX(4px); }
-.review { margin-block: 18px 26px; border-top: 1px solid var(--rule); color: var(--muted); font-size: .82rem; }
-.review summary { padding-block: 12px; min-height: 44px; width: fit-content; }
+.review { margin-block: 18px 26px; border-top: 1px solid var(--rule); padding-top: 12px; color: var(--muted); font-size: .82rem; }
+.review summary { padding-block-end: 12px; min-height: 44px; width: fit-content; }
 .review nav { display: flex; flex-wrap: wrap; gap: 0 17px; }
 .review a { padding-block: 10px; }
 .availability { border-top: 1px solid var(--rule); padding: 28px 0; }
