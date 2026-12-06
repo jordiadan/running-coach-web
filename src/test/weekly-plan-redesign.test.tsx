@@ -127,12 +127,12 @@ describe("weekly training redesign regressions", () => {
     expect(screen.queryByRole("button", { name: "Today" })).not.toBeInTheDocument();
   });
 
-  it("shows key sessions and separates recordings from confirmed completion in the compact course", async () => {
+  it("shows workout types and keeps recordings separate from confirmed completion in the compact course", async () => {
     vi.stubGlobal("innerWidth", 320);
     const data = payload([
       { ...run, role: "KEY", syncedActivity: { activityId: "activity", durationMinutes: 46, distanceKm: 8 } },
       { ...run, day: "TUE", title: "Strength", modality: "STRENGTH", completed: true, completionSource: "MANUAL" },
-      { ...run, day: "SUN", title: "Long run", role: "KEY", durationMinutes: 110 },
+      { ...run, day: "SUN", type: "LONG_RUN", title: "Long run", role: "KEY", durationMinutes: 110 },
     ]);
     data.todaySessionDay = "WED";
     open(data);
@@ -141,10 +141,15 @@ describe("weekly training redesign regressions", () => {
     const recorded = within(course).getByRole("tab", { name: /Monday.*Easy run/ });
     const manual = within(course).getByRole("tab", { name: /Tuesday.*Strength/ });
     const longRun = within(course).getByRole("tab", { name: /Sunday.*Long run/ });
-    expect(recorded).toHaveAccessibleDescription(/Recorded · completion unconfirmed, key session/);
+    expect(recorded).toHaveAccessibleDescription(/Recorded · completion unconfirmed, key session, Easy/);
+    expect(within(recorded).getByText("Easy", { exact: true })).toBeVisible();
     expect(within(recorded).getByText("Logged", { exact: true })).toBeVisible();
+    expect(within(recorded).queryByText("Done", { exact: true })).not.toBeInTheDocument();
+    expect(within(manual).getByText("Strength", { exact: true })).toBeVisible();
     expect(within(manual).getByText("Done", { exact: true })).toBeVisible();
-    expect(manual).toHaveAccessibleDescription(/Marked complete/);
+    expect(manual).toHaveAccessibleDescription(/Marked complete, Strength/);
+    expect(within(longRun).getByText("Long run", { exact: true })).toBeVisible();
+    expect(within(longRun).getByText("110 min", { exact: true })).toBeVisible();
     expect(recorded.querySelector(".weekly-key-marker")).toBeVisible();
     expect(longRun.querySelector(".weekly-key-marker")).toBeVisible();
     expect(screen.getByText("1 of 3")).toBeVisible();

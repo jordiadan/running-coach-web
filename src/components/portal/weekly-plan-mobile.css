@@ -146,6 +146,13 @@
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
+.weekly-map-type {
+  color: var(--course-paper);
+  font: 600 0.8125rem/1.1 var(--display-font);
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
 .weekly-map[data-compact="true"] .weekly-map-station[data-position="current"] .weekly-map-day > span,
 .weekly-map-day .weekly-key-marker { color: var(--course-signal); }
 .weekly-map-compact b { color: var(--course-paper); font-variant-numeric: tabular-nums; }

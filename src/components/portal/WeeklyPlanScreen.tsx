@@ -83,6 +83,14 @@ const modalityLabels: Record<string, string> = {
   REST: "Rest",
 };
 
+const runTypeLabels: Record<string, string> = {
+  EASY: "Easy",
+  RECOVERY: "Recovery",
+  LONG_RUN: "Long run",
+  TEMPO: "Tempo",
+  VO2: "VO₂ max",
+};
+
 const raceProgressPhases = [
   { name: "BASE", weeks: [1, 8] },
   { name: "BUILD", weeks: [9, 16] },
@@ -684,6 +692,11 @@ function WeekMap({
           const state = workoutState(session, elapsed, isToday);
           const { label, compact: compactLabel, icon: Icon } = workoutStates[state];
           const title = session?.title || (session ? modalityLabels[session.modality] || "Workout" : label);
+          const trainingType = session && state !== "rest"
+            ? (session.modality === "RUN" ? runTypeLabels[session.type] : undefined)
+              ?? modalityLabels[session.modality]
+              ?? "Workout"
+            : undefined;
           const planned = session ? plannedWorkoutMinutes(session) : undefined;
           const recorded = recordedWorkoutMinutes(session);
           const evaluation = session && canShowExecution(session) ? session.executionEvaluation : undefined;
@@ -731,9 +744,12 @@ function WeekMap({
                 {compact && keySession && <i className="weekly-key-marker" />}
               </span>
               {compact ? (
-                <span className="weekly-map-compact" aria-hidden="true">
-                  {showCompactDuration ? <b>{formatDecimal(planned)} min</b> : compactLabel}
-                </span>
+                <>
+                  {trainingType && <strong className="weekly-map-type" aria-hidden="true">{trainingType}</strong>}
+                  <span className="weekly-map-compact" aria-hidden="true">
+                    {showCompactDuration ? <b>{formatDecimal(planned)} min</b> : compactLabel}
+                  </span>
+                </>
               ) : (
                 <>
                   <span className="weekly-map-info" aria-hidden="true">
@@ -762,6 +778,7 @@ function WeekMap({
               {session && <span id={`week-day-${day}-summary`} className="sr-only">
                 {label}
                 {keySession ? ", key session" : ""}
+                {compact && trainingType ? `, ${trainingType}` : ""}
                 {planned === undefined ? (state === "rest" ? "" : ", planned duration unavailable") : `, ${formatDecimal(planned)} min planned`}
                 {recorded === undefined ? "" : `, ${formatDecimal(recorded)} min recorded`}
                 {score === undefined ? "" : `, execution score ${score} out of 100`}
