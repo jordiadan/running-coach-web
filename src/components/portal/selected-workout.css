@@ -140,6 +140,282 @@
   margin-top: 0.5rem;
 }
 
+.weekly-prescription {
+  display: grid;
+  gap: 0.625rem;
+  margin-block-start: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.weekly-prescription-timeline {
+  --plot-rule: color-mix(in srgb, var(--course-rule) 60%, var(--course-muted));
+  display: grid;
+  min-inline-size: 0;
+  padding: clamp(0.75rem, 3vw, 1rem);
+  background: var(--course-board);
+  color: var(--course-paper);
+}
+
+.weekly-prescription-timeline-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  margin-block-end: 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.weekly-prescription-timeline-heading strong {
+  font: 600 1.25rem/1 var(--display-font);
+}
+
+.weekly-prescription-plot,
+.weekly-prescription-plot-group,
+.weekly-prescription-plot-rep {
+  display: flex;
+}
+
+.weekly-prescription-plot {
+  block-size: 3.75rem;
+}
+
+.weekly-prescription-plot:has([data-repeat]) {
+  block-size: 5.25rem;
+}
+
+.weekly-prescription-plot-group,
+.weekly-prescription-plot-rep,
+.weekly-prescription-plot-rep > span {
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
+.weekly-prescription-plot-group {
+  position: relative;
+}
+
+.weekly-prescription-plot-group[data-repeat] {
+  container-type: inline-size;
+  background: color-mix(in srgb, var(--course-board) 88%, var(--course-muted));
+}
+
+.weekly-prescription-plot-group[data-repeat]::after {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--plot-rule);
+  border-block-end: 0;
+  pointer-events: none;
+  content: "";
+}
+
+.weekly-prescription-repeat-count {
+  position: absolute;
+  inset: 0.1875rem 0 auto;
+  color: var(--course-paper);
+  font: 600 1rem/1 var(--display-font);
+  text-align: center;
+  white-space: nowrap;
+}
+
+@container (width < 1.625rem) {
+  .weekly-prescription-repeat-count {
+    display: none;
+  }
+}
+
+.weekly-prescription-plot-rep {
+  align-items: end;
+}
+
+.weekly-prescription-plot-rep > span {
+  block-size: var(--phase-height);
+  background: var(--phase-color);
+  box-shadow: inset -1px 0 color-mix(in srgb, var(--course-board) 75%, transparent);
+}
+
+.weekly-prescription-timeline [data-step="WARMUP"] {
+  --phase-height: 2rem;
+  --phase-color: var(--course-recorded);
+}
+
+.weekly-prescription-timeline [data-step="EASY"] {
+  --phase-height: 1.75rem;
+  --phase-color: var(--course-paper);
+}
+
+.weekly-prescription-timeline [data-step="INTERVAL"] {
+  --phase-height: 3.75rem;
+  --phase-color: var(--course-signal);
+}
+
+.weekly-prescription-timeline [data-step="RECOVERY"] {
+  --phase-height: 0.875rem;
+  --phase-color: var(--plot-rule);
+}
+
+.weekly-prescription-timeline [data-step="COOLDOWN"] {
+  --phase-height: 1.375rem;
+  --phase-color: var(--course-muted);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .weekly-prescription-plot {
+    animation: weekly-prescription-reveal 260ms var(--course-ease) both;
+  }
+}
+
+@keyframes weekly-prescription-reveal {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
+}
+
+.weekly-prescription-scale {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  padding-block-start: 0.375rem;
+  border-block-start: 1px solid var(--course-rule);
+  color: var(--course-muted);
+  font-size: 0.75rem;
+}
+
+.weekly-prescription-scale span {
+  position: relative;
+}
+
+.weekly-prescription-scale span::before {
+  position: absolute;
+  inset-block-start: -0.375rem;
+  inset-inline-start: 50%;
+  block-size: 0.25rem;
+  border-inline-start: 1px solid var(--course-rule);
+  content: "";
+}
+
+.weekly-prescription-scale span:first-child::before {
+  inset-inline-start: 0;
+}
+
+.weekly-prescription-scale span:last-child::before {
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+}
+
+.weekly-prescription-scale span:not(:first-child, :last-child) {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.weekly-prescription-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.875rem;
+  margin-block-start: 0.75rem;
+  color: var(--course-paper);
+  font-size: 0.75rem;
+}
+
+.weekly-prescription-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.weekly-prescription-legend span::before {
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  background: var(--phase-color);
+  content: "";
+}
+
+.weekly-prescription-steps {
+  position: relative;
+  padding-inline-start: 1.125rem;
+}
+
+.weekly-prescription-steps:has(> :nth-child(2))::before {
+  position: absolute;
+  inset: 1.375rem auto 1.375rem 0.25rem;
+  border-inline-start: 1px solid var(--week-line);
+  content: "";
+}
+
+.weekly-prescription-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 0.75rem;
+  padding-block: 0.625rem;
+}
+
+.weekly-prescription-step + .weekly-prescription-step {
+  border-block-start: 1px solid var(--week-line);
+}
+
+.weekly-prescription-step::before {
+  position: absolute;
+  inset-block-start: 1.125rem;
+  inset-inline-start: -1.125rem;
+  inline-size: 0.5625rem;
+  block-size: 0.5625rem;
+  border: 1px solid var(--week-green);
+  border-radius: 50%;
+  background: var(--week-surface);
+  content: "";
+}
+
+.weekly-prescription-step[data-step="INTERVAL"]::before {
+  background: var(--week-green);
+}
+
+.weekly-prescription-step[data-step="RECOVERY"]::before {
+  border-color: var(--week-muted);
+}
+
+.weekly-prescription-duration {
+  white-space: nowrap;
+}
+
+.weekly-prescription-step-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.125rem 0.75rem;
+}
+
+.weekly-prescription-target {
+  color: var(--week-muted);
+  font-size: 0.875rem;
+}
+
+.weekly-prescription-target strong {
+  margin-inline-start: 0.25rem;
+  color: var(--week-ink);
+}
+
+.weekly-prescription-repeat {
+  margin-block: 0.25rem;
+  border: 1px solid var(--week-line);
+}
+
+.weekly-prescription-repeat-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-block-end: 1px solid var(--week-line);
+  background: var(--week-soft);
+  color: var(--week-green);
+  font-size: 0.875rem;
+}
+
+.weekly-prescription-repeat > ol {
+  padding-inline: 1.875rem 0.75rem;
+}
+
 .weekly-coaching-notes p + p { margin-top: 0.625rem; }
 
 .weekly-coaching-notes p,
