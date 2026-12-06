@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { ApiError, apiRequest } from "@/lib/api";
 
 export type PortalBootstrapResponse = {
@@ -147,6 +148,22 @@ function asExecutionEvaluation(
   };
 }
 
+const workoutSchema = z.object({
+  segments: z.array(z.object({
+    repetitions: z.number().int().positive().max(20),
+    steps: z.array(z.object({
+      type: z.enum(["WARMUP", "EASY", "INTERVAL", "RECOVERY", "COOLDOWN"]),
+      durationSeconds: z.number().int().positive(),
+      target: z.discriminatedUnion("type", [
+        z.object({ type: z.literal("PACE"), secondsPerKm: z.number().int().positive() }),
+        z.object({ type: z.literal("HEART_RATE_ZONE"), zoneNumber: z.number().int().positive() }),
+      ]).nullable(),
+    })).nonempty(),
+  })).nonempty(),
+});
+
+export type WorkoutPrescription = z.infer<typeof workoutSchema>;
+
 export type WeeklyCoachSession = {
   day: string;
   modality: string;
@@ -169,14 +186,16 @@ export type WeeklyCoachSession = {
   placementReason: string;
   notes?: string;
   instructions?: string | null;
+  workout?: WorkoutPrescription;
   strengthFocus?: string[] | null;
 };
 
-function asSessionGuidance(session: Record<string, unknown>) {
-  // The additive field identifies the backend contract that filters historical
-  // RUN text. Older responses must not turn legacy prose into a prescription.
+function asSessionGuidance(session: Record<string, unknown>, workout?: WorkoutPrescription) {
+  // Canonical guidance identifies the contract that filters historical RUN
+  // text. Older responses must not turn legacy prose into a prescription.
   const legacyRun =
     session.modality === "RUN" &&
+    !workout &&
     typeof session.instructions !== "string" &&
     session.instructions !== null;
   return {
@@ -185,6 +204,7 @@ function asSessionGuidance(session: Record<string, unknown>) {
     instructions: session.instructions === null
       ? null
       : asString(session.instructions) || undefined,
+    ...(workout && { workout }),
   };
 }
 
@@ -854,7 +874,7 @@ export async function getCurrentUserWeeklyCoachScreen(weekStartDate?: string): P
               day: asWeekdayCode(session.day),
               modality: asString(session.modality),
               type: asString(session.type),
-              ...asSessionGuidance(session),
+              ...asSessionGuidance(session, workoutSchema.safeParse(session.workout).data),
               durationMinutes: typeof session.durationMinutes === "number" ? session.durationMinutes : 0,
               completed: typeof session.completed === "boolean" ? session.completed : undefined,
               completionSource: asCompletionSource(session.completionSource),

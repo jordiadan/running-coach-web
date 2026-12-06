@@ -44,6 +44,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import WeekNavigator from "@/components/portal/WeekNavigator";
+import WorkoutSteps from "@/components/portal/WorkoutSteps";
 import "./portal.css";
 import "./weekly-plan.css";
 import "./weekly-plan-mobile.css";
@@ -490,10 +491,11 @@ function goalOutcomeErrorMessage(error: unknown) {
 function WorkoutGuidance({ session, mobile }: { session: WeeklyCoachSession; mobile: boolean }) {
   const isRest = session.modality === "REST";
   const isRun = session.modality === "RUN";
-  const instructions = session.instructions;
-  const notes = isRun && instructions === undefined ? undefined : session.notes;
+  const { instructions, workout } = session;
+  const notes = isRun && !workout && instructions === undefined ? undefined : session.notes;
   const focus = session.strengthFocus;
-  const hasPrescription = Boolean(instructions || focus?.length || isRun);
+  const hasInstructions = Boolean(workout || instructions);
+  const hasPrescription = hasInstructions || Boolean(focus?.length || isRun);
   const placement = session.placementReason;
   const notesTitle = isRest ? "Recovery notes" : "Coaching notes";
   const coaching = <>{placement ? <p>{placement}</p> : null}{notes ? <p>{notes}</p> : null}</>;
@@ -502,10 +504,12 @@ function WorkoutGuidance({ session, mobile }: { session: WeeklyCoachSession; mob
     <div className="weekly-guidance">
       {hasPrescription ? (
         <div className="weekly-workout-prescription">
-          {instructions || isRun ? (
+          {hasInstructions || isRun ? (
             <section aria-label="Workout instructions">
               <h3>{session.syncedActivity ? "Original prescription" : "Workout instructions"}</h3>
-              {instructions ? (
+              {workout ? (
+                <WorkoutSteps workout={workout} />
+              ) : instructions ? (
                 <p className="weekly-workout-instructions">{instructions}</p>
               ) : (
                 <p className="weekly-guidance-empty">Structured workout instructions are unavailable for this session.</p>
@@ -523,7 +527,7 @@ function WorkoutGuidance({ session, mobile }: { session: WeeklyCoachSession; mob
         </div>
       ) : null}
       {placement || notes ? (
-        mobile && instructions ? (
+        mobile && hasInstructions ? (
           <details className="weekly-disclosure weekly-coaching-notes">
             <summary>{notesTitle}<ChevronDown size={18} aria-hidden="true" /></summary>
             {coaching}

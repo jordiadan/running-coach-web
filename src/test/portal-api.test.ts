@@ -110,6 +110,57 @@ describe("portal-api weekly coach helpers", () => {
     },
   );
 
+  it("decodes the screen workout as a whole and preserves text for unsupported data", async () => {
+    const workout = {
+      segments: [
+        { repetitions: 1, steps: [{ type: "WARMUP", durationSeconds: 600, target: null }] },
+        {
+          repetitions: 5,
+          steps: [
+            { type: "INTERVAL", durationSeconds: 240, target: { type: "PACE", secondsPerKm: 247 } },
+            { type: "RECOVERY", durationSeconds: 60, target: null },
+          ],
+        },
+      ],
+    };
+    const easy = {
+      segments: [{
+        repetitions: 1,
+        steps: [{ type: "EASY", durationSeconds: 3000, target: { type: "HEART_RATE_ZONE", zoneNumber: 2 } }],
+      }],
+    };
+    const instructions = "Run 40 min at conversational effort.";
+    apiRequestMock.mockResolvedValueOnce({
+      viewType: "PLAN",
+      selectedWeekStartDate: "2026-03-23",
+      todayWeekStartDate: "2026-03-23",
+      plan: { plan: { sessions: [
+        { day: "MON", modality: "RUN", title: "Intervals", workout },
+        { day: "TUE", modality: "RUN", workout: easy },
+        {
+          day: "WED",
+          modality: "RUN",
+          instructions,
+          workout: {
+            segments: [...easy.segments, {
+              repetitions: 1,
+              steps: [{ type: "RECOVERY", durationSeconds: 60, target: { type: "UNKNOWN", zoneNumber: 2 } }],
+            }],
+          },
+        },
+        { day: "THU", modality: "RUN", instructions, workout: { segments: [] } },
+      ] } },
+    });
+
+    const sessions = (await getCurrentUserWeeklyCoachScreen()).plan!.plan.sessions;
+    expect(sessions[0]).toMatchObject({ title: "Intervals", workout });
+    expect(sessions[1].workout).toEqual(easy);
+    for (const session of sessions.slice(2)) {
+      expect(session.workout).toBeUndefined();
+      expect(session.instructions).toBe(instructions);
+    }
+  });
+
   it("exposes only the two backend training goals", () => {
     expect(trainingGoalOptions).toEqual([
       { code: "prepare_for_race", label: "Prepare for a race" },

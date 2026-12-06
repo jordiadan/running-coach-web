@@ -140,6 +140,140 @@
   margin-top: 0.5rem;
 }
 
+.weekly-prescription {
+  display: grid;
+  gap: 0.625rem;
+  margin-block-start: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.weekly-prescription-strip {
+  display: flex;
+  block-size: 0.875rem;
+  background: var(--course-board);
+}
+
+.weekly-prescription-strip > span {
+  flex-basis: 0;
+  min-inline-size: 0;
+  background: var(--course-muted);
+  box-shadow: inset -1px 0 var(--course-board);
+}
+
+.weekly-prescription-strip > [data-step="INTERVAL"] {
+  background: var(--course-signal);
+}
+
+.weekly-prescription-strip > [data-step="RECOVERY"] {
+  background: var(--course-rule);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .weekly-prescription-strip {
+    animation: weekly-prescription-reveal 260ms var(--course-ease) both;
+  }
+}
+
+@keyframes weekly-prescription-reveal {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
+}
+
+.weekly-prescription-scale {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-block-start: 0.25rem;
+  color: var(--week-muted);
+  font-size: 0.75rem;
+}
+
+.weekly-prescription-steps {
+  position: relative;
+  padding-inline-start: 1.125rem;
+}
+
+.weekly-prescription-steps:has(> :nth-child(2))::before {
+  position: absolute;
+  inset: 1.375rem auto 1.375rem 0.25rem;
+  border-inline-start: 1px solid var(--week-line);
+  content: "";
+}
+
+.weekly-prescription-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 0.75rem;
+  padding-block: 0.625rem;
+}
+
+.weekly-prescription-step + .weekly-prescription-step {
+  border-block-start: 1px solid var(--week-line);
+}
+
+.weekly-prescription-step::before {
+  position: absolute;
+  inset-block-start: 1.125rem;
+  inset-inline-start: -1.125rem;
+  inline-size: 0.5625rem;
+  block-size: 0.5625rem;
+  border: 1px solid var(--week-green);
+  border-radius: 50%;
+  background: var(--week-surface);
+  content: "";
+}
+
+.weekly-prescription-step[data-step="INTERVAL"]::before {
+  background: var(--week-green);
+}
+
+.weekly-prescription-step[data-step="RECOVERY"]::before {
+  border-color: var(--week-muted);
+}
+
+.weekly-prescription-duration {
+  white-space: nowrap;
+}
+
+.weekly-prescription-step-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.125rem 0.75rem;
+}
+
+.weekly-prescription-target {
+  color: var(--week-muted);
+  font-size: 0.875rem;
+}
+
+.weekly-prescription-target strong {
+  margin-inline-start: 0.25rem;
+  color: var(--week-ink);
+}
+
+.weekly-prescription-repeat {
+  margin-block: 0.25rem;
+  border: 1px solid var(--week-line);
+}
+
+.weekly-prescription-repeat-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-block-end: 1px solid var(--week-line);
+  background: var(--week-soft);
+  color: var(--week-green);
+  font-size: 0.875rem;
+}
+
+.weekly-prescription-repeat > ol {
+  padding-inline: 1.875rem 0.75rem;
+}
+
 .weekly-coaching-notes p + p { margin-top: 0.625rem; }
 
 .weekly-coaching-notes p,

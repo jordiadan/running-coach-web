@@ -288,6 +288,38 @@ describe("weekly training redesign regressions", () => {
     expect(screen.getAllByRole("region", { name: "Workout instructions" })).toHaveLength(1);
   });
 
+  it("presents one ordered repeat group using only the prescribed step targets", async () => {
+    open(payload([{
+      ...run,
+      workout: {
+        segments: [
+          { repetitions: 1, steps: [{ type: "WARMUP", durationSeconds: 600, target: null }] },
+          {
+            repetitions: 5,
+            steps: [
+              { type: "INTERVAL", durationSeconds: 240, target: { type: "PACE", secondsPerKm: 247 } },
+              { type: "RECOVERY", durationSeconds: 90, target: null },
+            ],
+          },
+          { repetitions: 1, steps: [{ type: "COOLDOWN", durationSeconds: 600, target: null }] },
+        ],
+      },
+    }]));
+
+    const workout = await screen.findByRole("region", { name: "Workout instructions" });
+    const [sequence, repeats] = within(workout).getAllByRole("list");
+    const [warmup, group, work, recovery, cooldown] = within(sequence).getAllByRole("listitem");
+    expect(warmup).toHaveTextContent("Warm-up10 min");
+    expect(group).toHaveTextContent("Repeat 5 times");
+    expect(group).toContainElement(repeats);
+    expect(work).toHaveTextContent("Pace 4:07/km");
+    expect(work).toHaveTextContent("4 min");
+    expect(recovery).toHaveTextContent("Recovery1 min 30 sec");
+    expect(cooldown).toHaveTextContent("Cooldown10 min");
+    expect(within(workout).getByText("47 min 30 sec")).toBeVisible();
+    expect(within(workout).queryByText(/Total: 45 min/)).not.toBeInTheDocument();
+  });
+
   it("toggles mobile coaching notes and resets the disclosure when switching workouts", async () => {
     vi.stubGlobal("innerWidth", 390);
     const notes = "Keep the effort conversational.";
