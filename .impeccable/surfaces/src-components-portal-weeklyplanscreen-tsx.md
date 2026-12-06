@@ -18,21 +18,24 @@ next or first available session.
 
 ## Direction
 
-The workout is the primary reading surface. The phone keeps a compact date strip
-and uses the Schedule sheet for detailed comparisons. Desktop retains the
-cobalt duration plot with separate planned and recorded stems on a shared scale.
+The workout is the primary reading surface. The dated cobalt course sits next
+to it on desktop and becomes a compact, expandable overview above it on phones.
 
-- The progress summary counts confirmed completions and workouts still scheduled
-  for today or later. Today keeps its text label when selection moves.
-- Rest, unavailable sessions, recorded activity and confirmed completion have
-  separate meanings. Past workouts without a recording or confirmed completion
-  show “Completion unconfirmed.” Key sessions keep their diamond.
-- Arrow keys, Home and End move between available days. Choosing a workout from
-  the Schedule sheet focuses its heading. The selection guide and workout
-  transition respect reduced motion.
-- Keep canonical workout instructions verbatim. Coaching notes sit in a margin
-  on wide screens and a disclosure on phones when instructions are available.
-  Results lead with distance and planned versus recorded duration, then eligible
-  feedback. The original plan stays available.
+- Today stays labeled as the selected day moves. The solid course reaches Today
+  and a dashed course continues ahead. Workout status and key sessions are
+  readable in the compact overview. The full schedule adds titles, a shared
+  duration scale and eligible execution feedback.
+- Weekly progress distinguishes confirmed completions, recordings awaiting
+  confirmation, unconfirmed past workouts and sessions still scheduled. Rest
+  and unavailable days keep their own markers.
+- Arrow keys, Home and End move between days. Enter or Space goes from the
+  selected day to the workout. Choosing a day by touch or mouse in the full
+  mobile schedule returns to the compact view. Reduced motion updates the
+  selected-day guide and workout immediately.
+- Keep canonical workout instructions verbatim. Recorded activity compares
+  planned and recorded durations with the course scale and shows eligible
+  feedback. The original prescription stays visible. Coaching context sits in
+  a margin on wide screens and opens on demand on phones when instructions
+  are available.
 - Week review gathers the objective, training snapshot and race goal. Loading,
   empty, retry and pending save states preserve existing server behavior.

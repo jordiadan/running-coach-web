@@ -49,8 +49,8 @@ the athlete to the prescription and its recorded result.
 
 - `src/course-tokens.css` defines the app’s course roles. Night frames
   navigation and sign-in. Cobalt holds plotted data and setup progress.
-  Lime marks the current day, the selection and planned time. Sky blue is reserved for
-  recorded activity on the plot. A check confirms completion independently.
+  Lime marks the current day, selection and planned time. Sky blue identifies
+  activity evidence and completion states. A check confirms completion independently.
 - Reading surfaces and controls follow the athlete’s saved theme. Branded
   plot, navigation and setup surfaces keep their own high-contrast palette
   across themes. Provider marks and heart-rate bands keep their meanings.
@@ -64,29 +64,30 @@ the athlete to the prescription and its recorded result.
 
 ## Training week
 
-Today leads, with the next or first available session as fallback. Phones use a
-compact date strip above the workout. The Schedule sheet gives exact titles,
-statuses and durations at both sizes. Today stays labeled as the selected day moves. The
-current week shows confirmed completions and workouts still scheduled for today
-or later. Rest, missing days and workouts with recorded activity are excluded
-from the remaining count.
+Today leads, with the next or first available session as fallback. The cobalt
+course sits beside the workout on wide screens and above it on phones. The same
+day tabs expand in place on phones to show session titles, duration comparisons
+and eligible execution feedback. The compact view shows status, upcoming minutes
+and a diamond beside key sessions.
 
-The desktop plot places planned and recorded durations side by side on one
-scale. Circles mark planned sessions, diamonds identify key workouts and a muted
-circle at zero marks prescribed rest. A blank date indicates missing plan data.
-A check confirms completion independently of recorded duration. An elapsed
-workout without a result has unconfirmed completion. Date tabs support arrow
-keys, Home and End and announce the status and durations.
+The solid trace reaches Today and the dashed trace continues ahead. Today keeps
+its label when the selection moves. Past weeks use a solid trace and future weeks
+use a dashed one. The summary distinguishes confirmed completions, unconfirmed
+workouts, recordings awaiting confirmation and workouts still scheduled. A check
+means the workout is confirmed complete. A recorded activity can have a result
+without a check. Scheduled rest and unavailable days have separate markers.
+Arrow keys, Home and End move between days. Enter or Space focuses the workout.
+The side guide follows the selection and updates immediately with reduced motion.
 
-Workout instructions use the canonical backend text verbatim. Keep modality,
-intensity and completion beside the title, with planned minutes for workouts
-without recorded activity. Coaching notes sit beside the prescription on wide
-screens. On phones they open on demand when instructions are available and stay
-visible when they are the only guidance. Recorded sessions lead with distance and the paired
-planned and recorded durations. Eligible feedback groups the score with its
-duration, intensity and structure verdicts. The source link follows the
-comparison. On phones the original prescription opens beneath the result.
-Draw interval segments only when structured timing is available from the backend.
+Workout instructions use the canonical backend text verbatim. Planned minutes
+sit beside the title until a recorded result is available. The result leads with
+distance and the activity source, then compares planned and recorded durations
+on the same scale as the course. Eligible feedback retains the execution score
+and duration, intensity and structure verdicts. The original prescription
+follows the result. Coaching context sits beside the prescription on wide
+screens. On phones it opens on demand when instructions are available and stays
+visible when it is the only guidance. Workout surfaces use the active theme's
+colors and the course retains the shared cobalt palette.
 
 Week review holds the objective, metrics and race goal. On phones it starts
 expanded when the race goal has an available action. Navigation moves from the

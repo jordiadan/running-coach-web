@@ -95,7 +95,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("weekly training redesign regressions", () => {
-  it("opens another workout from the mobile schedule and returns focus to its title", async () => {
+  it("expands the same mobile course and collapses it after choosing a day", async () => {
     vi.stubGlobal("innerWidth", 390);
     open(payload([
       run,
@@ -104,25 +104,55 @@ describe("weekly training redesign regressions", () => {
 
     const today = await screen.findByRole("region", { name: "Today's session" });
     expect(within(today).getByRole("region", { name: "Workout instructions" })).toBeVisible();
-    expect(screen.queryByText("Scale 0–45 min")).not.toBeInTheDocument();
-    fireEvent.click(within(today).getByRole("button", { name: "Schedule" }));
+    const course = screen.getByRole("tablist", { name: "Sessions by day" });
+    const strength = within(course).getByRole("tab", { name: /Strength/ });
+    expect(course).toHaveAttribute("aria-orientation", "horizontal");
+    expect(screen.queryByText("Scale 0–60 min")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Full schedule" }));
+    expect(course).toHaveAttribute("aria-orientation", "vertical");
+    expect(screen.getByRole("button", { name: "Compact week" })).toHaveAttribute("aria-expanded", "true");
+    expect(within(course).getAllByText("No session available")).toHaveLength(5);
+    expect(screen.getByText("Scale 0–60 min")).toBeVisible();
 
-    const schedule = await screen.findByRole("dialog", { name: "Week schedule" });
-    expect(within(schedule).getAllByText("No session planned")).toHaveLength(5);
-    expect(within(schedule).getByText("0–45 min")).toBeVisible();
-    // JSDOM does not dispatch the sheet's exit animation event.
-    schedule.style.animationName = "none";
-    fireEvent.click(within(schedule).getByRole("button", { name: /Strength/ }));
-
-    const title = await screen.findByRole("heading", { name: "Strength" });
-    await waitFor(() => expect(title).toHaveFocus());
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    fireEvent.click(strength);
+    expect(strength).toHaveFocus();
+    expect(course).toHaveAttribute("aria-orientation", "horizontal");
+    expect(screen.getByRole("button", { name: "Full schedule" })).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByRole("list", { name: "Strength focus" })).toHaveTextContent("Core");
 
+    fireEvent.keyDown(strength, { key: "Enter" });
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Strength" })).toHaveFocus());
     fireEvent.click(screen.getByRole("button", { name: "Today" }));
-    const todayTitle = await screen.findByRole("heading", { name: "Easy run" });
-    await waitFor(() => expect(todayTitle).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Easy run" })).toHaveFocus());
     expect(screen.queryByRole("button", { name: "Today" })).not.toBeInTheDocument();
+  });
+
+  it("shows key sessions and separates recordings from confirmed completion in the compact course", async () => {
+    vi.stubGlobal("innerWidth", 320);
+    const data = payload([
+      { ...run, role: "KEY", syncedActivity: { activityId: "activity", durationMinutes: 46, distanceKm: 8 } },
+      { ...run, day: "TUE", title: "Strength", modality: "STRENGTH", completed: true, completionSource: "MANUAL" },
+      { ...run, day: "SUN", title: "Long run", role: "KEY", durationMinutes: 110 },
+    ]);
+    data.todaySessionDay = "WED";
+    open(data);
+
+    const course = await screen.findByRole("tablist", { name: "Sessions by day" });
+    const recorded = within(course).getByRole("tab", { name: /Monday.*Easy run/ });
+    const manual = within(course).getByRole("tab", { name: /Tuesday.*Strength/ });
+    const longRun = within(course).getByRole("tab", { name: /Sunday.*Long run/ });
+    expect(recorded).toHaveAccessibleDescription(/Recorded · completion unconfirmed, key session/);
+    expect(within(recorded).getByText("Recorded", { exact: true })).toBeVisible();
+    expect(within(recorded).getByText("Unconfirmed", { exact: true })).toBeVisible();
+    expect(within(manual).getByText("Marked complete", { exact: true })).toBeVisible();
+    expect(recorded.querySelector(".weekly-key-marker")).toBeVisible();
+    expect(longRun.querySelector(".weekly-key-marker")).toBeVisible();
+    expect(screen.getByText("1 of 3")).toBeVisible();
+    expect(screen.getByText("1 recorded, awaiting confirmation · 1 still scheduled")).toBeVisible();
+    expect(within(course).getByRole("tab", { current: "date" })).toHaveAccessibleName(/Wednesday.*No session/);
+    fireEvent.click(recorded);
+    expect(within(screen.getByRole("tabpanel")).getByText("Recorded · completion unconfirmed")).toBeVisible();
+    expect(within(screen.getByRole("tabpanel")).queryByRole("heading", { name: "Execution feedback" })).not.toBeInTheDocument();
   });
 
   it("refreshes preparation through the parent without fetching an unready plan", async () => {
@@ -300,7 +330,11 @@ describe("weekly training redesign regressions", () => {
     ]));
     const first = await screen.findByRole("tab", { name: /Monday.*Easy run/ });
     first.focus();
-    fireEvent.keyDown(first, { key: "ArrowRight" });
+    fireEvent.keyDown(first, { key: "ArrowDown" });
+    expect(screen.getByRole("tab", { name: /Tuesday.*No session/ })).toHaveFocus();
+    expect(screen.getByRole("heading", { name: "No session available" })).toBeVisible();
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });
     const strength = screen.getByRole("tab", { name: /Thursday.*Strength/ });
     expect(strength).toHaveFocus();
     expect(strength).toHaveAttribute("aria-selected", "true");
@@ -404,7 +438,7 @@ describe("weekly training redesign regressions", () => {
       name: "Your schedule",
     });
     expect(within(schedule).getByText("75 min")).toBeInTheDocument();
-    expect(within(schedule).getByText("Scale 0–63 min")).toBeVisible();
+    expect(within(schedule).getByText("Scale 0–90 min")).toBeVisible();
     expect(
       within(schedule).getByRole("tab", { name: /Easy run/ }),
     ).toHaveAccessibleDescription(/45 min planned/);
@@ -431,11 +465,11 @@ describe("weekly training redesign regressions", () => {
     const schedule = await screen.findByRole("tablist", { name: "Sessions by day" });
     const tabs = within(schedule).getAllByRole("tab");
     expect(tabs).toHaveLength(7);
-    const days = tabs.filter(tab => tab.getAttribute("aria-disabled") !== "true");
-    expect(days).toHaveLength(2);
-    expect(within(schedule).getByRole("tab", { name: /Tuesday.*No session/ })).toHaveAttribute("aria-disabled", "true");
-    expect(days[0]).toHaveAccessibleName(/Monday.*Easy run/);
-    expect(days[1]).toHaveAccessibleName(/Sunday.*Long run/);
+    expect(tabs[0]).toHaveAccessibleName(/Monday.*Easy run/);
+    expect(tabs[6]).toHaveAccessibleName(/Sunday.*Long run/);
+    fireEvent.click(within(schedule).getByRole("tab", { name: /Tuesday.*No session/ }));
+    expect(screen.getByRole("tabpanel", { name: /Tuesday.*No session/ })).toHaveTextContent("This day has no workout details.");
+    expect(screen.queryByRole("button", { name: /Mark.*complete/ })).not.toBeInTheDocument();
     expect(within(schedule).queryByText("Rest day")).not.toBeInTheDocument();
   });
 
@@ -459,19 +493,19 @@ describe("weekly training redesign regressions", () => {
       .toHaveAccessibleDescription(/^Completion unconfirmed/);
     expect(today).toHaveAccessibleDescription(/Planned.*key session/);
     expect(within(route).getByRole("tab", { name: /Tomorrow's run/ }))
-      .toHaveAccessibleDescription(/^Planned/);
+      .toHaveAccessibleDescription(/^Upcoming/);
     expect(within(route).getByRole("tab", { name: /Friday.*Rest/ }))
-      .toHaveAccessibleDescription("Rest");
+      .toHaveAccessibleDescription("Scheduled rest");
     expect(within(route).getByRole("tab", { name: /Saturday.*No session/ }))
-      .toHaveAttribute("aria-disabled", "true");
+      .toHaveAttribute("aria-selected", "false");
     expect(within(route).getByRole("tab", { name: /Completed workout/ }))
       .toHaveAccessibleDescription(/^Completed/);
     expect(screen.getByText("1 of 5", { exact: true })).toBeVisible();
-    expect(screen.getByText("2", { exact: true, selector: ".weekly-map-total strong" })).toHaveTextContent("2");
+    expect(screen.getByText("2 unconfirmed · 2 still scheduled")).toBeVisible();
 
     fireEvent.click(monday);
     expect(monday).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByText("Completion unconfirmed", { exact: true })).toBeVisible();
+    expect(within(screen.getByRole("tabpanel")).getByText("Completion unconfirmed", { exact: true })).toBeVisible();
     expect(today).toHaveAttribute("aria-selected", "false");
     expect(today).toHaveAttribute("aria-current", "date");
   });
@@ -516,7 +550,7 @@ describe("weekly training redesign regressions", () => {
       name: "Your schedule",
     });
     const detail = within(schedule).getByRole("tab", { name: /Strength session/ });
-    expect(detail).toHaveAccessibleDescription(/0 min planned/);
+    expect(detail).toHaveAccessibleDescription(/planned duration unavailable/);
     expect(
       within(schedule).queryByText(/NaN|Infinity/),
     ).not.toBeInTheDocument();

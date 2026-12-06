@@ -140,261 +140,275 @@
   font-size: 0.875rem;
   color: var(--week-green);
 }
-.weekly-map {
-  --plot-height: clamp(3.125rem, 5vw, 4.25rem);
-  --plot-top: 3.725rem;
-  --map-line: color-mix(in srgb, var(--field-muted) 24%, transparent);
-  padding: clamp(1rem, 2.3vw, 1.8rem);
-  background: var(--field-ground);
-  color: var(--field-ink);
+.weekly-workspace {
+  display: grid;
+  align-items: start;
+  gap: clamp(0.875rem, 2.5vw, 2.25rem);
 }
+
+.weekly-map {
+  --map-current: color-mix(in srgb, var(--course-board) 85%, var(--course-signal));
+  --map-selection: color-mix(in srgb, var(--course-board) 81%, var(--course-recorded));
+  --map-divider: color-mix(in srgb, var(--course-rule) 60%, var(--course-board));
+  background: var(--course-board);
+  color: var(--course-paper);
+  padding-block: 0.375rem 0;
+}
+
 .weekly-map-header {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
   align-items: center;
-  gap: 0.25rem 1rem;
-  padding-inline: 0.25rem;
-  margin-bottom: 0.75rem;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 0.625rem;
+  min-height: 2.75rem;
+  padding-inline: 1.125rem;
+  border-bottom: 1px solid var(--map-divider);
 }
-.weekly-map h2,
+
+.weekly-map-header h2,
 .weekly-review > h2,
 .weekly-schedule > h2 {
-  font-size: clamp(1.65rem, 3vw, 2.25rem);
-  line-height: 1;
-  letter-spacing: -0.02em;
+  font: 600 1.65rem/1.1 var(--display-font);
 }
-.weekly-map-total,
-.weekly-map-legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 0.95rem;
-  color: var(--field-muted);
+
+.weekly-map-header > span,
+.weekly-map-total > p + p {
   font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
 }
-.weekly-map-total strong {
-  color: var(--field-ink);
+
+.weekly-map-header > span { color: var(--course-muted); }
+
+.weekly-map-header .weekly-schedule-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.75rem;
+  margin-inline-start: auto;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
-.weekly-map-total .weekly-schedule-trigger {
-  margin-inline: 0;
-  color: var(--field-ink);
+
+.weekly-schedule-trigger svg { color: var(--course-signal); }
+.weekly-schedule-trigger[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+.weekly-map-total {
+  margin-bottom: 0.75rem;
+  font-size: 0.9375rem;
 }
+
+.weekly-map-total strong { color: var(--week-green); }
+.weekly-map-total > p + p { color: var(--week-muted); }
+.weekly-total-minutes { margin-inline-start: 0.75rem; white-space: nowrap; }
+
 .weekly-map-grid {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  isolation: isolate;
+  --station-x: 1.625rem;
+  --station-y: 1.375rem;
+  padding: 0.1875rem 0.5rem 0.5rem;
 }
-.weekly-course-trace {
-  position: absolute;
-  top: calc(var(--plot-top) + var(--plot-height));
-  inset-inline: 0;
-  height: 1px;
-  display: flex;
-  color: color-mix(in srgb, var(--field-muted) 65%, var(--field-ground));
-  pointer-events: none;
-}
-.weekly-course-trace::after {
-  flex: 1;
-  border-top: 1px dashed currentColor;
-  content: "";
-}
-.weekly-course-trace > span {
-  width: var(--course-position);
-  background: currentColor;
-}
-.weekly-course-trace > i {
-  position: absolute;
-  z-index: 1;
-  top: 50%;
-  inset-inline-start: var(--course-position);
-  width: 0.375rem;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--field-accent);
-  transform: translate(-50%, -50%);
-}
+
 .weekly-map-station {
+  --node-size: 1.0625rem;
   position: relative;
   display: grid;
-  align-content: start;
-  padding: 0.4rem 0 0.3rem;
-  min-height: 4.5rem;
-  text-align: center;
+  grid-template-columns: 2.05rem minmax(0, 1fr) minmax(6.5rem, 0.88fr);
+  align-items: start;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.5625rem 0.75rem 0.5625rem 2.875rem;
+  text-align: start;
 }
-.weekly-map-station:not(.is-unplanned):hover {
-  background: color-mix(in srgb, var(--field-ink) 5%, transparent);
-  border-radius: var(--week-radius);
-}
-.weekly-map-station.is-unplanned {
-  color: var(--field-muted);
-}
+
+.weekly-map .weekly-map-station:not(:disabled):active { transform: none; }
+
+.weekly-map-station[data-position="current"] { background: var(--map-current); }
+
 .weekly-map-station[aria-selected="true"] {
-  color: var(--field-accent);
+  background: var(--map-selection);
+  outline: 1px solid var(--course-signal);
+  outline-offset: -1px;
 }
-.weekly-map .weekly-map-station:focus-visible {
+.weekly-map-station[data-position="current"][aria-selected="true"] { background: var(--map-current); }
+
+@media (hover: hover) {
+  .weekly-map-station:hover:not([aria-selected="true"]) { background: var(--map-selection); }
+}
+
+.weekly-map :is(.weekly-map-station, .weekly-schedule-trigger, h2):focus-visible {
+  outline: 2px solid var(--course-paper);
+  outline-offset: -3px;
+  position: relative;
+  z-index: 2;
+}
+
+.weekly-map-station::before,
+.weekly-map-station::after {
+  content: "";
+  position: absolute;
+  left: var(--station-x);
+  border-inline-start: 1px solid var(--course-recorded);
+}
+
+.weekly-map-station::before { inset-block: 0 calc(100% - var(--station-y)); }
+.weekly-map-station::after { inset-block: var(--station-y) 0; }
+
+.weekly-map-station[data-position="ahead"]::before,
+.weekly-map-station:is([data-position="ahead"], [data-position="current"])::after {
+  border-color: var(--course-muted);
+  border-inline-start-style: dashed;
+}
+
+.weekly-map-station:first-child::before,
+.weekly-map-station:last-child::after { visibility: hidden; }
+
+.weekly-map-node {
+  position: absolute;
   z-index: 1;
-  outline-color: var(--field-accent);
-  outline-offset: -2px;
+  top: calc(var(--station-y) - var(--node-size) / 2);
+  left: calc(var(--station-x) - (var(--node-size) - 1px) / 2);
+  display: grid;
+  place-items: center;
+  width: var(--node-size);
+  height: var(--node-size);
+  border: 1px solid var(--course-muted);
+  border-radius: 50%;
+  color: var(--course-paper);
+  background: var(--course-board);
 }
+
+.weekly-map-station[data-state="done"] .weekly-map-node {
+  border-color: var(--course-recorded);
+  background: var(--course-recorded);
+  color: var(--course-night);
+}
+
+.weekly-map-station:is([data-state="manual"], [data-state="recorded"]) .weekly-map-node {
+  border-color: var(--course-recorded);
+  color: var(--course-recorded);
+}
+
+.weekly-map-station[data-state="unconfirmed"] .weekly-map-node {
+  border-style: dashed;
+  border-color: var(--course-error);
+  color: var(--course-error);
+}
+
+.weekly-map-station[data-state="planned"] .weekly-map-node {
+  border-color: var(--course-signal);
+  background: var(--course-signal);
+  color: var(--course-night);
+}
+.weekly-map-station[data-position="current"]:not([data-state="planned"]) .weekly-map-node {
+  outline: 1px solid var(--course-signal);
+  outline-offset: 2px;
+}
+
 .weekly-map-selection {
   position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(var(--course-rule), var(--course-rule)) center var(--plot-top) / 1px var(--plot-height) no-repeat;
-  border-bottom: 2px solid var(--field-accent);
-}
-.weekly-map-day {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: 0.075rem;
-  font-size: 0.75rem;
-  line-height: 1rem;
-}
-.weekly-map-day time {
-  font-family: var(--display-font);
-  font-size: 1.5rem;
-  font-weight: 600;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-.weekly-map-station[aria-current="date"] .weekly-map-day > span:first-child {
-  color: var(--field-accent);
-  font-weight: 700;
-}
-.weekly-map-plot {
-  position: relative;
-  height: var(--plot-height);
-  margin: 0.75rem 0 0.375rem;
-  pointer-events: none;
-}
-.weekly-course-grid {
-  position: absolute;
-  top: var(--plot-top);
-  width: 100%;
-  height: var(--plot-height);
-  overflow: visible;
-  pointer-events: none;
-  fill: none;
-}
-.weekly-course-gridline { stroke: var(--map-line); stroke-dasharray: 2 4; }
-.weekly-course-point {
-  position: absolute;
-  z-index: 1;
-  left: var(--planned-x, 50%);
-  width: 0.55rem;
-  height: 0.55rem;
-  border: 1.5px solid var(--field-accent);
-  border-radius: 50%;
-  background: var(--field-ground);
-  transform: translate(-50%, 50%);
-}
-.weekly-course-point.is-rest { border-color: var(--field-muted); }
-.weekly-course-point.is-key,
-.weekly-map-legend i.is-key {
-  border-radius: 0;
-  transform: translate(-50%, 50%) rotate(45deg);
-}
-.weekly-map-legend i.is-key { transform: rotate(45deg); }
-.weekly-map-station[aria-selected="true"] .weekly-course-point {
-  background: var(--field-accent);
-  box-shadow: 0 0 0 3px var(--field-ground);
-}
-.weekly-map-plot.has-recorded { --planned-x: calc(50% - 0.375rem); }
-.weekly-course-planned,
-.weekly-course-recorded {
-  position: absolute;
-  bottom: 0;
+  inset: calc(var(--station-y) - 0.5rem) auto auto 0;
   width: 3px;
-  transform: translateX(-50%);
+  height: 1rem;
+  background: var(--course-signal);
+  pointer-events: none;
 }
-.weekly-course-planned {
-  left: var(--planned-x, 50%);
-  background: var(--field-accent);
+
+.weekly-map-day,
+.weekly-map-info,
+.weekly-map-durations {
+  display: grid;
+  gap: 0.125rem;
+  color: var(--course-muted);
 }
-.weekly-course-recorded {
-  left: calc(50% + 0.375rem);
-  background: var(--course-recorded);
+
+.weekly-map-day {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.1;
 }
-.weekly-course-recorded::before {
-  position: absolute;
-  left: 50%;
-  top: 0;
-  width: 0.35rem;
-  height: 0.35rem;
-  background: inherit;
-  transform: translate(-50%, -50%);
-  content: "";
-}
-.weekly-map-legend :is(.is-planned, .is-key) { border: 1px solid var(--field-accent); }
-.weekly-map-legend .is-planned { border-radius: 50%; }
-.weekly-map-legend .is-recorded { background: var(--course-recorded); }
-.weekly-map-kind {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 0 0.2rem;
-  min-height: 2rem;
-  font-size: 0.75rem;
+
+.weekly-map-day time {
+  color: var(--course-paper);
+  font: 600 1.5rem/1 var(--display-font);
   font-variant-numeric: tabular-nums;
 }
-.weekly-map-check {
-  position: absolute;
-  top: 1.075rem;
-  left: calc(50% + 0.6rem);
+
+.weekly-map-info { font-size: 0.8125rem; line-height: 1.3; }
+.weekly-map-info > strong {
+  color: var(--course-paper);
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
-.weekly-map-check,
-.weekly-map-legend-check {
-  color: var(--field-accent);
+
+.weekly-map-station:is([data-state="rest"], [data-state="missing"]) .weekly-map-info > strong { color: var(--course-muted); }
+.weekly-map-station:is([data-state="done"], [data-state="manual"], [data-state="recorded"]) .weekly-map-status { color: var(--course-recorded); }
+.weekly-map-station[data-state="unconfirmed"] .weekly-map-status { color: var(--course-error); }
+.weekly-map-today { color: var(--course-signal); font-weight: 700; }
+.weekly-map-score { color: var(--course-recorded); }
+.weekly-map-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-inline-start: 0.375rem;
+  color: var(--course-signal);
+  font-size: 0.75rem;
+  white-space: nowrap;
 }
-.weekly-map-title {
-  display: none;
+
+.weekly-key-marker {
+  display: inline-block;
+  flex: none;
+  width: 0.45rem;
+  height: 0.45rem;
+  border: 1px solid currentColor;
+  transform: rotate(45deg);
 }
-.weekly-map-score {
-  padding-top: 0.125rem;
-  color: var(--field-muted);
-  font-size: clamp(0.6875rem, 1.4vw, 0.75rem);
+
+.weekly-map-durations { gap: 0.35rem; }
+.weekly-map-duration {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.125rem 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1.15;
+}
+.weekly-map-duration b {
+  grid-area: 1 / 2;
+  text-align: end;
+  color: var(--course-paper);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.weekly-map-score strong { color: var(--field-ink); }
-.weekly-map-legend {
-  margin-top: 0.65rem;
-  padding-inline: 0.25rem;
+.weekly-map-duration i {
+  grid-column: 1 / -1;
+  background: var(--course-rule);
 }
-.weekly-map-legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
+.weekly-map-duration i > span {
+  display: block;
+  height: 3px;
+  background: var(--course-signal);
 }
-.weekly-map-legend i {
-  display: inline-block;
-  width: 0.625rem;
-  height: 0.625rem;
-  border-radius: var(--course-control);
+.weekly-map-duration[data-duration="Recorded"] i > span { background: var(--course-recorded); }
+
+@media (min-width: 861px) {
+  .weekly-workspace {
+    grid-template-columns: minmax(21rem, 0.87fr) minmax(0, 1.13fr);
+  }
 }
-.weekly-map-scale {
-  margin-left: auto;
+
+@media (min-width: 1200px) {
+  .weekly-map-duration {
+    grid-template-columns: 3.25rem minmax(0, 1fr) 4.25rem;
+    gap: 0.25rem;
+  }
+  .weekly-map-duration i { grid-area: 1 / 2; }
+  .weekly-map-duration b { grid-area: 1 / 3; }
+  .weekly-map-durations { padding-top: 0.125rem; }
 }
-#weekly-schedule-title:focus-visible {
-  outline: 2px solid var(--week-green);
-  outline-offset: 3px;
-}
-.weekly-map :is(#weekly-schedule-title, .weekly-schedule-trigger):focus-visible {
-  outline-color: var(--field-accent);
-}
-.weekly-key-marker {
-  width: 0.45rem;
-  height: 0.45rem;
-  margin-inline: 0.2rem;
-  border: 1.5px solid currentColor;
-  transform: rotate(45deg);
-}
+
 .weekly-today-empty {
   color: var(--week-muted);
   font-size: 0.875rem;
@@ -658,18 +672,6 @@
   }
   .weekly-navigator-range {
     min-width: 15rem;
-  }
-  .weekly-map-kind {
-    min-height: 1.5rem;
-    gap: 0.35rem;
-  }
-  .weekly-map-title {
-    display: block;
-    overflow: hidden;
-    padding-inline: 0.35rem;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    font-size: 0.8125rem;
   }
   .weekly-review-content {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
