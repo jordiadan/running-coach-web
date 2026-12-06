@@ -67,8 +67,10 @@ the athlete to the prescription and its recorded result.
 Today leads, with the next or first available session as fallback. The cobalt
 course sits beside the workout on wide screens and above it on phones. The same
 day tabs expand in place on phones to show session titles, duration comparisons
-and eligible execution feedback. The compact view shows status, upcoming minutes
-and a diamond beside key sessions.
+and eligible execution scores. The compact course fits seven touch targets
+on one row when space allows. Its markers and short labels show workout types,
+status, upcoming minutes and key sessions. Detailed execution verdicts sit with
+the recorded workout.
 
 The solid trace reaches Today and the dashed trace continues ahead. Today keeps
 its label when the selection moves. Past weeks use a solid trace and future weeks

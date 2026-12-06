@@ -190,7 +190,10 @@
   font-weight: 700;
 }
 
-.weekly-schedule-trigger svg { color: var(--course-signal); }
+.weekly-schedule-trigger svg {
+  color: var(--course-signal);
+  transition: transform 160ms var(--week-ease);
+}
 .weekly-schedule-trigger[aria-expanded="true"] svg { transform: rotate(180deg); }
 
 .weekly-map-total {

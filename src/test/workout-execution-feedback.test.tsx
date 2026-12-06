@@ -182,6 +182,7 @@ describe("weekly execution feedback screen", () => {
       ).toHaveLength(1);
       expect(dayTab).toHaveAttribute("aria-selected", "true");
       expect(dayTab).toHaveAccessibleDescription(/execution score 38 out of 100/);
+      expect(dayTab).not.toHaveTextContent(/Intensity higher than planned/i);
       const details = screen.getByRole("region", {
         name: "Compared with plan",
       });

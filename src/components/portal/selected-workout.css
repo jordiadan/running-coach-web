@@ -247,7 +247,8 @@ a.weekly-provider:hover {
 }
 
 .weekly-duration-heading p {
-  color: var(--week-muted);
+  color: var(--week-ink);
+  font-weight: 600;
 }
 
 .weekly-duration-comparison dl {
@@ -438,6 +439,15 @@ a.weekly-provider:hover {
 
 .weekly-plan--mobile .weekly-workout-panel:focus-visible {
   outline-offset: 0;
+}
+
+.weekly-plan--mobile .weekly-workout {
+  --workout-section-gap: 1rem;
+}
+
+.weekly-plan--mobile details.weekly-coaching-notes > summary {
+  min-height: 2.75rem;
+  padding-inline: 0;
 }
 
 .weekly-plan--mobile .weekly-workout :is(button, a, summary) {
