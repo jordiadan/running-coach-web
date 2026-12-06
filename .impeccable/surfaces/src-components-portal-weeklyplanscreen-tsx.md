@@ -18,20 +18,24 @@ next or first available session.
 
 ## Direction
 
-The route from Course Trace becomes an interactive duration plot. An agenda
-made exact titles easy to scan but pushed today below preceding sessions.
-An adjacent-day deck made the workout prominent but buried non-adjacent days.
-The selected direction keeps the whole week within reach and preserves a
-single reading surface. The phone shows a short trace and offers the full
-agenda in the existing Schedule sheet.
+The workout is the primary reading surface. The dated cobalt course sits next
+to it on desktop and becomes a compact, expandable overview above it on phones.
 
-- Planned points and recorded stems share a duration scale. Key sessions use
-  diamonds. Rest and no plan remain distinct. Completion has its own check.
-- Selecting a date moves the crosshair and updates the prescription or result
-  below it. Arrow keys, Home and End work at both sizes. Choosing a day from
-  the sheet focuses its workout heading.
-- The backend’s canonical instructions remain exact. Results lead with
-  distance and planned versus recorded duration, then eligible execution
-  feedback. The original plan stays available.
-- Loading, empty, retry and pending save states preserve the existing server
-  behavior. Reduced motion keeps all selection and status indicators visible.
+- Today stays labeled as the selected day moves. The solid course reaches Today
+  and a dashed course continues ahead. Workout status and key sessions are
+  readable in the compact overview. The full schedule adds titles, a shared
+  duration scale and eligible execution feedback.
+- Weekly progress distinguishes confirmed completions, recordings awaiting
+  confirmation, unconfirmed past workouts and sessions still scheduled. Rest
+  and unavailable days keep their own markers.
+- Arrow keys, Home and End move between days. Enter or Space goes from the
+  selected day to the workout. Choosing a day by touch or mouse in the full
+  mobile schedule returns to the compact view. Reduced motion updates the
+  selected-day guide and workout immediately.
+- Keep canonical workout instructions verbatim. Recorded activity compares
+  planned and recorded durations with the course scale and shows eligible
+  feedback. The original prescription stays visible. Coaching context sits in
+  a margin on wide screens and opens on demand on phones when instructions
+  are available.
+- Week review gathers the objective, training snapshot and race goal. Loading,
+  empty, retry and pending save states preserve existing server behavior.

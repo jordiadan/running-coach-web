@@ -13,7 +13,7 @@
   --course-control: 4px;
 }
 
-:is(.portal-app, .portal-settings, .portal-dialog, .weekly-plan, .weekly-sheet) {
+:is(.portal-app, .portal-settings, .portal-dialog, .weekly-plan) {
   --field-ground: var(--course-board);
   --field-ink: var(--course-paper);
   --field-muted: var(--course-muted);
