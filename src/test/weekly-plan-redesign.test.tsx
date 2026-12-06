@@ -142,9 +142,9 @@ describe("weekly training redesign regressions", () => {
     const manual = within(course).getByRole("tab", { name: /Tuesday.*Strength/ });
     const longRun = within(course).getByRole("tab", { name: /Sunday.*Long run/ });
     expect(recorded).toHaveAccessibleDescription(/Recorded · completion unconfirmed, key session/);
-    expect(within(recorded).getByText("Recorded", { exact: true })).toBeVisible();
-    expect(within(recorded).getByText("Unconfirmed", { exact: true })).toBeVisible();
-    expect(within(manual).getByText("Marked complete", { exact: true })).toBeVisible();
+    expect(within(recorded).getByText("Logged", { exact: true })).toBeVisible();
+    expect(within(manual).getByText("Done", { exact: true })).toBeVisible();
+    expect(manual).toHaveAccessibleDescription(/Marked complete/);
     expect(recorded.querySelector(".weekly-key-marker")).toBeVisible();
     expect(longRun.querySelector(".weekly-key-marker")).toBeVisible();
     expect(screen.getByText("1 of 3")).toBeVisible();

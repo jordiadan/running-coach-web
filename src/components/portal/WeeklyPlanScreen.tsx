@@ -239,8 +239,6 @@ function executionVerdicts(evaluation: Extract<WorkoutExecutionEvaluation, { sta
   ];
 }
 
-const offTargetVerdicts = ["SHORTER", "LONGER", "TOO_HIGH", "TOO_LOW", "MIXED", "PARTIAL", "OFF_PLAN"];
-
 function ExecutionFeedbackDetails({
   evaluation,
 }: {
@@ -566,14 +564,14 @@ function getWeekLoad(sessions: WeeklyCoachSession[]) {
 }
 
 const workoutStates = {
-  missing: { label: "No session available", compact: "No session", icon: Minus },
+  missing: { label: "No session available", compact: "None", icon: Minus },
   rest: { label: "Scheduled rest", compact: "Rest", icon: Pause },
-  manual: { label: "Marked complete", compact: "Marked complete", icon: Check },
-  done: { label: "Completed", compact: "Complete", icon: Check },
-  recorded: { label: "Recorded · completion unconfirmed", compact: "Recorded", icon: Activity },
-  unconfirmed: { label: "Completion unconfirmed", compact: "Unconfirmed", icon: CircleHelp },
+  manual: { label: "Marked complete", compact: "Done", icon: Check },
+  done: { label: "Completed", compact: "Done", icon: Check },
+  recorded: { label: "Recorded · completion unconfirmed", compact: "Logged", icon: Activity },
+  unconfirmed: { label: "Completion unconfirmed", compact: "Pending", icon: CircleHelp },
   planned: { label: "Planned", compact: "Planned", icon: Circle },
-  upcoming: { label: "Upcoming", compact: "Upcoming", icon: Circle },
+  upcoming: { label: "Upcoming", compact: "Ahead", icon: Circle },
 } as const;
 
 function workoutState(session: WeeklyCoachSession | undefined, elapsed: boolean, today: boolean) {
@@ -691,13 +689,8 @@ function WeekMap({
           const evaluation = session && canShowExecution(session) ? session.executionEvaluation : undefined;
           const score = evaluation?.status === "EVALUATED" ? evaluation.score : undefined;
           const insufficient = evaluation?.status === "INSUFFICIENT_EVIDENCE";
-          const deviations = evaluation?.status === "EVALUATED"
-            ? executionVerdicts(evaluation)
-              .filter(verdict => offTargetVerdicts.includes(verdict.status))
-              .map(verdict => `${verdict.label} ${verdict.value.toLowerCase()}`)
-              .join(" · ")
-            : "";
           const keySession = session?.role === "KEY";
+          const showCompactDuration = (state === "planned" || state === "upcoming") && planned !== undefined;
           return (
             <button
               key={day}
@@ -733,17 +726,13 @@ function WeekMap({
               ) : null}
               <span className="weekly-map-node" aria-hidden="true"><Icon size={12} /></span>
               <span className="weekly-map-day" aria-hidden="true">
-                <span>{shortDayLabel(day)}</span>
+                <span>{compact && isToday ? "Today" : shortDayLabel(day)}</span>
                 <time dateTime={format(date, "yyyy-MM-dd")}>{format(date, "d")}</time>
                 {compact && keySession && <i className="weekly-key-marker" />}
               </span>
               {compact ? (
                 <span className="weekly-map-compact" aria-hidden="true">
-                  {isToday && <strong>Today</strong>}
-                  {state !== "planned" && <span>{compactLabel}</span>}
-                  {state === "recorded" && <span>Unconfirmed</span>}
-                  {(state === "planned" || state === "upcoming") && planned !== undefined
-                    ? <b>{formatDecimal(planned)} min</b> : null}
+                  {showCompactDuration ? <b>{formatDecimal(planned)} min</b> : compactLabel}
                 </span>
               ) : (
                 <>
@@ -752,7 +741,6 @@ function WeekMap({
                     <strong>{title}{keySession && <span className="weekly-map-key"><i className="weekly-key-marker" />Key</span>}</strong>
                     {session && <span className="weekly-map-status">{label}</span>}
                     {score !== undefined && <span className="weekly-map-score">Execution <b>{score}/100</b></span>}
-                    {deviations && <span className="weekly-map-deviation">{deviations}</span>}
                     {insufficient && <span>Not enough data to evaluate</span>}
                   </span>
                   {(planned !== undefined || recorded !== undefined) && (
@@ -777,7 +765,6 @@ function WeekMap({
                 {planned === undefined ? (state === "rest" ? "" : ", planned duration unavailable") : `, ${formatDecimal(planned)} min planned`}
                 {recorded === undefined ? "" : `, ${formatDecimal(recorded)} min recorded`}
                 {score === undefined ? "" : `, execution score ${score} out of 100`}
-                {deviations ? `, ${deviations}` : ""}
                 {insufficient ? ", not enough data to evaluate" : ""}
               </span>}
             </button>
