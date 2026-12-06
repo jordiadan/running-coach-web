@@ -40,28 +40,78 @@ function WorkoutStep({ step }: { step: Step }) {
   );
 }
 
+function formatElapsedTime(seconds: number) {
+  const minutes = Math.floor(seconds / 60);
+  return `${minutes}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+function WorkoutTimeline({ segments }: WorkoutPrescription) {
+  if (segments.length === 1 && segments[0].repetitions === 1 && segments[0].steps.length === 1) {
+    return null;
+  }
+
+  const durationBySegment = segments.map(({ repetitions, steps }) =>
+    repetitions * steps.reduce((seconds, step) => seconds + step.durationSeconds, 0)
+  );
+  const total = durationBySegment.reduce((seconds, duration) => seconds + duration, 0);
+  const phases = [...new Set(segments.flatMap(({ steps }) => steps.map(({ type }) => type)))];
+  const minimumTickInterval = total / 5;
+  const tickInterval = [5, 10, 15, 30, 60, 120, 300, 600, 900, 1200, 1800, 3600]
+    .find((interval) => interval >= minimumTickInterval) ?? Math.ceil(minimumTickInterval / 3600) * 3600;
+  const ticks = [tickInterval, 2 * tickInterval, 3 * tickInterval]
+    .filter((elapsed) => elapsed <= total * 0.72);
+
+  return (
+    <figure className="weekly-prescription-timeline" aria-label="Workout timeline">
+      <figcaption className="weekly-prescription-timeline-heading">
+        <span aria-hidden="true">Workout timeline</span>
+        <strong><span className="sr-only">Total step time </span>{formatDuration(total)}</strong>
+      </figcaption>
+      <div className="weekly-prescription-plot" aria-hidden="true">
+        {segments.map(({ repetitions, steps }, segmentIndex) => (
+          <div
+            className="weekly-prescription-plot-group"
+            data-repeat={repetitions > 1 ? "" : undefined}
+            style={{ flexGrow: durationBySegment[segmentIndex] }}
+            key={segmentIndex}
+          >
+            {repetitions > 1 ? (
+              <span className="weekly-prescription-repeat-count">{repetitions}×</span>
+            ) : null}
+            {Array.from({ length: repetitions }, (_, repetitionIndex) => (
+              <div className="weekly-prescription-plot-rep" key={repetitionIndex}>
+                {steps.map((step, stepIndex) => (
+                  <span key={stepIndex} data-step={step.type} style={{ flexGrow: step.durationSeconds }} />
+                ))}
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+      <div className="weekly-prescription-scale" aria-hidden="true">
+        <span>0:00</span>
+        {ticks.map((elapsed) => (
+          <span key={elapsed} style={{ left: `${elapsed / total * 100}%` }}>
+            {formatElapsedTime(elapsed)}
+          </span>
+        ))}
+        <span>{formatElapsedTime(total)}</span>
+      </div>
+      <div className="weekly-prescription-legend" aria-hidden="true">
+        {phases.map((phase) => (
+          <span key={phase} data-step={phase}>{stepLabels[phase]}</span>
+        ))}
+      </div>
+    </figure>
+  );
+}
+
 export default function WorkoutSteps({ workout }: { workout: WorkoutPrescription }) {
   const { segments } = workout;
-  const timeline = segments.flatMap(({ repetitions, steps }) =>
-    Array.from({ length: repetitions }, () => steps).flat()
-  );
-  const total = timeline.reduce((seconds, step) => seconds + step.durationSeconds, 0);
 
   return (
     <div className="weekly-prescription">
-      {timeline.length > 1 ? (
-        <div className="weekly-prescription-timeline">
-          <div className="weekly-prescription-strip" aria-hidden="true">
-            {timeline.map((step, index) => (
-              <span key={index} data-step={step.type} style={{ flexGrow: step.durationSeconds }} />
-            ))}
-          </div>
-          <div className="weekly-prescription-scale">
-            <span aria-hidden="true">0 min</span>
-            <span><span className="sr-only">Total step time </span>{formatDuration(total)}</span>
-          </div>
-        </div>
-      ) : null}
+      <WorkoutTimeline segments={segments} />
       <ol className="weekly-prescription-steps" role="list">
         {segments.flatMap(({ repetitions, steps }, segmentIndex) =>
           repetitions === 1 ? (

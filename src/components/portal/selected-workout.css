@@ -147,29 +147,121 @@
   font-variant-numeric: tabular-nums;
 }
 
-.weekly-prescription-strip {
-  display: flex;
-  block-size: 0.875rem;
-  background: var(--course-board);
-}
-
-.weekly-prescription-strip > span {
-  flex-basis: 0;
+.weekly-prescription-timeline {
+  --plot-rule: color-mix(in srgb, var(--course-rule) 60%, var(--course-muted));
+  display: grid;
   min-inline-size: 0;
-  background: var(--course-muted);
-  box-shadow: inset -1px 0 var(--course-board);
+  padding: clamp(0.75rem, 3vw, 1rem);
+  background: var(--course-board);
+  color: var(--course-paper);
 }
 
-.weekly-prescription-strip > [data-step="INTERVAL"] {
-  background: var(--course-signal);
+.weekly-prescription-timeline-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  margin-block-end: 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 
-.weekly-prescription-strip > [data-step="RECOVERY"] {
-  background: var(--course-rule);
+.weekly-prescription-timeline-heading strong {
+  font: 600 1.25rem/1 var(--display-font);
+}
+
+.weekly-prescription-plot,
+.weekly-prescription-plot-group,
+.weekly-prescription-plot-rep {
+  display: flex;
+}
+
+.weekly-prescription-plot {
+  block-size: 3.75rem;
+}
+
+.weekly-prescription-plot:has([data-repeat]) {
+  block-size: 5.25rem;
+}
+
+.weekly-prescription-plot-group,
+.weekly-prescription-plot-rep,
+.weekly-prescription-plot-rep > span {
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
+.weekly-prescription-plot-group {
+  position: relative;
+}
+
+.weekly-prescription-plot-group[data-repeat] {
+  container-type: inline-size;
+  background: color-mix(in srgb, var(--course-board) 88%, var(--course-muted));
+}
+
+.weekly-prescription-plot-group[data-repeat]::after {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--plot-rule);
+  border-block-end: 0;
+  pointer-events: none;
+  content: "";
+}
+
+.weekly-prescription-repeat-count {
+  position: absolute;
+  inset: 0.1875rem 0 auto;
+  color: var(--course-paper);
+  font: 600 1rem/1 var(--display-font);
+  text-align: center;
+  white-space: nowrap;
+}
+
+@container (width < 1.625rem) {
+  .weekly-prescription-repeat-count {
+    display: none;
+  }
+}
+
+.weekly-prescription-plot-rep {
+  align-items: end;
+}
+
+.weekly-prescription-plot-rep > span {
+  block-size: var(--phase-height);
+  background: var(--phase-color);
+  box-shadow: inset -1px 0 color-mix(in srgb, var(--course-board) 75%, transparent);
+}
+
+.weekly-prescription-timeline [data-step="WARMUP"] {
+  --phase-height: 2rem;
+  --phase-color: var(--course-recorded);
+}
+
+.weekly-prescription-timeline [data-step="EASY"] {
+  --phase-height: 1.75rem;
+  --phase-color: var(--course-paper);
+}
+
+.weekly-prescription-timeline [data-step="INTERVAL"] {
+  --phase-height: 3.75rem;
+  --phase-color: var(--course-signal);
+}
+
+.weekly-prescription-timeline [data-step="RECOVERY"] {
+  --phase-height: 0.875rem;
+  --phase-color: var(--plot-rule);
+}
+
+.weekly-prescription-timeline [data-step="COOLDOWN"] {
+  --phase-height: 1.375rem;
+  --phase-color: var(--course-muted);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .weekly-prescription-strip {
+  .weekly-prescription-plot {
     animation: weekly-prescription-reveal 260ms var(--course-ease) both;
   }
 }
@@ -180,12 +272,62 @@
 }
 
 .weekly-prescription-scale {
+  position: relative;
   display: flex;
   justify-content: space-between;
-  gap: 0.5rem;
-  margin-block-start: 0.25rem;
-  color: var(--week-muted);
+  padding-block-start: 0.375rem;
+  border-block-start: 1px solid var(--course-rule);
+  color: var(--course-muted);
   font-size: 0.75rem;
+}
+
+.weekly-prescription-scale span {
+  position: relative;
+}
+
+.weekly-prescription-scale span::before {
+  position: absolute;
+  inset-block-start: -0.375rem;
+  inset-inline-start: 50%;
+  block-size: 0.25rem;
+  border-inline-start: 1px solid var(--course-rule);
+  content: "";
+}
+
+.weekly-prescription-scale span:first-child::before {
+  inset-inline-start: 0;
+}
+
+.weekly-prescription-scale span:last-child::before {
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+}
+
+.weekly-prescription-scale span:not(:first-child, :last-child) {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.weekly-prescription-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.875rem;
+  margin-block-start: 0.75rem;
+  color: var(--course-paper);
+  font-size: 0.75rem;
+}
+
+.weekly-prescription-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.weekly-prescription-legend span::before {
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  background: var(--phase-color);
+  content: "";
 }
 
 .weekly-prescription-steps {
