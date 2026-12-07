@@ -8,6 +8,7 @@ import {
   matchedLongRun,
   runVerdict,
   summarizeHistory,
+  trainingMix,
   weekRange,
 } from "@/components/performance/performance-data";
 
@@ -28,7 +29,8 @@ describe("performance preview history", () => {
     expect(summarizeHistory(weeks)).toMatchObject({
       planned: 30,
       confirmed: 26,
-      unknown: 4,
+      unknown: 3,
+      manualUnverified: 1,
     });
     expect(weeks[0].plan).toBeNull();
     expect(weeks[0].recorded).toMatchObject({
@@ -42,18 +44,20 @@ describe("performance preview history", () => {
     expect(weeks[3].recorded.availability).toBe("partial");
     expect(completionForWeek(weeks[3])).toMatchObject({
       confirmed: 3,
-      unknown: 4,
+      unknown: 3,
+      manualUnverified: 1,
       matched: 0,
       manual: 0,
     });
     expect(completionForWeek(weeks[6])).toMatchObject({
       confirmed: 4,
-      matched: 3,
+      matched: 2,
+      manualMatched: 1,
       manual: 1,
       unconfirmed: 1,
     });
     expect(matchedLongRun(weeks[6])).toMatchObject({
-      confirmed: false,
+      confirmation: null,
       recordedMinutes: 110,
     });
     expect(matchedLongRun(weeks[3])).toBeUndefined();
@@ -66,11 +70,25 @@ describe("performance preview history", () => {
     ).toBe(true);
     expect(summarizeHistory(weeks)).toMatchObject({
       planned: 30,
-      confirmed: 26,
-      unknown: 30,
+      confirmed: 7,
+      manualUnverified: 7,
+      unknown: 23,
     });
     expect(executionForWeeks(weeks).eligible).toHaveLength(0);
     expect(weeks.some(matchedLongRun)).toBe(false);
+  });
+
+  it("preserves a known confirmation without guessing its source", () => {
+    const weeks = createSampleHistory();
+    weeks[7].plan[0].confirmation = "SOURCE_UNKNOWN";
+    expect(completionForWeek(weeks[7])).toMatchObject({
+      confirmed: 5,
+      matched: 3,
+      unknown: 1,
+    });
+    const restricted = applySampleScenario(weeks, "unavailable");
+    expect(restricted[7].plan[0].confirmation).toBe("WITHHELD");
+    expect(restricted[7].plan[2].confirmation).toBe("MANUAL");
   });
 
   it("distinguishes no history from confirmed zero activity", () => {
@@ -117,6 +135,18 @@ describe("performance preview history", () => {
     });
   });
 
+  it("keeps all five prescribed types and distinguishes a missing plan", () => {
+    const weeks = applySampleScenario(createSampleHistory(), "unavailable");
+    expect(trainingMix(weeks[0])).toBeNull();
+    expect(trainingMix(weeks[7])).toEqual({
+      EASY: 40,
+      LONG_RUN: 115,
+      RECOVERY: 35,
+      TEMPO: 30,
+      VO2: 50,
+    });
+  });
+
   it("only withholds the comparison for the metric with a coverage gap", () => {
     const weeks = createSampleHistory();
     const first = weeks[0].recorded;
@@ -136,17 +166,22 @@ describe("performance preview history", () => {
 
   it("keeps unavailable structure verdicts distinct from inapplicable structure", () => {
     const weeks = createSampleHistory();
-    const tempo = weeks[7].plan.find(({ type }) => type === "Tempo");
+    const tempo = weeks[7].plan.find(({ type }) => type === "TEMPO");
     const longRun = matchedLongRun(weeks[7]);
-    tempo.evaluation = { Duration: "As planned" };
-    expect(runVerdict(tempo, "Structure")).toBe("Not enough data");
-    expect(runVerdict(longRun, "Structure")).toBe("Not applicable");
+    tempo.evaluation = {
+      status: "EVALUATED",
+      durationExecution: "ON_TARGET",
+      intensityExecution: "ON_TARGET",
+      structureExecution: "UNKNOWN",
+    };
+    expect(runVerdict(tempo, "Structure")).toBe("UNKNOWN");
+    expect(runVerdict(longRun, "Structure")).toBe("NOT_APPLICABLE");
     expect(
       executionForWeeks(weeks).verdicts.find(
         ({ dimension }) => dimension === "Structure",
       )?.unknown,
     ).toBe(1);
-    tempo.evaluation.Structure = "Not applicable";
+    tempo.evaluation.structureExecution = "NOT_APPLICABLE";
     expect(
       executionForWeeks(weeks).verdicts.find(
         ({ dimension }) => dimension === "Structure",

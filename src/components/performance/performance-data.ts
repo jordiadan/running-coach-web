@@ -1,25 +1,69 @@
 import { addDays, format, startOfWeek, subWeeks } from "date-fns";
 
-export const workoutTypes = ["Easy", "Long run", "Tempo", "Intervals"] as const;
+import type { WorkoutExecutionEvaluation } from "@/lib/portal-api";
+
+export const workoutTypes = [
+  "EASY",
+  "LONG_RUN",
+  "RECOVERY",
+  "TEMPO",
+  "VO2",
+] as const;
 export type WorkoutType = (typeof workoutTypes)[number];
+export const workoutLabels: Record<WorkoutType, string> = {
+  EASY: "Easy",
+  LONG_RUN: "Long run",
+  RECOVERY: "Recovery",
+  TEMPO: "Tempo",
+  VO2: "VO₂ max",
+};
 export type VolumeMetric = "durationMinutes" | "distanceKm" | "runCount";
 
 export const dimensions = ["Duration", "Intensity", "Structure"] as const;
-type Dimension = (typeof dimensions)[number];
-type Verdict =
-  | "As planned"
-  | "Shorter than planned"
-  | "Higher than planned"
-  | "Partly followed"
-  | "Not enough data"
-  | "Not applicable";
-type Evaluation = Partial<Record<Dimension, Verdict>>;
+export type Dimension = (typeof dimensions)[number];
+const verdictFields = {
+  Duration: "durationExecution",
+  Intensity: "intensityExecution",
+  Structure: "structureExecution",
+} as const;
+type Evaluated = Omit<
+  Extract<WorkoutExecutionEvaluation, { status: "EVALUATED" }>,
+  "score"
+>;
+type Evaluation = Evaluated | { status: "INSUFFICIENT_EVIDENCE" };
+type Verdict = Evaluated[(typeof verdictFields)[Dimension]];
 
+export const verdictLabels: Record<Verdict, string> = {
+  ON_TARGET: "As planned",
+  SHORTER: "Shorter than planned",
+  LONGER: "Longer than planned",
+  TOO_HIGH: "Higher than planned",
+  TOO_LOW: "Lower than planned",
+  MIXED: "Mixed",
+  AS_PLANNED: "As planned",
+  PARTIAL: "Partly followed",
+  OFF_PLAN: "Different from plan",
+  UNKNOWN: "Not enough data",
+  NOT_APPLICABLE: "Not applicable",
+};
+
+type Confirmation =
+  | "MANUAL"
+  | "SYNCED_ACTIVITY"
+  | "SOURCE_UNKNOWN"
+  | "WITHHELD"
+  | null;
+export const confirmationLabels: Record<Exclude<Confirmation, null>, string> = {
+  MANUAL: "Confirmed manually",
+  SYNCED_ACTIVITY: "Confirmed by activity",
+  SOURCE_UNKNOWN: "Confirmed · source unknown",
+  WITHHELD: "Confirmation unavailable",
+};
 type SampleRun = {
   day: number;
   type: WorkoutType;
   plannedMinutes: number;
-  confirmed: boolean;
+  confirmation: Confirmation;
   recordedMinutes?: number;
   evaluation?: Evaluation;
   hasPrescribedStructure: boolean;
@@ -53,23 +97,28 @@ export type SampleScenario =
 
 // Local fixtures from PR #24, extended with individual prescriptions and verdicts.
 // An omitted recorded value means unknown; a known zero is represented explicitly.
-const asPlanned: Evaluation = {
-  Duration: "As planned",
-  Intensity: "As planned",
+const asPlanned: Evaluated = {
+  status: "EVALUATED",
+  durationExecution: "ON_TARGET",
+  intensityExecution: "ON_TARGET",
+  structureExecution: "NOT_APPLICABLE",
 };
-const easyHigh: Evaluation = { ...asPlanned, Intensity: "Higher than planned" };
-const structured: Evaluation = { ...asPlanned, Structure: "As planned" };
-const shortened: Evaluation = {
+const easyHigh: Evaluated = { ...asPlanned, intensityExecution: "TOO_HIGH" };
+const structured: Evaluated = {
+  ...asPlanned,
+  structureExecution: "AS_PLANNED",
+};
+const shortened: Evaluated = {
   ...structured,
-  Duration: "Shorter than planned",
-  Structure: "Partly followed",
+  durationExecution: "SHORTER",
+  structureExecution: "PARTIAL",
 };
-const noHeartRate: Evaluation = { ...asPlanned, Intensity: "Not enough data" };
+const noHeartRate: Evaluated = { ...asPlanned, intensityExecution: "UNKNOWN" };
 
 type RunFixture = [
   type: WorkoutType,
   plannedMinutes: number,
-  confirmed: boolean,
+  confirmation: Confirmation,
   recordedMinutes?: number,
   evaluation?: Evaluation,
   hasPrescribedStructure?: boolean,
@@ -83,10 +132,10 @@ const sampleFacts: WeekFixture[] = [
     174,
     3,
     [
-      ["Easy", 34, true, 36, asPlanned],
-      ["Tempo", 40, true, undefined, undefined, true],
-      ["Easy", 34, false],
-      ["Long run", 88, true, 87, asPlanned],
+      ["EASY", 34, "MANUAL", 36, asPlanned],
+      ["TEMPO", 40, "MANUAL", undefined, undefined, true],
+      ["RECOVERY", 34, null],
+      ["LONG_RUN", 88, "SYNCED_ACTIVITY", 87, asPlanned],
     ],
   ],
   [
@@ -94,10 +143,10 @@ const sampleFacts: WeekFixture[] = [
     192,
     4,
     [
-      ["Easy", 36, true, 32, easyHigh],
-      ["Intervals", 42, true, 38, shortened, true],
-      ["Easy", 35, true, 30, asPlanned],
-      ["Long run", 90, true, 92, asPlanned],
+      ["EASY", 36, "SYNCED_ACTIVITY", 32, easyHigh],
+      ["VO2", 42, "SYNCED_ACTIVITY", 38, shortened, true],
+      ["EASY", 35, "SYNCED_ACTIVITY", 30, asPlanned],
+      ["LONG_RUN", 90, "SYNCED_ACTIVITY", 92, asPlanned],
     ],
   ],
   [
@@ -105,10 +154,10 @@ const sampleFacts: WeekFixture[] = [
     177,
     3,
     [
-      ["Easy", 40, true, 35, asPlanned],
-      ["Tempo", 43, false, undefined, undefined, true],
-      ["Easy", 36, true],
-      ["Long run", 96, true, 91, noHeartRate],
+      ["EASY", 40, "SYNCED_ACTIVITY", 35, asPlanned],
+      ["TEMPO", 43, null, undefined, undefined, true],
+      ["RECOVERY", 36, "MANUAL"],
+      ["LONG_RUN", 96, "SYNCED_ACTIVITY", 91, noHeartRate],
     ],
   ],
   [
@@ -116,10 +165,10 @@ const sampleFacts: WeekFixture[] = [
     211,
     4,
     [
-      ["Easy", 40, true, 39, asPlanned],
-      ["Intervals", 48, true, 44, structured, true],
-      ["Easy", 35, true],
-      ["Long run", 105, true, 103, asPlanned],
+      ["EASY", 40, "SYNCED_ACTIVITY", 39, asPlanned],
+      ["VO2", 48, "SYNCED_ACTIVITY", 44, structured, true],
+      ["RECOVERY", 35, "MANUAL"],
+      ["LONG_RUN", 105, "SYNCED_ACTIVITY", 103, asPlanned],
     ],
   ],
   [
@@ -127,17 +176,17 @@ const sampleFacts: WeekFixture[] = [
     181,
     3,
     [
-      ["Easy", 35, true, 34, asPlanned],
+      ["EASY", 35, "SYNCED_ACTIVITY", 34, asPlanned],
       [
-        "Tempo",
+        "TEMPO",
         45,
-        true,
+        "SYNCED_ACTIVITY",
         43,
-        { ...structured, Intensity: "Not enough data" },
+        { ...structured, intensityExecution: "UNKNOWN" },
         true,
       ],
-      ["Easy", 30, false],
-      ["Long run", 95, true, 104],
+      ["RECOVERY", 30, null],
+      ["LONG_RUN", 95, "SYNCED_ACTIVITY", 104],
     ],
   ],
   [
@@ -145,11 +194,11 @@ const sampleFacts: WeekFixture[] = [
     232,
     4,
     [
-      ["Easy", 36, true, 36, asPlanned],
-      ["Intervals", 54, true, 50, structured, true],
-      ["Easy", 36, true, 36, easyHigh],
-      ["Tempo", 34, true, undefined, undefined, true],
-      ["Long run", 112, false, 110, asPlanned],
+      ["EASY", 36, "SYNCED_ACTIVITY", 36, asPlanned],
+      ["VO2", 54, "SYNCED_ACTIVITY", 50, structured, true],
+      ["EASY", 36, "MANUAL", 36, easyHigh],
+      ["TEMPO", 34, "MANUAL", undefined, undefined, true],
+      ["LONG_RUN", 112, null, 110, asPlanned],
     ],
   ],
   [
@@ -157,11 +206,11 @@ const sampleFacts: WeekFixture[] = [
     252,
     5,
     [
-      ["Easy", 40, true, 37, easyHigh],
-      ["Intervals", 50, true, 46, shortened, true],
-      ["Easy", 35, true],
-      ["Tempo", 30, true, 29, structured, true],
-      ["Long run", 115, true, 116, asPlanned],
+      ["EASY", 40, "SYNCED_ACTIVITY", 37, easyHigh],
+      ["VO2", 50, "SYNCED_ACTIVITY", 46, shortened, true],
+      ["RECOVERY", 35, "MANUAL"],
+      ["TEMPO", 30, "SYNCED_ACTIVITY", 29, structured, true],
+      ["LONG_RUN", 115, "SYNCED_ACTIVITY", 116, asPlanned],
     ],
   ],
 ];
@@ -179,7 +228,7 @@ export function createSampleHistory(
             [
               type,
               plannedMinutes,
-              confirmed,
+              confirmation,
               recordedMinutes,
               evaluation,
               hasPrescribedStructure = false,
@@ -189,7 +238,7 @@ export function createSampleHistory(
             day: days[runIndex],
             type,
             plannedMinutes,
-            confirmed,
+            confirmation,
             recordedMinutes,
             evaluation,
             hasPrescribedStructure,
@@ -214,15 +263,26 @@ export function createSampleHistory(
   );
 }
 
-function withoutActivity(plan: PerformanceWeek["plan"]) {
+function withoutActivity(plan: PerformanceWeek["plan"], restrict = false) {
   return (
     plan?.map(
-      ({ day, type, plannedMinutes, confirmed, hasPrescribedStructure }) => ({
+      ({
         day,
         type,
         plannedMinutes,
-        confirmed,
+        confirmation,
         hasPrescribedStructure,
+      }) => ({
+        day,
+        type,
+        plannedMinutes,
+        hasPrescribedStructure,
+        confirmation:
+          restrict &&
+          (confirmation === "SYNCED_ACTIVITY" ||
+            confirmation === "SOURCE_UNKNOWN")
+            ? ("WITHHELD" as const)
+            : confirmation,
       }),
     ) ?? null
   );
@@ -257,7 +317,7 @@ export function applySampleScenario(
     if (scenario === "unavailable") {
       return {
         ...week,
-        plan: withoutActivity(week.plan),
+        plan: withoutActivity(week.plan, true),
         recorded: {
           availability: "restricted",
           reason: "Recorded evidence is unavailable for this source.",
@@ -270,7 +330,7 @@ export function applySampleScenario(
         plan:
           withoutActivity(week.plan ?? weeks[1].plan)?.map((run) => ({
             ...run,
-            confirmed: false,
+            confirmation: null,
           })) ?? null,
         recorded: {
           availability: "available",
@@ -296,48 +356,81 @@ export function applySampleScenario(
 export const hasRecording = (run: SampleRun) =>
   run.recordedMinutes !== undefined;
 
+export type CompletionKind =
+  | "matched"
+  | "manualMatched"
+  | "manual"
+  | "manualUnverified"
+  | "unconfirmed"
+  | "neither"
+  | "unknown";
+
+export const isConfirmed = ({ confirmation }: SampleRun) =>
+  confirmation !== null && confirmation !== "WITHHELD";
+
+export function completionKind(
+  week: PerformanceWeek,
+  run: SampleRun,
+): CompletionKind {
+  if (run.confirmation === "MANUAL") {
+    if (hasRecording(run)) return "manualMatched";
+    return week.recorded.availability === "available"
+      ? "manual"
+      : "manualUnverified";
+  }
+  if (
+    week.recorded.availability !== "available" ||
+    run.confirmation === "SOURCE_UNKNOWN" ||
+    run.confirmation === "WITHHELD"
+  )
+    return "unknown";
+  if (hasRecording(run)) return isConfirmed(run) ? "matched" : "unconfirmed";
+  return isConfirmed(run) ? "unknown" : "neither";
+}
+
+const emptyCompletionCounts = {
+  planned: 0,
+  confirmed: 0,
+  matched: 0,
+  manualMatched: 0,
+  manual: 0,
+  manualUnverified: 0,
+  unconfirmed: 0,
+  neither: 0,
+  unknown: 0,
+};
+
 export function completionForWeek(week: PerformanceWeek) {
   const runs = week.plan ?? [];
-  const confirmed = runs.filter((run) => run.confirmed);
-  return {
-    planned: runs.length,
-    confirmed: confirmed.length,
-    matched: confirmed.filter(hasRecording).length,
-    manual:
-      week.recorded.availability === "available"
-        ? confirmed.filter((run) => !hasRecording(run)).length
-        : 0,
-    unconfirmed: runs.filter((run) => !run.confirmed && hasRecording(run))
-      .length,
-    neither:
-      week.recorded.availability === "available"
-        ? runs.filter((run) => !run.confirmed && !hasRecording(run)).length
-        : 0,
-    unknown: week.recorded.availability === "available" ? 0 : runs.length,
-  };
+  const counts = { ...emptyCompletionCounts, planned: runs.length };
+  for (const run of runs) {
+    counts.confirmed += Number(isConfirmed(run));
+    counts[completionKind(week, run)] += 1;
+  }
+  return counts;
 }
 
 export function summarizeHistory(weeks: PerformanceWeek[]) {
-  const totals = {
-    planned: 0,
-    confirmed: 0,
-    matched: 0,
-    manual: 0,
-    unconfirmed: 0,
-    neither: 0,
-    unknown: 0,
-  };
+  const totals = { ...emptyCompletionCounts };
   for (const week of weeks) {
     const counts = completionForWeek(week);
-    totals.planned += counts.planned;
-    totals.confirmed += counts.confirmed;
-    totals.matched += counts.matched;
-    totals.manual += counts.manual;
-    totals.unconfirmed += counts.unconfirmed;
-    totals.neither += counts.neither;
-    totals.unknown += counts.unknown;
+    for (const metric of Object.keys(totals) as (keyof typeof totals)[]) {
+      totals[metric] += counts[metric];
+    }
   }
   return totals;
+}
+
+export function trainingMix(week: PerformanceWeek) {
+  return (
+    week.plan?.reduce(
+      (totals, run) => {
+        totals[run.type] += run.plannedMinutes;
+        return totals;
+      },
+      { EASY: 0, LONG_RUN: 0, RECOVERY: 0, TEMPO: 0, VO2: 0 },
+    ) ?? null
+  );
 }
 
 export function prescribedMinutes(week: PerformanceWeek) {
@@ -345,31 +438,37 @@ export function prescribedMinutes(week: PerformanceWeek) {
 }
 
 export function matchedLongRun(week: PerformanceWeek) {
-  return week.plan?.find((run) => run.type === "Long run" && hasRecording(run));
+  return week.plan?.find((run) => run.type === "LONG_RUN" && hasRecording(run));
 }
 
 export function runVerdict(run: SampleRun, dimension: Dimension): Verdict {
   if (dimension === "Structure" && !run.hasPrescribedStructure)
-    return "Not applicable";
-  return run.evaluation?.[dimension] ?? "Not enough data";
+    return "NOT_APPLICABLE";
+  return run.evaluation?.status === "EVALUATED"
+    ? run.evaluation[verdictFields[dimension]]
+    : "UNKNOWN";
 }
 
 export function executionForWeeks(weeks: PerformanceWeek[]) {
   const eligible = weeks.flatMap((week) =>
     (week.plan ?? []).filter(hasRecording).map((run) => ({ week, run })),
   );
-  const evaluated = eligible.filter(({ run }) => run.evaluation);
+  const evaluated = eligible.filter(
+    ({ run }) => run.evaluation?.status === "EVALUATED",
+  );
   return {
     eligible,
     evaluated,
     verdicts: dimensions.map((dimension) => {
       const expected = eligible
         .map(({ run }) => runVerdict(run, dimension))
-        .filter((verdict) => verdict !== "Not applicable");
-      const known = expected.filter((verdict) => verdict !== "Not enough data");
+        .filter((verdict) => verdict !== "NOT_APPLICABLE");
+      const known = expected.filter((verdict) => verdict !== "UNKNOWN");
       return {
         dimension,
-        onTarget: known.filter((verdict) => verdict === "As planned").length,
+        onTarget: known.filter(
+          (verdict) => verdict === "ON_TARGET" || verdict === "AS_PLANNED",
+        ).length,
         known: known.length,
         unknown: expected.length - known.length,
       };

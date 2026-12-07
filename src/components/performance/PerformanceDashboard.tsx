@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useRef, useState, type RefObject } from "react";
 import { addDays, format } from "date-fns";
 import {
   ArrowDownRight,
@@ -9,10 +9,13 @@ import {
 import {
   compareFourWeeks,
   completionForWeek,
+  completionKind,
+  confirmationLabels,
   dimensions,
   executionForWeeks,
   formatDuration,
   hasRecording,
+  isConfirmed,
   matchedLongRun,
   metricValue,
   prescribedMinutes,
@@ -22,6 +25,8 @@ import {
   weekDate,
   weekRange,
   workoutTypes,
+  workoutLabels,
+  verdictLabels,
   type PerformanceWeek,
   type VolumeMetric,
 } from "./performance-data";
@@ -29,6 +34,7 @@ import ProgressTrace, {
   ProgressWeekButton,
   type TraceSeries,
 } from "./ProgressTrace";
+import { TrainingComposition, WorkoutExecution } from "./ProgressAnalysis";
 
 const metrics = [
   { id: "durationMinutes", label: "Time", unit: "h", step: 60 },
@@ -37,11 +43,13 @@ const metrics = [
 ] as const;
 
 const statuses = [
-  { id: "matched", label: "Confirmed match" },
+  { id: "matched", label: "Activity confirmed" },
+  { id: "manualMatched", label: "Manual + match" },
   { id: "manual", label: "Manual only" },
+  { id: "manualUnverified", label: "Manual · match unavailable" },
   { id: "unconfirmed", label: "Unconfirmed match" },
   { id: "neither", label: "Neither" },
-  { id: "unknown", label: "Match unavailable" },
+  { id: "unknown", label: "Evidence unavailable" },
 ] as const;
 
 type ChartView = "timeline" | "compare";
@@ -393,7 +401,9 @@ function WeekEvidence({
           {week.plan && <Composition week={week} />}
         </div>
         <div>
-          <h3>Session evidence</h3>
+          <h3 id="progress-session-evidence" tabIndex={-1}>
+            Session evidence
+          </h3>
           {week.plan ? (
             <ul className="progress-sessions">
               {week.plan.map((run) => (
@@ -406,9 +416,13 @@ function WeekEvidence({
                           "EEE d MMM",
                         )}
                       </time>
-                      <h4>{run.type}</h4>
+                      <h4>{workoutLabels[run.type]}</h4>
                     </div>
-                    <span>{run.confirmed ? "Confirmed" : "Unconfirmed"}</span>
+                    <span>
+                      {run.confirmation
+                        ? confirmationLabels[run.confirmation]
+                        : "Unconfirmed"}
+                    </span>
                   </div>
                   <p>
                     {formatDuration(run.plannedMinutes)} prescribed ·{" "}
@@ -418,12 +432,12 @@ function WeekEvidence({
                         ? "No match"
                         : "Match unavailable"}
                   </p>
-                  {run.evaluation ? (
+                  {run.evaluation?.status === "EVALUATED" ? (
                     <dl>
                       {dimensions.map((dimension) => (
                         <div key={dimension}>
                           <dt>{dimension}</dt>
-                          <dd>{runVerdict(run, dimension)}</dd>
+                          <dd>{verdictLabels[runVerdict(run, dimension)]}</dd>
                         </div>
                       ))}
                     </dl>
@@ -449,7 +463,9 @@ function Composition({ week }: { week: PerformanceWeek }) {
   const minutes = prescribedMinutes(week);
   return (
     <div className="progress-composition">
-      <h3>Prescribed training mix</h3>
+      <h3 id="progress-mix-evidence" tabIndex={-1}>
+        Prescribed training mix
+      </h3>
       <ul>
         {workoutTypes.map((type) => {
           const runs = week.plan.filter((run) => run.type === type);
@@ -457,14 +473,13 @@ function Composition({ week }: { week: PerformanceWeek }) {
           const time = runs.reduce((sum, run) => sum + run.plannedMinutes, 0);
           return (
             <li key={type}>
-              <span>{type}</span>
+              <span>{workoutLabels[type]}</span>
               <span className="progress-mix-track" aria-hidden="true">
                 <i style={{ width: `${(time / minutes) * 100}%` }} />
               </span>
               <strong>{formatDuration(time)}</strong>
               <small>
-                {runs.filter((run) => run.confirmed).length}/{runs.length}{" "}
-                confirmed
+                {runs.filter(isConfirmed).length}/{runs.length} confirmed
                 {week.recorded.availability === "available"
                   ? ` · ${runs.filter(hasRecording).length} matched`
                   : " · Match unavailable"}
@@ -588,6 +603,13 @@ function Rhythm({ weeks, selected, select }: WeekSelection) {
           {total.confirmed} / {total.planned}
         </strong>{" "}
         runs confirmed
+        {weeks.some(
+          ({ recorded }) => recorded.availability === "restricted",
+        ) && (
+          <small className="progress-confirmation-note">
+            Only manual confirmations are visible
+          </small>
+        )}
       </p>
       <div
         className="progress-rhythm-grid"
@@ -619,17 +641,7 @@ function Rhythm({ weeks, selected, select }: WeekSelection) {
                 {week.plan ? (
                   Array.from({ length: 7 }, (_, day) => {
                     const run = week.plan.find((item) => item.day === day);
-                    const state = !run
-                      ? "rest"
-                      : week.recorded.availability !== "available"
-                        ? "unknown"
-                        : hasRecording(run)
-                          ? run.confirmed
-                            ? "matched"
-                            : "unconfirmed"
-                          : run.confirmed
-                            ? "manual"
-                            : "neither";
+                    const state = run ? completionKind(week, run) : "rest";
                     return <i key={day} className={`is-${state}`} />;
                   })
                 ) : (
@@ -657,71 +669,6 @@ function Rhythm({ weeks, selected, select }: WeekSelection) {
   );
 }
 
-function Execution({
-  weeks,
-  openWeek,
-}: {
-  weeks: PerformanceWeek[];
-  openWeek: () => void;
-}) {
-  const { eligible, evaluated, verdicts } = executionForWeeks(weeks);
-  return (
-    <section
-      className="progress-execution"
-      aria-labelledby="progress-execution"
-    >
-      <h2 id="progress-execution">Workout execution</h2>
-      {!eligible.length ? (
-        <p>Execution feedback is unavailable in this period.</p>
-      ) : (
-        <>
-          <p className="progress-period-stat">
-            <strong>
-              {evaluated.length} / {eligible.length}
-            </strong>{" "}
-            matched runs reviewed
-            <span className="sr-only"> among runs eligible for evaluation</span>
-          </p>
-          <dl className="progress-verdicts">
-            {verdicts.map(({ dimension, onTarget, known, unknown }) => (
-              <div key={dimension}>
-                <dt>{dimension}</dt>
-                <dd>
-                  <strong>{known > 0 ? `${onTarget}/${known}` : "—"}</strong> on
-                  target{unknown > 0 && <small> · {unknown} unknown</small>}
-                </dd>
-                <span
-                  className="progress-verdict-rail"
-                  aria-hidden="true"
-                  style={
-                    {
-                      "--known": known,
-                      "--target": onTarget,
-                      "--unknown": unknown,
-                    } as CSSProperties
-                  }
-                >
-                  <i />
-                  <i />
-                  <i />
-                </span>
-              </div>
-            ))}
-          </dl>
-          <button
-            type="button"
-            className="progress-link progress-feedback-link"
-            onClick={openWeek}
-          >
-            Selected week’s feedback{" "}
-            <ArrowUpRight size={15} aria-hidden="true" />
-          </button>
-        </>
-      )}
-    </section>
-  );
-}
-
 function Observations({
   weeks,
   revealEvidence,
@@ -731,13 +678,11 @@ function Observations({
 }) {
   const easy = executionForWeeks(weeks).evaluated.filter(
     ({ run }) =>
-      run.type === "Easy" &&
-      !["Not enough data", "Not applicable"].includes(
-        runVerdict(run, "Intensity"),
-      ),
+      run.type === "EASY" &&
+      !["UNKNOWN", "NOT_APPLICABLE"].includes(runVerdict(run, "Intensity")),
   );
   const high = easy.filter(
-    ({ run }) => runVerdict(run, "Intensity") === "Higher than planned",
+    ({ run }) => runVerdict(run, "Intensity") === "TOO_HIGH",
   );
   if (high.length < 2) return null;
   return (
@@ -797,17 +742,18 @@ export default function PerformanceDashboard({
     setSelected(index);
   }
 
-  function revealEvidence(index: number, day?: number) {
+  function revealEvidence(index: number, section: number | "mix" | "sessions") {
     setChartView("timeline");
     select(index);
     requestAnimationFrame(() => {
       const evidence = evidenceRef.current;
       if (!evidence) return;
       evidence.open = true;
-      const target =
-        day === undefined
-          ? evidence.querySelector("summary")
-          : evidence.querySelector<HTMLElement>(`#sample-run-${day}`);
+      const id =
+        typeof section === "number"
+          ? `sample-run-${section}`
+          : `progress-${section === "mix" ? "mix" : "session"}-evidence`;
+      const target = evidence.querySelector<HTMLElement>(`#${id}`);
       target?.focus({ preventScroll: true });
       target?.scrollIntoView?.({ block: "nearest" });
     });
@@ -852,10 +798,23 @@ export default function PerformanceDashboard({
       </div>
       <div className="progress-shell progress-paper">
         <LongRuns weeks={weeks} selected={selected} select={select} />
-        <Observations weeks={weeks} revealEvidence={revealEvidence} />
+        <div className="progress-analysis-pair">
+          <TrainingComposition
+            weeks={weeks}
+            selected={selected}
+            select={select}
+            openWeek={() => revealEvidence(selected, "mix")}
+          />
+          <WorkoutExecution
+            weeks={weeks}
+            selected={selected}
+            select={select}
+            openWeek={() => revealEvidence(selected, "sessions")}
+          />
+        </div>
         <div className="progress-training-detail">
           <Rhythm weeks={weeks} selected={selected} select={select} />
-          <Execution weeks={weeks} openWeek={() => revealEvidence(selected)} />
+          <Observations weeks={weeks} revealEvidence={revealEvidence} />
         </div>
         <details className="progress-future">
           <summary>

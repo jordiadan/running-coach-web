@@ -1,4 +1,10 @@
-import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
+import {
+  useId,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
+import { smoothTrace, traceSegments } from "./trace-geometry";
 
 export type TraceSeries = {
   kind: "recorded" | "prescribed" | "previous" | "long-run";
@@ -59,23 +65,6 @@ export function ProgressWeekButton({
   );
 }
 
-function traceSegments(values: TraceSeries["values"], maximum: number) {
-  const segments: { x: number; y: number }[][] = [];
-  let active: { x: number; y: number }[] = [];
-  for (const [index, value] of values.entries()) {
-    if (value === null) {
-      active = [];
-      continue;
-    }
-    if (!active.length) segments.push(active);
-    active.push({
-      x: ((index + 0.5) / values.length) * 800,
-      y: 200 - (value / maximum) * 200,
-    });
-  }
-  return segments;
-}
-
 export default function ProgressTrace({
   name,
   stops,
@@ -95,6 +84,7 @@ export default function ProgressTrace({
   axisLabel: (value: number) => string;
   shadeLatest?: boolean;
 }) {
+  const gradient = useId();
   const maximum =
     Math.ceil(
       Math.max(
@@ -129,20 +119,34 @@ export default function ProgressTrace({
           </div>
         ))}
         <svg viewBox="0 0 800 200" preserveAspectRatio="none" fill="none">
+          <defs>
+            <linearGradient
+              id={gradient}
+              x1="0"
+              x2="0"
+              y1="0"
+              y2="1"
+              className="progress-area-shade"
+            >
+              <stop offset="0%" stopOpacity=".25" />
+              <stop offset="100%" stopOpacity=".015" />
+            </linearGradient>
+          </defs>
           {series.map(({ kind, values }) => (
             <g key={kind} className={`progress-series is-${kind}`}>
               {traceSegments(values, maximum).map((points) => {
                 const [first] = points;
                 const last = points[points.length - 1];
-                const line = `M${points.map(({ x, y }) => `${x} ${y}`).join(" L")}`;
+                const line = smoothTrace(points);
                 return (
                   <g key={first.x}>
-                    {kind === "recorded" && points.length > 1 && (
-                      <path
-                        className="progress-trace-fill"
-                        d={`${line} L${last.x} 200 L${first.x} 200 Z`}
-                      />
-                    )}
+                    {(kind === "recorded" || kind === "long-run") &&
+                      points.length > 1 && (
+                        <path
+                          fill={`url(#${gradient})`}
+                          d={`${line} L${last.x} 200 L${first.x} 200 Z`}
+                        />
+                      )}
                     <path
                       d={line}
                       className="progress-trace-line"

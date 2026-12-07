@@ -5,6 +5,7 @@ primary_target: src/pages/PerformancePreviewPage.tsx
 related_targets:
   - src/components/performance/PerformanceDashboard.tsx
   - src/components/performance/ProgressTrace.tsx
+  - src/components/performance/ProgressAnalysis.tsx
   - src/components/performance/performance.css
 ---
 
@@ -31,14 +32,22 @@ available run on the same scale. The main and long-run plots share selection.
 Gaps break the trace and never appear as zero. The top story is training
 development. Pace, fitness and race results require their own evidence.
 
-Pair a short, evidence-linked easy-run observation with the weekly rhythm and
-execution verdict visuals. Keep workout details and prescribed composition
-behind the week disclosure. Use a short future concept for comparable timed
-results and identify what evidence it needs. Keep sample scenario controls off
-the main training view, with a clear sample label at the top.
+Pair an evidence-linked easy-run observation with the weekly rhythm. Put two
+selectable eight-week charts on the reading surface. The training composition
+chart stacks prescribed minutes by canonical workout type. Execution charts
+the count of on-target, outside-target, and unknown verdicts for the selected
+dimension. A week with no applicable evidence is a gap. Use the same selection
+as the volume and long-run charts. Disclose selected-week training mix and
+individual verdicts on demand. Confirmation source stays independent from
+activity matching, so a manual confirmation can coexist with a match.
 
+Draw curves through the measured points with shape-preserving interpolation.
+Split each trace at a data gap. Use a restrained sky fade to anchor recorded
+time to zero, softened corners for the plot and rounded caps on the stacks.
 Selection moves a guide rather than moving the page. A quick trace transition
 marks a change of metric or view. Make all week stops selectable with a mouse,
 touch and keyboard. Reduced motion keeps the same values and focus states.
-Empty, partial, source-restricted, zero, loading and error states use the
-same underlying evidence rules.
+
+Timed performance results remain a future concept that requires comparable
+results. Distinguish missing plan, unavailable evidence, and confirmed zero.
+Sample scenarios also cover source restriction, empty, loading and error.

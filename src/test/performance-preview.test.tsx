@@ -121,7 +121,11 @@ describe("performance preview", () => {
       }),
     ).toHaveAccessibleName(/2h 31m recorded/);
     expect(screen.getByText("Recorded unavailable")).toBeVisible();
-    expect(screen.getByText("No plan", { exact: true })).toBeVisible();
+    expect(
+      within(
+        screen.getByRole("region", { name: "Training progression" }),
+      ).getByText("No plan", { exact: true }),
+    ).toBeVisible();
     expect(
       within(timeline()).getAllByRole("button", {
         name: /recorded data unavailable/i,
@@ -150,10 +154,10 @@ describe("performance preview", () => {
     ).toBeVisible();
     expect(
       screen.getByRole("region", { name: "Training rhythm" }),
-    ).toHaveTextContent("26 / 30 runs confirmed");
+    ).toHaveTextContent("7 / 30 runs confirmed");
     expect(
       screen.getByRole("region", { name: "Workout execution" }),
-    ).toHaveTextContent("Execution feedback is unavailable");
+    ).toHaveTextContent("Activity evidence unavailable");
     expect(
       screen.getByRole("region", { name: "Long-run development" }),
     ).toHaveTextContent("No matched long-run evidence");
@@ -186,6 +190,66 @@ describe("performance preview", () => {
     selectSample("loading");
     expect(screen.getByRole("status")).toHaveTextContent(
       "Loading training history…",
+    );
+  });
+
+  it("shows aligned eight-week composition and dimension-specific execution", async () => {
+    renderPreview();
+    const mix = screen.getByRole("group", {
+      name: "Select a week in training composition",
+    });
+    const intensity = screen.getByRole("group", {
+      name: "Select a week in intensity execution",
+    });
+    expect(within(mix).getAllByRole("button")).toHaveLength(8);
+    expect(within(intensity).getAllByRole("button")).toHaveLength(8);
+    expect(
+      within(mix).getByRole("button", { pressed: true }),
+    ).toHaveAccessibleName(/4h 30m prescribed.*Recovery 35m.*VO₂ max 50m/);
+    expect(
+      within(intensity).getByRole("button", { pressed: true }),
+    ).toHaveAccessibleName(/3 of 4 on target/);
+    fireEvent.click(screen.getByRole("button", { name: /^Structure$/ }));
+    const structure = screen.getByRole("group", {
+      name: "Select a week in structure execution",
+    });
+    expect(
+      within(structure).getByRole("button", { pressed: true }),
+    ).toHaveAccessibleName(/1 of 2 on target/);
+    fireEvent.keyDown(
+      within(structure).getByRole("button", { pressed: true }),
+      { key: "Home" },
+    );
+    expect(
+      within(mix).getByRole("button", { pressed: true }),
+    ).toHaveAccessibleName(/No plan/);
+    fireEvent.keyDown(
+      within(structure).getByRole("button", { pressed: true }),
+      { key: "End" },
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Week mix" }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { name: "Prescribed training mix" }),
+      ).toHaveFocus(),
+    );
+  });
+
+  it("shows manual confirmation independently of an available recorded match", () => {
+    renderPreview();
+    fireEvent.keyDown(
+      within(timeline()).getByRole("button", { pressed: true }),
+      { key: "ArrowLeft" },
+    );
+    openWeek();
+    const matches = screen
+      .getAllByText("Confirmed manually")
+      .map((label) => label.closest("li"));
+    expect(
+      matches.some((run) => run?.textContent?.includes("36m matched")),
+    ).toBe(true);
+    expect(matches.some((run) => run?.textContent?.includes("No match"))).toBe(
+      true,
     );
   });
 
