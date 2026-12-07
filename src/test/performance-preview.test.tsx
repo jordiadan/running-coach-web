@@ -1,142 +1,139 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import PerformancePreviewPage from "@/pages/PerformancePreviewPage";
 
 function renderPreview() {
-  return render(
+  render(
     <MemoryRouter>
-      <TooltipProvider>
-        <PerformancePreviewPage />
-      </TooltipProvider>
+      <PerformancePreviewPage />
     </MemoryRouter>,
   );
 }
 
+function selectSample(value: string) {
+  fireEvent.change(screen.getByLabelText("Sample data"), { target: { value } });
+}
+
 describe("performance preview", () => {
-  it("links chart and weekly pattern selection to details and switches metrics", () => {
+  it("links week selection across volume, long runs, completion and composition", () => {
     renderPreview();
-    const detail = screen.getByRole("region", { name: "A closer look" });
-    expect(within(detail).getByText("42.1")).toBeInTheDocument();
-    fireEvent.click(
-      screen.getAllByRole("link", { name: /View .* details/ })[0],
-    );
+    const plot = screen.getByRole("group", {
+      name: /select a week in the volume chart/i,
+    });
+    const tape = screen.getByRole("group", { name: "Weekly plan completion" });
+    const longRuns = screen.getByRole("group", {
+      name: "Select a week in long-run progression",
+    });
+    const composition = screen.getByRole("region", {
+      name: "Training composition",
+    });
     expect(
-      screen.getByRole("heading", { name: "A closer look" }),
-    ).toHaveFocus();
+      within(plot).getByRole("button", { pressed: true }),
+    ).toHaveAccessibleName(/4h 12m recorded.*4h 30m prescribed/);
     fireEvent.click(screen.getByRole("button", { name: "Previous week" }));
-    expect(within(detail).getByText("38.2")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Duration" }));
-    expect(screen.getByRole("button", { name: "Duration" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
     expect(
-      screen.getAllByRole("button", { name: /4h 12m.*Show week details/ }),
-    ).toHaveLength(1);
-    expect(within(detail).getByText("3h 52m")).toBeInTheDocument();
-    expect(screen.getByText("23h 13m")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Runs", exact: true }));
-    expect(screen.getByText("26 runs")).toBeInTheDocument();
-    fireEvent.click(
-      screen.getAllByRole("button", { name: /Explore week of/ })[0],
-    );
+      within(tape).getByRole("button", { pressed: true }),
+    ).toHaveAccessibleName(/4 of 5 confirmed.*matched, unconfirmed/);
     expect(
-      within(detail).getByText("No plan for this week"),
-    ).toBeInTheDocument();
+      within(longRuns).getByRole("button", { pressed: true }),
+    ).toHaveAccessibleName(/1h 50m/);
+    expect(composition).toHaveTextContent("0/1 confirmed · 1 matched");
+
+    fireEvent.keyDown(within(plot).getByRole("button", { pressed: true }), {
+      key: "Home",
+    });
+    expect(within(plot).getByRole("button", { pressed: true })).toHaveFocus();
     expect(
       screen.getByRole("button", { name: "Previous week" }),
     ).toBeDisabled();
+    expect(composition).toHaveTextContent("No plan for the selected week.");
+    fireEvent.click(screen.getByRole("button", { name: "Distance" }));
+    expect(
+      within(plot).getByRole("button", { pressed: true }),
+    ).toHaveAccessibleName(/24.6 km recorded/);
+    expect(
+      within(plot).getAllByRole("button", {
+        name: /recorded data unavailable/i,
+      }),
+    ).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: /^Runs$/ }));
+    expect(
+      within(plot).getAllByRole("button", {
+        name: /recorded data unavailable/i,
+      }),
+    ).toHaveLength(1);
   });
 
-  it("shows unavailable evidence without hiding completion, and recovers from errors", () => {
+  it("shows source restriction while retaining the safe plan and recovers from errors", () => {
     renderPreview();
-    fireEvent.change(screen.getByLabelText("Sample data"), {
-      target: { value: "unavailable" },
-    });
-    expect(screen.getByText("Recorded volume unavailable")).toBeInTheDocument();
+    selectSample("unavailable");
     expect(
-      screen.getByText(/Strava-derived analytics remain gated/),
+      screen.getByText("Recorded evidence is unavailable for this source."),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("region", { name: "Consistency" }),
-    ).toHaveTextContent("87% completion");
-    fireEvent.change(screen.getByLabelText("Sample data"), {
-      target: { value: "error" },
-    });
+      screen.getByRole("region", { name: "Training consistency" }),
+    ).toHaveTextContent("26 / 30 confirmed");
+    expect(
+      screen.getByRole("region", { name: "Workout execution" }),
+    ).toHaveTextContent("Execution feedback is unavailable");
+    expect(
+      screen.getByRole("region", { name: "Long-run progression" }),
+    ).toHaveTextContent("No matched long-run evidence");
+    selectSample("error");
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "History couldn’t load.",
+      "History couldn’t load",
     );
     fireEvent.click(screen.getByRole("button", { name: "Reload sample" }));
     expect(
-      screen.getByRole("heading", { name: "Your running, over time." }),
+      screen.getByRole("heading", { name: "Weekly running" }),
     ).toBeInTheDocument();
   });
 
-  it("provides honest empty, zero and loading states", () => {
+  it("keeps empty, known zero and loading states distinct", () => {
     renderPreview();
-    fireEvent.change(screen.getByLabelText("Sample data"), {
-      target: { value: "empty" },
-    });
-    expect(screen.getByText("Your history starts here.")).toBeInTheDocument();
-    expect(
-      screen.getByRole("region", { name: "Consistency" }),
-    ).not.toHaveTextContent("0% completion");
+    selectSample("empty");
+    expect(screen.getByText("Your history starts here")).toBeInTheDocument();
     fireEvent.click(
       screen.getByRole("button", { name: "Explore sample history" }),
     );
-    fireEvent.change(screen.getByLabelText("Sample data"), {
-      target: { value: "zero" },
-    });
+    selectSample("zero");
     expect(
-      screen.getByRole("region", { name: "Consistency" }),
-    ).toHaveTextContent("0% completion");
+      screen.getByRole("region", { name: "Training consistency" }),
+    ).toHaveTextContent("0 / 34 confirmed");
     expect(
-      screen.getByText(
-        "Activity coverage is available. No runs were recorded this week.",
-      ),
+      screen.getByText("Coverage confirmed. No runs recorded this week."),
     ).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Sample data"), {
-      target: { value: "loading" },
-    });
+    selectSample("loading");
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Loading performance history…",
+      "Loading training history…",
     );
   });
 
-  it("keeps matched, manual and missing evidence distinct across linked selections", () => {
+  it("opens and focuses the exact sample session behind an observation", async () => {
     renderPreview();
-    const detail = screen.getByRole("region", { name: "A closer look" });
-    const pattern = screen.getByRole("group", {
-      name: /Weekly plan completion/,
-    });
-    expect(within(detail).getByRole("img")).toHaveAccessibleName(
-      "4 activity-matched, 1 manual only, 0 not completed",
-    );
-
-    const missingWeek = screen.getByRole("button", {
-      name: /recorded data unavailable.*Show week details/,
-    });
-    fireEvent.click(missingWeek);
+    const observations = screen.getByRole("region", { name: "Observations" });
+    const firstEvidence = within(observations).getAllByRole("button")[0];
+    const date = firstEvidence.textContent;
+    fireEvent.click(firstEvidence);
+    await waitFor(() => expect(document.activeElement).toHaveTextContent(date));
+    expect(document.activeElement).toHaveTextContent("Higher than planned");
     expect(
-      within(detail).getByText("Recorded volume unavailable"),
-    ).toBeInTheDocument();
-    expect(within(detail).getByRole("img")).toHaveAccessibleName(
-      "2 activity-matched, 1 manual only, 1 not completed",
-    );
+      screen.getByText(
+        "A four-week comparison needs complete recorded time in both blocks.",
+      ),
+    ).toBeVisible();
+    selectSample("complete");
     expect(
-      within(pattern).getByRole("button", { pressed: true }),
-    ).toHaveAccessibleName(
-      /3 of 4 completed, 2 activity-matched, 1 manual only/,
-    );
-
-    fireEvent.click(within(pattern).getByRole("button", { name: /no plan/ }));
-    expect(within(detail).getByText("24.6")).toBeInTheDocument();
-    expect(
-      within(detail).getByText("No plan for this week"),
-    ).toBeInTheDocument();
-    expect(screen.getByText("228.8 km")).toBeInTheDocument();
-    expect(missingWeek).toHaveAttribute("aria-pressed", "false");
+      screen.getByText(
+        "14h 36m in the latest four weeks · 11h 34m in the previous four.",
+      ),
+    ).toBeVisible();
   });
 });

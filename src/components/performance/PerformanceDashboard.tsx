@@ -1,336 +1,187 @@
-import { useId, useState } from "react";
-import { format } from "date-fns";
-import { motion, useReducedMotion } from "framer-motion";
 import {
-  Activity,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+} from "react";
+import { addDays, format } from "date-fns";
+import {
   ArrowDownRight,
-  ArrowRight,
   ArrowUpRight,
   Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Clock3,
   Minus,
 } from "lucide-react";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
-import {
+  compareFourWeeks,
+  completionForWeek,
+  dimensions,
+  executionForWeeks,
   formatDuration,
+  hasRecording,
+  matchedLongRun,
   metricValue,
+  prescribedMinutes,
   summarizeHistory,
   weekDate,
   weekRange,
+  workoutTypes,
   type PerformanceWeek,
   type VolumeMetric,
 } from "./performance-data";
 
-type Props = { weeks: PerformanceWeek[]; onExplore: () => void };
-type WeekSelection = {
-  weeks: PerformanceWeek[];
-  selectedIndex: number;
-  onSelect: (index: number) => void;
-};
+const metrics = [
+  { id: "durationMinutes", label: "Time", step: 60 },
+  { id: "distanceKm", label: "Distance", step: 10 },
+  { id: "runCount", label: "Runs", step: 2 },
+] as const;
 
-const metrics: { id: VolumeMetric; label: string; unit: string }[] = [
-  { id: "distanceKm", label: "Distance", unit: "km" },
-  { id: "durationMinutes", label: "Duration", unit: "min" },
-  { id: "runCount", label: "Runs", unit: "runs" },
-];
-const ease = [0.16, 1, 0.3, 1] as const;
+const statuses = [
+  { id: "matched", label: "Confirmed and matched" },
+  { id: "manual", label: "Manual only" },
+  { id: "unconfirmed", label: "Matched, unconfirmed" },
+  { id: "neither", label: "Neither" },
+  { id: "unknown", label: "Match status unavailable" },
+] as const;
 
-function WeekDetailLink({ week }: { week: PerformanceWeek }) {
-  return (
-    <a
-      className="mobile-detail-link"
-      href="#detail-heading"
-      onClick={() =>
-        document
-          .getElementById("detail-heading")
-          ?.focus({ preventScroll: true })
-      }
-    >
-      View {weekRange(week.weekStartDate)} details
-      <ArrowRight size={15} aria-hidden="true" />
-    </a>
-  );
+function metricReading(week: PerformanceWeek, metric: VolumeMetric) {
+  return week.recorded.availability === "available"
+    ? week.recorded[metric]
+    : null;
 }
 
-function sessionState(
-  plan: NonNullable<PerformanceWeek["plan"]>,
+function trackStyle(percent: number) {
+  return { "--value": `${percent}%` } as CSSProperties;
+}
+
+function handleWeekKeys(
+  event: KeyboardEvent<HTMLButtonElement>,
   index: number,
+  last: number,
+  select: (index: number) => void,
 ) {
-  return index < plan.matched
-    ? "matched"
-    : index < plan.completed
-      ? "manual"
-      : "remaining";
+  const destinations = {
+    ArrowLeft: index - 1,
+    ArrowRight: index + 1,
+    Home: 0,
+    End: last,
+  };
+  if (!(event.key in destinations)) return;
+  event.preventDefault();
+  const next = Math.max(0, Math.min(last, destinations[event.key]));
+  const buttons =
+    event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>(
+      "button",
+    );
+  select(next);
+  buttons?.[next]?.focus();
 }
 
-function CompletionSummary({ weeks, selectedIndex, onSelect }: WeekSelection) {
-  const summary = summarizeHistory(weeks);
-  const maxSessions = Math.max(
-    1,
-    ...weeks.map((week) => week.plan?.planned ?? 0),
-  );
-  return (
-    <section
-      className="completion-summary"
-      aria-labelledby="consistency-heading"
-    >
-      <div className="consistency-overview">
-        <h2 id="consistency-heading">Consistency</h2>
-        {summary.completionPercent === null ? (
-          <p className="completion-empty">No plans to compare yet.</p>
-        ) : (
-          <>
-            <p className="completion-percent">
-              <strong>
-                {summary.completionPercent}
-                <span>%</span>
-              </strong>{" "}
-              <span>completion</span>
-            </p>
-            <p className="completion-count">
-              <strong>
-                {summary.completed} / {summary.planned}
-              </strong>{" "}
-              planned runs
-            </p>
-          </>
-        )}
-      </div>
-      <div className="week-rhythm">
-        <div className="rhythm-heading">
-          <h3>Week by week</h3>
-          <span>{summary.plannedWeeks} weeks with a plan</span>
-        </div>
-        <div
-          className="rhythm-weeks"
-          role="group"
-          aria-label="Weekly plan completion; select a week for details"
-        >
-          {weeks.map((week, index) => {
-            const plan = week.plan;
-            return (
-              <button
-                key={week.weekStartDate}
-                type="button"
-                className={cn(
-                  "rhythm-week",
-                  selectedIndex === index && "is-selected",
-                )}
-                aria-pressed={selectedIndex === index}
-                aria-controls="selected-week-detail"
-                aria-label={`Explore week of ${format(weekDate(week.weekStartDate), "d MMM")}: ${plan ? `${plan.completed} of ${plan.planned} completed, ${plan.matched} activity-matched, ${plan.completed - plan.matched} manual only` : "no plan"}`}
-                onClick={() => onSelect(index)}
-              >
-                <span
-                  className={cn("rhythm-stack", !plan && "no-plan-stack")}
-                  aria-hidden="true"
-                >
-                  {plan ? (
-                    Array.from({ length: maxSessions }, (_, slot) => {
-                      const sessionIndex = slot - (maxSessions - plan.planned);
-                      return (
-                        <span
-                          key={slot}
-                          className={
-                            sessionIndex < 0
-                              ? "rhythm-spacer"
-                              : `rhythm-cell session-${sessionState(plan, sessionIndex)}`
-                          }
-                        >
-                          {sessionIndex >= 0 &&
-                            sessionState(plan, sessionIndex) === "manual" && (
-                              <Check size={11} />
-                            )}
-                          {sessionIndex >= 0 &&
-                            sessionState(plan, sessionIndex) ===
-                              "remaining" && <Minus size={10} />}
-                        </span>
-                      );
-                    })
-                  ) : (
-                    <Minus size={16} />
-                  )}
-                </span>
-                <span className="rhythm-count" aria-hidden="true">
-                  {plan ? (
-                    <>
-                      {plan.completed}
-                      <span>/{plan.planned}</span>
-                    </>
-                  ) : (
-                    "No plan"
-                  )}
-                </span>
-                <span className="rhythm-date" aria-hidden="true">
-                  {format(weekDate(week.weekStartDate), "d MMM")}
-                </span>
-                <span className="rhythm-selection" aria-hidden="true" />
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      <div className="consistency-footer">
-        <dl className="completion-legend">
-          <div>
-            <dt>
-              <span className="legend-dot matched-dot" />
-              Activity-matched
-            </dt>
-            <dd>{summary.matched}</dd>
-          </div>
-          <div>
-            <dt>
-              <span className="legend-dot manual-dot">
-                <Check size={7} aria-hidden="true" />
-              </span>
-              Manual only
-            </dt>
-            <dd>{summary.manualOnly}</dd>
-          </div>
-          <div>
-            <dt>
-              <span className="legend-dot remaining-dot" />
-              Not completed
-            </dt>
-            <dd>{summary.planned - summary.completed}</dd>
-          </div>
-        </dl>
-        {weeks.length > summary.plannedWeeks && (
-          <p>
-            {weeks.length - summary.plannedWeeks}{" "}
-            {weeks.length - summary.plannedWeeks === 1 ? "week" : "weeks"}{" "}
-            without a plan excluded
-          </p>
-        )}
-      </div>
-    </section>
-  );
-}
-
-function VolumeChart({
+function VolumePlot({
   weeks,
+  selected,
   metric,
-  selectedIndex,
-  onSelect,
-}: WeekSelection & { metric: VolumeMetric }) {
-  const reducedMotion = useReducedMotion();
-  const selectionId = useId();
-  const maximum = Math.max(
+  select,
+}: {
+  weeks: PerformanceWeek[];
+  selected: number;
+  metric: VolumeMetric;
+  select: (index: number) => void;
+}) {
+  const step = metrics.find(({ id }) => id === metric).step;
+  const highest = Math.max(
+    step * 3,
     ...weeks.map((week) =>
-      week.recorded.availability === "available" ? week.recorded[metric] : 0,
+      Math.max(
+        metricReading(week, metric) ?? 0,
+        metric === "durationMinutes" ? (prescribedMinutes(week) ?? 0) : 0,
+      ),
     ),
   );
-  const step =
-    metric === "distanceKm" ? 15 : metric === "durationMinutes" ? 90 : 2;
-  const ceiling = Math.max(step * 3, Math.ceil(maximum / step) * step);
+  const top = Math.ceil(highest / step) * step;
+  const ticks = Array.from(
+    { length: top / step + 1 },
+    (_, index) => top - index * step,
+  );
+  const position = (value: number) => (value / top) * 100;
+  const unit = { durationMinutes: "h", distanceKm: "km", runCount: "runs" }[
+    metric
+  ];
+
   return (
-    <div
-      className="volume-chart"
-      aria-label={`Weekly recorded ${metrics.find((item) => item.id === metric).label.toLowerCase()}; select a week for details`}
-    >
-      <div className="chart-grid" aria-hidden="true">
-        {[3, 2, 1, 0].map((line) => (
-          <div key={line} style={{ bottom: `${(line / 3) * 100}%` }}>
-            <span>{Math.round((ceiling * line) / 3)}</span>
+    <div className="progress-plot">
+      <div className="progress-gridlines" aria-hidden="true">
+        {ticks.map((tick) => (
+          <div key={tick} style={trackStyle(position(tick))}>
+            <span>
+              {metric === "durationMinutes" ? tick / 60 : tick}
+              {tick === top && ` ${unit}`}
+            </span>
           </div>
         ))}
       </div>
-      <div className="chart-columns">
+      <div
+        role="group"
+        aria-label="Select a week in the volume chart"
+        className="progress-columns"
+      >
         {weeks.map((week, index) => {
-          const available = week.recorded.availability === "available";
-          const value =
+          const value = metricReading(week, metric);
+          const planned =
+            metric === "durationMinutes" ? prescribedMinutes(week) : null;
+          const additional =
+            metric === "durationMinutes" &&
             week.recorded.availability === "available"
-              ? week.recorded[metric]
+              ? week.recorded.additionalMinutes
               : null;
-          const selected = selectedIndex === index;
-          const scale = value === 0 ? 0.007 : (value ?? 0) / ceiling;
+          const date = weekDate(week.weekStartDate);
           return (
-            <Tooltip key={week.weekStartDate} delayDuration={180}>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  className={cn(
-                    "chart-column",
-                    selected && "is-selected",
-                    !available && "is-unavailable",
-                  )}
-                  aria-pressed={selected}
-                  aria-controls="selected-week-detail"
-                  aria-label={`${weekRange(week.weekStartDate)}: ${available ? metricValue(value, metric) : "recorded data unavailable"}. Show week details.`}
-                  onClick={() => onSelect(index)}
-                >
-                  {selected && (
-                    <motion.span
-                      className="column-highlight"
-                      layoutId={reducedMotion ? undefined : selectionId}
-                      transition={{ duration: reducedMotion ? 0 : 0.3, ease }}
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span className="column-plot" aria-hidden="true">
-                    {available ? (
-                      <>
-                        <motion.span
-                          className={cn(
-                            "volume-bar",
-                            value === 0 && "zero-bar",
-                          )}
-                          initial={false}
-                          animate={{ scaleY: scale }}
-                          transition={{
-                            duration: reducedMotion ? 0 : 0.45,
-                            ease,
-                          }}
-                        />
-                        <motion.span
-                          className="bar-value-position"
-                          initial={false}
-                          animate={{ y: `${(1 - scale) * 100}%` }}
-                          transition={{
-                            duration: reducedMotion ? 0 : 0.45,
-                            ease,
-                          }}
-                        >
-                          <span className="bar-value">
-                            {metric === "distanceKm"
-                              ? value.toFixed(1)
-                              : metric === "durationMinutes"
-                                ? formatDuration(value)
-                                : value}
-                          </span>
-                        </motion.span>
-                      </>
-                    ) : (
-                      <span className="unavailable-bar">
-                        <Minus size={16} />
-                      </span>
+            <button
+              type="button"
+              key={week.weekStartDate}
+              className="progress-column"
+              aria-pressed={selected === index}
+              tabIndex={selected === index ? 0 : -1}
+              aria-label={`${weekRange(week.weekStartDate)}. ${value === null ? "Recorded data unavailable" : `${metricValue(value, metric)} recorded`}.${planned === null ? "" : ` ${formatDuration(planned)} prescribed.`}`}
+              onClick={() => select(index)}
+              onKeyDown={(event) =>
+                handleWeekKeys(event, index, weeks.length - 1, select)
+              }
+            >
+              <span className="progress-bar-slot" aria-hidden="true">
+                <span className="progress-guide" />
+                {value === null ? (
+                  <span className="progress-gap">
+                    <Minus />
+                  </span>
+                ) : (
+                  <span
+                    className="progress-bar"
+                    data-zero={value === 0}
+                    style={trackStyle(position(value))}
+                  >
+                    {additional > 0 && (
+                      <span
+                        className="progress-bar-extra"
+                        style={trackStyle((additional / value) * 100)}
+                      />
                     )}
                   </span>
-                  <span className="column-date" aria-hidden="true">
-                    <span>{format(weekDate(week.weekStartDate), "d")}</span>
-                    <span>{format(weekDate(week.weekStartDate), "MMM")}</span>
-                  </span>
-                  <span className="column-selection" aria-hidden="true" />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="top" className="performance-tooltip">
-                <strong>{weekRange(week.weekStartDate)}</strong>
-                <span>
-                  {available
-                    ? metricValue(value, metric)
-                    : "Recorded data unavailable"}
-                </span>
-              </TooltipContent>
-            </Tooltip>
+                )}
+                {planned !== null && (
+                  <span
+                    className="progress-prescribed"
+                    style={trackStyle(position(planned))}
+                  />
+                )}
+              </span>
+              <span className="progress-date" aria-hidden="true">
+                <span>{format(date, "d")}</span>
+                <span>{format(date, "MMM")}</span>
+              </span>
+            </button>
           );
         })}
       </div>
@@ -338,355 +189,709 @@ function VolumeChart({
   );
 }
 
-function WeekDetail({
-  weeks,
+function WeekReadout({
+  week,
   metric,
-  selectedIndex,
-  onSelect,
-}: WeekSelection & { metric: VolumeMetric }) {
-  const reducedMotion = useReducedMotion();
-  const week = weeks[selectedIndex];
-  const recorded = week.recorded;
-  const plan = week.plan;
-  const previousRecorded = weeks[selectedIndex - 1]?.recorded;
-  const change =
-    recorded.availability === "available" &&
-    previousRecorded?.availability === "available" &&
-    previousRecorded.distanceKm > 0
-      ? ((recorded.distanceKm - previousRecorded.distanceKm) /
-          previousRecorded.distanceKm) *
-        100
-      : null;
+  selected,
+  last,
+  select,
+  onEvidence,
+}: {
+  week: PerformanceWeek;
+  metric: VolumeMetric;
+  selected: number;
+  last: number;
+  select: (index: number) => void;
+  onEvidence: () => void;
+}) {
+  const { recorded } = week;
+  const value = metricReading(week, metric);
+  const planned = prescribedMinutes(week);
+  const completion = completionForWeek(week);
   return (
-    <section
-      id="selected-week-detail"
-      className="week-detail"
-      aria-labelledby="detail-heading"
-    >
-      <div className="section-heading">
-        <h2 id="detail-heading" tabIndex={-1}>
-          A closer look
-        </h2>
-        <div className="week-controls">
+    <section className="progress-readout" aria-labelledby="progress-week">
+      <div className="progress-readout-heading">
+        <h2 id="progress-week">{weekRange(week.weekStartDate)}</h2>
+        <div className="progress-arrows">
           <button
             type="button"
             aria-label="Previous week"
-            disabled={selectedIndex === 0}
-            onClick={() => onSelect(selectedIndex - 1)}
+            disabled={selected === 0}
+            onClick={() => select(selected - 1)}
           >
-            <ChevronLeft size={17} />
+            <ChevronLeft size={18} aria-hidden="true" />
           </button>
           <button
             type="button"
             aria-label="Next week"
-            disabled={selectedIndex === weeks.length - 1}
-            onClick={() => onSelect(selectedIndex + 1)}
+            disabled={selected === last}
+            onClick={() => select(selected + 1)}
           >
-            <ChevronRight size={17} />
+            <ChevronRight size={18} aria-hidden="true" />
           </button>
         </div>
       </div>
-      <div className="week-detail-live" aria-live="polite" aria-atomic="true">
-        <motion.div
-          key={`${week.weekStartDate}-${metric}-${recorded.availability}-${plan?.completed}`}
-          className="week-detail-content"
-          initial={reducedMotion ? false : { opacity: 0.45, y: 5 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: reducedMotion ? 0 : 0.25, ease }}
-        >
-          <p className="detail-date">
-            <span className="detail-date-mark" aria-hidden="true" />
-            {weekRange(week.weekStartDate)}
-          </p>
-          {recorded.availability === "available" ? (
-            <>
-              <div
-                className={cn(
-                  "detail-distance",
-                  metric === "durationMinutes" && "detail-duration",
-                )}
-              >
-                <strong>
-                  {metric === "durationMinutes"
-                    ? formatDuration(recorded.durationMinutes)
-                    : metric === "distanceKm"
-                      ? recorded.distanceKm.toFixed(1)
-                      : recorded.runCount}
-                </strong>
-                <span>
-                  {metric === "distanceKm"
-                    ? "km"
-                    : metric === "runCount"
-                      ? recorded.runCount === 1
-                        ? "run"
-                        : "runs"
-                      : null}
-                  <span>recorded</span>
-                </span>
-              </div>
-              <div className="detail-change-slot">
-                {change !== null && metric === "distanceKm" && (
-                  <p className="volume-change">
-                    {change >= 0 ? (
-                      <ArrowUpRight size={15} aria-hidden="true" />
-                    ) : (
-                      <ArrowDownRight size={15} aria-hidden="true" />
-                    )}
-                    <strong>
-                      {change >= 0 ? "+" : "−"}
-                      {Math.abs(change).toFixed(1)}%
-                    </strong>
-                    <span>vs previous week</span>
-                  </p>
-                )}
-              </div>
-              <dl className="detail-recorded">
-                {metric !== "durationMinutes" && (
-                  <div>
-                    <dt>
-                      <Clock3 size={13} aria-hidden="true" />
-                      Running time
-                    </dt>
-                    <dd>{formatDuration(recorded.durationMinutes)}</dd>
-                  </div>
-                )}
-                {metric !== "runCount" && (
-                  <div>
-                    <dt>
-                      <Activity size={13} aria-hidden="true" />
-                      Recorded runs
-                    </dt>
-                    <dd>{recorded.runCount}</dd>
-                  </div>
-                )}
-                {metric !== "distanceKm" && (
-                  <div>
-                    <dt>Distance</dt>
-                    <dd>{recorded.distanceKm.toFixed(1)} km</dd>
-                  </div>
-                )}
-              </dl>
-              {recorded.runCount === 0 && (
-                <p className="detail-note">
-                  Activity coverage is available. No runs were recorded this
-                  week.
-                </p>
-              )}
-            </>
-          ) : (
-            <div className="detail-unavailable">
-              <Minus size={24} aria-hidden="true" />
-              <h3>Recorded volume unavailable</h3>
-              <p>{recorded.reason}</p>
+      <div
+        className="progress-readout-update"
+        key={`${week.weekStartDate}-${metric}`}
+      >
+        <dl className="progress-measures">
+          <div>
+            <dt>
+              {metric === "durationMinutes"
+                ? "Recorded time"
+                : metric === "distanceKm"
+                  ? "Recorded distance"
+                  : "Recorded runs"}
+            </dt>
+            <dd>
+              {value === null ? "Unavailable" : metricValue(value, metric)}
+            </dd>
+          </div>
+          {metric === "durationMinutes" && (
+            <div>
+              <dt>Prescribed time</dt>
+              <dd>{planned === null ? "No plan" : formatDuration(planned)}</dd>
             </div>
           )}
-          <div className="detail-plan">
-            {plan ? (
-              <>
-                <div className="detail-plan-heading">
-                  <h3>Planned runs</h3>
-                  <span>
-                    <strong>{plan.completed}</strong> / {plan.planned} completed
-                  </span>
-                </div>
-                <div
-                  className="session-marks"
-                  role="img"
-                  aria-label={`${plan.matched} activity-matched, ${plan.completed - plan.matched} manual only, ${plan.planned - plan.completed} not completed`}
-                >
-                  {Array.from({ length: plan.planned }, (_, index) => (
-                    <span
-                      key={index}
-                      className={`session-${sessionState(plan, index)}`}
-                    >
-                      {index < plan.matched ? (
-                        <Activity size={17} />
-                      ) : index < plan.completed ? (
-                        <Check size={17} />
-                      ) : (
-                        <Minus size={17} />
-                      )}
-                    </span>
-                  ))}
-                </div>
-                <p className="session-caption">
-                  <span>
-                    <span className="legend-dot matched-dot" />
-                    {plan.matched} matched
-                  </span>
-                  <span>
-                    <span className="legend-dot manual-dot" />
-                    {plan.completed - plan.matched} manual only
-                  </span>
-                </p>
-              </>
-            ) : (
-              <>
-                <h3>No plan for this week</h3>
-                <p className="detail-note">
-                  Recorded runs count toward volume. No completion calculated.
-                </p>
-              </>
-            )}
-          </div>
-        </motion.div>
+        </dl>
+        {recorded.availability !== "available" ? (
+          <p className="progress-readout-note">{recorded.reason}</p>
+        ) : value === null ? (
+          <p className="progress-readout-note">
+            Some recorded runs are missing distance.
+          </p>
+        ) : recorded.runCount === 0 ? (
+          <p className="progress-readout-note">
+            Coverage confirmed. No runs recorded this week.
+          </p>
+        ) : planned === null ? (
+          <p className="progress-readout-note">
+            No plan for this week. A matched breakdown is unavailable.
+          </p>
+        ) : null}
+        {recorded.availability === "available" &&
+          metric === "durationMinutes" &&
+          recorded.matchedMinutes !== null && (
+            <dl className="progress-breakdown">
+              <div>
+                <dt>
+                  <i className="progress-key is-recorded" />
+                  Matched to plan
+                </dt>
+                <dd>{formatDuration(recorded.matchedMinutes)}</dd>
+              </div>
+              <div>
+                <dt>
+                  <i className="progress-key is-extra" />
+                  Additional running
+                </dt>
+                <dd>{formatDuration(recorded.additionalMinutes)}</dd>
+              </div>
+            </dl>
+          )}
+        {recorded.availability === "available" &&
+          metric !== "durationMinutes" && (
+            <dl className="progress-breakdown">
+              {metrics
+                .filter(({ id }) => id !== metric)
+                .map(({ id, label }) => (
+                  <div key={id}>
+                    <dt>Recorded {label.toLowerCase()}</dt>
+                    <dd>
+                      {recorded[id] === null
+                        ? "Unavailable"
+                        : metricValue(recorded[id], id)}
+                    </dd>
+                  </div>
+                ))}
+            </dl>
+          )}
       </div>
-      <p className="detail-source">
-        <span className="source-mark" aria-hidden="true">
-          i
-        </span>
-        {recorded.availability === "available"
-          ? "Synthetic Intervals.icu sample"
-          : "Synthetic sample · totals unavailable"}
-      </p>
+      {week.plan && (
+        <button
+          className="progress-text-link"
+          type="button"
+          onClick={onEvidence}
+        >
+          {completion.confirmed} of {completion.planned} runs confirmed{" "}
+          <ArrowDownRight size={17} aria-hidden="true" />
+        </button>
+      )}
     </section>
   );
 }
 
-export default function PerformanceDashboard({ weeks, onExplore }: Props) {
-  const [metric, setMetric] = useState<VolumeMetric>("distanceKm");
-  const [selectedIndex, setSelectedIndex] = useState(weeks.length - 1);
-  const reducedMotion = useReducedMotion();
-  const switchId = useId();
-  const summary = summarizeHistory(weeks);
-  const hasHistory = summary.coveredWeeks > 0 || summary.plannedWeeks > 0;
-  const total = weeks.reduce(
-    (sum, week) =>
-      sum +
-      (week.recorded.availability === "available" ? week.recorded[metric] : 0),
-    0,
+function Consistency({
+  weeks,
+  selected,
+  select,
+}: {
+  weeks: PerformanceWeek[];
+  selected: number;
+  select: (index: number) => void;
+}) {
+  const total = summarizeHistory(weeks);
+  return (
+    <section
+      className="progress-section progress-consistency"
+      aria-labelledby="progress-consistency"
+    >
+      <div className="progress-section-heading">
+        <h2 id="progress-consistency">Training consistency</h2>
+        <p>
+          Confirmed runs across {weeks.filter((week) => week.plan).length} weeks
+          with a plan.
+        </p>
+      </div>
+      <div className="progress-consistency-body">
+        <p className="progress-fraction">
+          <strong>{total.confirmed}</strong>
+          <span> / {total.planned} confirmed</span>
+        </p>
+        <div
+          className="progress-tape"
+          role="group"
+          aria-label="Weekly plan completion"
+        >
+          {weeks.map((week, index) => {
+            const counts = completionForWeek(week);
+            return (
+              <button
+                type="button"
+                key={week.weekStartDate}
+                tabIndex={index === selected ? 0 : -1}
+                aria-pressed={index === selected}
+                aria-label={`${weekRange(week.weekStartDate)}. ${
+                  week.plan
+                    ? `${counts.confirmed} of ${counts.planned} confirmed. ${statuses
+                        .filter(({ id }) => counts[id])
+                        .map(
+                          ({ id, label }) =>
+                            `${counts[id]} ${label.toLowerCase()}`,
+                        )
+                        .join(", ")}`
+                    : "No plan"
+                }`}
+                onKeyDown={(event) =>
+                  handleWeekKeys(event, index, weeks.length - 1, select)
+                }
+                onClick={() => select(index)}
+              >
+                <span className="progress-tape-marks" aria-hidden="true">
+                  {week.plan ? (
+                    statuses.flatMap(({ id }) =>
+                      Array.from({ length: counts[id] }, (_, slot) => (
+                        <i
+                          className={`progress-mark is-${id}`}
+                          key={`${id}-${slot}`}
+                        >
+                          {id === "matched" ||
+                          id === "manual" ||
+                          (id === "unknown" && slot < counts.confirmed) ? (
+                            <Check />
+                          ) : null}
+                        </i>
+                      )),
+                    )
+                  ) : (
+                    <Minus size={16} />
+                  )}
+                </span>
+                <span className="progress-week-short" aria-hidden="true">
+                  {format(weekDate(week.weekStartDate), "d MMM")}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <ul className="progress-status-key">
+          {statuses.map(
+            ({ id, label }) =>
+              total[id] > 0 && (
+                <li key={id}>
+                  <i className={`progress-mark is-${id}`}>
+                    {id === "matched" || id === "manual" ? (
+                      <Check aria-hidden="true" />
+                    ) : null}
+                  </i>
+                  {label} <strong>{total[id]}</strong>
+                </li>
+              ),
+          )}
+        </ul>
+      </div>
+    </section>
   );
+}
+
+function LongRuns({
+  weeks,
+  selected,
+  select,
+}: {
+  weeks: PerformanceWeek[];
+  selected: number;
+  select: (index: number) => void;
+}) {
+  const runs = weeks.map(matchedLongRun);
+  const selectedRun = runs[selected];
+  const values = runs.map((run) => run?.recordedMinutes ?? null);
+  const scale = 120;
+  const x = (index: number) => 50 + index * 100;
+  const y = (minutes: number) => 100 - (minutes / scale) * 100;
+  return (
+    <section
+      className="progress-section progress-long"
+      aria-labelledby="progress-long"
+    >
+      <div className="progress-section-heading">
+        <h2 id="progress-long">Long-run progression</h2>
+        <p>Recorded time for matched, prescribed long runs.</p>
+      </div>
+      <div>
+        {values.every((value) => value === null) ? (
+          <p className="progress-muted">
+            No matched long-run evidence in this period.
+          </p>
+        ) : (
+          <>
+            <div className="progress-long-reading" aria-live="polite">
+              <span>{weekRange(weeks[selected].weekStartDate)}</span>
+              <strong>
+                {selectedRun
+                  ? formatDuration(selectedRun.recordedMinutes)
+                  : "No matched long run"}
+              </strong>
+              {selectedRun && (
+                <span>
+                  {formatDuration(selectedRun.plannedMinutes)} prescribed
+                </span>
+              )}
+            </div>
+            <div className="progress-long-course">
+              <div className="progress-gridlines" aria-hidden="true">
+                {[120, 60, 0].map((tick) => (
+                  <div key={tick} style={trackStyle((tick / scale) * 100)}>
+                    <span>{tick === 0 ? "0" : `${tick / 60}h`}</span>
+                  </div>
+                ))}
+              </div>
+              <svg
+                viewBox="0 0 800 100"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                {values.map(
+                  (value, index) =>
+                    value !== null &&
+                    index > 0 &&
+                    values[index - 1] !== null && (
+                      <line
+                        key={index}
+                        x1={x(index - 1)}
+                        y1={y(values[index - 1])}
+                        x2={x(index)}
+                        y2={y(value)}
+                        vectorEffect="non-scaling-stroke"
+                      />
+                    ),
+                )}
+              </svg>
+              <div
+                className="progress-columns"
+                role="group"
+                aria-label="Select a week in long-run progression"
+              >
+                {values.map((value, index) => (
+                  <button
+                    type="button"
+                    className="progress-long-point"
+                    key={weeks[index].weekStartDate}
+                    aria-pressed={index === selected}
+                    tabIndex={index === selected ? 0 : -1}
+                    aria-label={`${weekRange(weeks[index].weekStartDate)}. ${value === null ? "No matched long run" : formatDuration(value)}`}
+                    onKeyDown={(event) =>
+                      handleWeekKeys(event, index, weeks.length - 1, select)
+                    }
+                    onClick={() => select(index)}
+                  >
+                    <span
+                      className="progress-long-dot-field"
+                      aria-hidden="true"
+                    >
+                      {value === null ? (
+                        <Minus size={12} />
+                      ) : (
+                        <i style={trackStyle((value / scale) * 100)} />
+                      )}
+                    </span>
+                    <span className="progress-week-short" aria-hidden="true">
+                      {format(weekDate(weeks[index].weekStartDate), "d MMM")}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function Execution({
+  weeks,
+  week,
+  evidenceRef,
+}: {
+  weeks: PerformanceWeek[];
+  week: PerformanceWeek;
+  evidenceRef: React.RefObject<HTMLDetailsElement>;
+}) {
+  const execution = executionForWeeks(weeks);
+  const sessions = week.plan ?? [];
+  return (
+    <section
+      className="progress-section progress-execution"
+      aria-labelledby="progress-execution"
+    >
+      <div className="progress-section-heading">
+        <h2 id="progress-execution">Workout execution</h2>
+        <p>
+          {execution.evaluated.length} of {execution.eligible.length} eligible
+          runs evaluated across the period.
+        </p>
+      </div>
+      {execution.eligible.length > 0 ? (
+        <dl className="progress-verdicts">
+          {execution.verdicts.map(({ dimension, onTarget, known, unknown }) => (
+            <div key={dimension}>
+              <dt>{dimension}</dt>
+              <dd>
+                <strong>{known > 0 ? `${onTarget} / ${known}` : "—"}</strong> on
+                target
+                {unknown > 0 && <small>{unknown} unknown</small>}
+              </dd>
+              <span className="progress-verdict-rail" aria-hidden="true">
+                <i
+                  style={trackStyle(known > 0 ? (onTarget / known) * 100 : 0)}
+                />
+              </span>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p className="progress-muted">
+          Execution feedback is unavailable for this period.
+        </p>
+      )}
+      <details className="progress-evidence" ref={evidenceRef}>
+        <summary>
+          Session evidence{" "}
+          <span>
+            {weekRange(week.weekStartDate)}{" "}
+            <ChevronDown size={16} aria-hidden="true" />
+          </span>
+        </summary>
+        {sessions.length > 0 ? (
+          <ul className="progress-sessions">
+            {sessions.map((run) => {
+              const recorded = hasRecording(run);
+              return (
+                <li key={run.day} id={`sample-run-${run.day}`} tabIndex={-1}>
+                  <div className="progress-session-head">
+                    <div>
+                      <time>
+                        {format(
+                          addDays(weekDate(week.weekStartDate), run.day),
+                          "EEE d MMM",
+                        )}
+                      </time>
+                      <h3>{run.type}</h3>
+                    </div>
+                    <span>{run.confirmed ? "Confirmed" : "Unconfirmed"}</span>
+                  </div>
+                  <p>
+                    {formatDuration(run.plannedMinutes)} prescribed ·{" "}
+                    {recorded
+                      ? `${formatDuration(run.recordedMinutes)} matched`
+                      : week.recorded.availability === "available"
+                        ? "No match"
+                        : "Match unavailable"}
+                  </p>
+                  {run.evaluation ? (
+                    <dl>
+                      {dimensions.map((dimension) => (
+                        <div key={dimension}>
+                          <dt>{dimension}</dt>
+                          <dd>
+                            {run.evaluation[dimension] ?? "Not applicable"}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  ) : (
+                    recorded && (
+                      <p>Comparable execution feedback is unavailable.</p>
+                    )
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="progress-muted">No plan for the selected week.</p>
+        )}
+      </details>
+    </section>
+  );
+}
+
+function Composition({ week }: { week: PerformanceWeek }) {
+  const total = prescribedMinutes(week);
+  return (
+    <section
+      className="progress-section progress-composition"
+      aria-labelledby="progress-composition"
+    >
+      <div className="progress-section-heading">
+        <h2 id="progress-composition">Training composition</h2>
+        <p>Prescribed time by workout type · {weekRange(week.weekStartDate)}</p>
+      </div>
+      {week.plan ? (
+        <ul className="progress-composition-list">
+          {workoutTypes.map((type) => {
+            const runs = week.plan.filter((run) => run.type === type);
+            if (!runs.length) return null;
+            const minutes = runs.reduce(
+              (sum, { plannedMinutes }) => sum + plannedMinutes,
+              0,
+            );
+            return (
+              <li key={type}>
+                <span>{type}</span>
+                <span className="progress-composition-track" aria-hidden="true">
+                  <i style={trackStyle((minutes / total) * 100)} />
+                </span>
+                <strong>{formatDuration(minutes)}</strong>
+                <small>
+                  {runs.filter((run) => run.confirmed).length}/{runs.length}{" "}
+                  confirmed
+                  {week.recorded.availability === "available"
+                    ? ` · ${runs.filter(hasRecording).length} matched`
+                    : " · Match unavailable"}
+                </small>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="progress-muted">No plan for the selected week.</p>
+      )}
+    </section>
+  );
+}
+
+function Observations({
+  weeks,
+  onEvidence,
+}: {
+  weeks: PerformanceWeek[];
+  onEvidence: (index: number, day: number) => void;
+}) {
+  const easy = executionForWeeks(weeks).evaluated.filter(
+    ({ run }) =>
+      run.type === "Easy" &&
+      ["As planned", "Higher than planned"].includes(run.evaluation.Intensity),
+  );
+  const high = easy.filter(
+    ({ run }) => run.evaluation.Intensity === "Higher than planned",
+  );
+  const comparison = compareFourWeeks(weeks);
+  return (
+    <section
+      className="progress-section progress-observations"
+      aria-labelledby="progress-observations"
+    >
+      <div className="progress-section-heading">
+        <h2 id="progress-observations">Observations</h2>
+      </div>
+      <div>
+        {high.length > 1 && (
+          <div className="progress-observation">
+            <h3>Easy runs above target intensity</h3>
+            <p>
+              {high.length} of {easy.length} easy runs with usable intensity
+              verdicts were higher than prescribed.
+            </p>
+            <ul>
+              {high.map(({ week, run }) => (
+                <li key={`${week.weekStartDate}-${run.day}`}>
+                  <button
+                    type="button"
+                    className="progress-text-link"
+                    onClick={() => onEvidence(weeks.indexOf(week), run.day)}
+                  >
+                    {format(
+                      addDays(weekDate(week.weekStartDate), run.day),
+                      "d MMM",
+                    )}{" "}
+                    <ArrowUpRight size={15} aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <div className="progress-observation">
+          <h3>Recorded time across four-week blocks</h3>
+          <p>
+            {comparison
+              ? `${formatDuration(comparison.latest)} in the latest four weeks · ${formatDuration(comparison.previous)} in the previous four.`
+              : "A four-week comparison needs complete recorded time in both blocks."}
+          </p>
+        </div>
+        <div className="progress-observation">
+          <h3>Performance evidence</h3>
+          <p>
+            Training history describes what you did. Comparable results are
+            needed to tell whether performance improved.
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export default function PerformanceDashboard({
+  weeks,
+  onExplore,
+}: {
+  weeks: PerformanceWeek[];
+  onExplore: () => void;
+}) {
+  const [selected, setSelected] = useState(weeks.length - 1);
+  const [metric, setMetric] = useState<VolumeMetric>("durationMinutes");
+  const evidenceRef = useRef<HTMLDetailsElement>(null);
+  const week = weeks[selected];
+  const empty = weeks.every(
+    ({ plan, recorded }) => !plan && recorded.availability === "missing",
+  );
+  const revealEvidence = (index: number, day?: number) => {
+    setSelected(index);
+    const disclosure = evidenceRef.current;
+    if (!disclosure) return;
+    disclosure.open = true;
+    requestAnimationFrame(() => {
+      const target =
+        day === undefined
+          ? disclosure.querySelector("summary")
+          : disclosure.querySelector<HTMLElement>(`#sample-run-${day}`);
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView?.({ block: "nearest" });
+    });
+  };
+
+  if (empty)
+    return (
+      <section className="progress-state">
+        <h2>Your history starts here</h2>
+        <p>
+          Completed weeks will appear as plans and recorded runs become
+          available.
+        </p>
+        <button className="progress-action" type="button" onClick={onExplore}>
+          Explore sample history
+        </button>
+      </section>
+    );
+
   return (
     <>
-      <div className="performance-stage">
-        <section className="volume-section" aria-labelledby="volume-heading">
-          <div className="volume-heading">
-            <h2 id="volume-heading">Your running, over time.</h2>
+      <div className="progress-board">
+        <section className="progress-volume" aria-labelledby="progress-volume">
+          <div className="progress-plot-heading">
+            <h2 id="progress-volume">Weekly running</h2>
             <div
-              className="metric-switch"
+              className="progress-metrics"
               role="group"
-              aria-label="Recorded volume metric"
+              aria-label="Volume metric"
             >
-              {metrics.map((item) => (
+              {metrics.map(({ id, label }) => (
                 <button
+                  key={id}
                   type="button"
-                  key={item.id}
-                  aria-pressed={metric === item.id}
-                  onClick={() => setMetric(item.id)}
+                  aria-pressed={metric === id}
+                  onClick={() => setMetric(id)}
                 >
-                  {metric === item.id && (
-                    <motion.span
-                      className="metric-switch-active"
-                      layoutId={reducedMotion ? undefined : switchId}
-                      transition={{ duration: reducedMotion ? 0 : 0.22, ease }}
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span>{item.label}</span>
+                  {label}
                 </button>
               ))}
             </div>
           </div>
-          {summary.coveredWeeks > 0 ? (
-            <>
-              <div className="chart-context">
-                <span>
-                  {metrics.find((item) => item.id === metric).unit} per week
-                </span>
-                <span>
-                  <span className="legend-dot matched-dot" />
-                  Recorded
-                  <span className="legend-dot unavailable-dot" />
-                  Unavailable
-                </span>
-              </div>
-              <VolumeChart
-                weeks={weeks}
-                metric={metric}
-                selectedIndex={selectedIndex}
-                onSelect={setSelectedIndex}
-              />
-              <div className="volume-total">
-                <p>
-                  <strong>{metricValue(total, metric)}</strong>
-                  <span> / {summary.coveredWeeks} recorded weeks</span>
-                </p>
-                <span>
-                  {summary.coveredWeeks < weeks.length
-                    ? `${weeks.length - summary.coveredWeeks} unavailable · excluded`
-                    : "All weeks available"}
-                </span>
-              </div>
-              <WeekDetailLink week={weeks[selectedIndex]} />
-            </>
-          ) : (
-            <div className="chart-empty">
-              <Activity size={30} strokeWidth={1.25} aria-hidden="true" />
-              <h3>
-                {hasHistory
-                  ? "Your plan tells part of the story."
-                  : "Your history starts here."}
-              </h3>
-              <p>
-                {hasHistory
-                  ? "Recorded volume unavailable. Your plan history is still here."
-                  : "Your running and plan history will appear after your first completed weeks."}
-              </p>
-              {!hasHistory && (
-                <button
-                  className="preview-action"
-                  type="button"
-                  onClick={onExplore}
-                >
-                  Explore sample history{" "}
-                  <ArrowRight size={16} aria-hidden="true" />
-                </button>
+          <VolumePlot
+            weeks={weeks}
+            selected={selected}
+            metric={metric}
+            select={setSelected}
+          />
+          <ul className="progress-plot-key">
+            {metric === "durationMinutes" && (
+              <li>
+                <i className="progress-key is-prescribed" />
+                Prescribed
+              </li>
+            )}
+            <li>
+              <i className="progress-key is-recorded" />
+              Recorded
+            </li>
+            {metric === "durationMinutes" &&
+              weeks.some(
+                ({ recorded }) =>
+                  recorded.availability === "available" &&
+                  recorded.additionalMinutes > 0,
+              ) && (
+                <li>
+                  <i className="progress-key is-extra" />
+                  Additional
+                </li>
               )}
-            </div>
-          )}
+            {weeks.some((item) => metricReading(item, metric) === null) && (
+              <li>
+                <i className="progress-key is-gap">
+                  <Minus />
+                </i>
+                Unavailable
+              </li>
+            )}
+          </ul>
         </section>
-        <WeekDetail
-          weeks={weeks}
+        <WeekReadout
+          week={week}
           metric={metric}
-          selectedIndex={selectedIndex}
-          onSelect={setSelectedIndex}
+          selected={selected}
+          last={weeks.length - 1}
+          select={setSelected}
+          onEvidence={() => revealEvidence(selected)}
         />
       </div>
-      <CompletionSummary
-        weeks={weeks}
-        selectedIndex={selectedIndex}
-        onSelect={setSelectedIndex}
-      />
-      <details className="performance-methodology">
-        <summary>
-          How to read this history <ChevronDown size={16} aria-hidden="true" />
-        </summary>
-        <div>
-          <p>
-            <strong>Two views of training.</strong> Recorded volume sums
-            distinct running activities, including unplanned runs. Plan
-            completion counts running sessions only; rest and strength are
-            excluded. More distance alone doesn’t establish improved fitness.
-          </p>
-          <p>
-            <strong>Evidence stays separate.</strong> Activity-matched sessions
-            are a subset of completed planned runs. “Manual only” means marked
-            completed without a linked activity; these check-ins never generate
-            recorded kilometers or minutes.
-          </p>
-          <p>
-            <strong>Gaps stay visible.</strong> A dash means unavailable
-            evidence; 0 means coverage is available and no runs were recorded.
-            Weeks without a plan are excluded from completion. The current
-            partial week is excluded from this eight-week window.
-          </p>
-          <p>
-            <strong>Preview only.</strong> All values are synthetic. No provider
-            is connected on this screen. Strava-derived analytics remain
-            unavailable pending source-policy validation.
-          </p>
+      <div className="sr-only" aria-live="polite">
+        {weekRange(week.weekStartDate)} selected.{" "}
+        {metricReading(week, metric) === null
+          ? "Recorded data unavailable."
+          : `${metricValue(metricReading(week, metric), metric)} recorded.`}
+      </div>
+      <div className="progress-report">
+        <Consistency weeks={weeks} selected={selected} select={setSelected} />
+        <LongRuns weeks={weeks} selected={selected} select={setSelected} />
+        <div className="progress-analysis">
+          <Execution weeks={weeks} week={week} evidenceRef={evidenceRef} />
+          <Composition week={week} />
         </div>
-      </details>
+        <Observations weeks={weeks} onEvidence={revealEvidence} />
+      </div>
     </>
   );
 }

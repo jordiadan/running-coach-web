@@ -1,14 +1,8 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { format, addDays } from "date-fns";
-import {
-  Activity,
-  ArrowLeft,
-  ArrowRight,
-  CalendarDays,
-  FlaskConical,
-  RefreshCw,
-} from "lucide-react";
+import { addDays, format } from "date-fns";
+import { ArrowRight, ChevronDown } from "lucide-react";
+import RunningCoachBrand from "@/components/RunningCoachBrand";
 import PerformanceDashboard from "@/components/performance/PerformanceDashboard";
 import {
   applySampleScenario,
@@ -26,103 +20,89 @@ export default function PerformancePreviewPage() {
     [baseWeeks, scenario],
   );
   const firstDate = weekDate(weeks[0].weekStartDate);
-  const lastDate = addDays(weekDate(weeks[7].weekStartDate), 6);
+  const lastDate = addDays(weekDate(weeks[weeks.length - 1].weekStartDate), 6);
+  const firstLabel = format(
+    firstDate,
+    firstDate.getFullYear() === lastDate.getFullYear() ? "d MMM" : "d MMM yyyy",
+  );
 
   return (
-    <div className="performance-preview">
-      <a href="#performance-main" className="performance-skip">
-        Skip to performance
+    <div className="progress-preview">
+      <a href="#progress-main" className="progress-skip">
+        Skip to Progress
       </a>
-      <header className="performance-header">
-        <div className="performance-header-inner">
-          <Link to="/portal" className="performance-brand">
-            <span className="brand-symbol" aria-hidden="true">
-              <Activity size={20} />
-            </span>
-            Running Coach<span className="preview-brand-label">Preview</span>
-          </Link>
+      <header className="progress-header">
+        <div className="progress-shell progress-header-inner">
+          <RunningCoachBrand />
           <nav aria-label="Training">
-            <Link to="/portal">Weekly plan</Link>
+            <Link to="/portal">Weekly Plan</Link>
             <Link to="/preview/performance" aria-current="page">
-              Performance
+              Progress
             </Link>
           </nav>
-          <span className="preview-indicator">
-            <span />
-            Interactive preview
-          </span>
         </div>
       </header>
-      <main id="performance-main" className="performance-main">
-        <div className="performance-intro">
+      <main
+        id="progress-main"
+        className="progress-shell progress-main"
+        tabIndex={-1}
+      >
+        <div className="progress-intro">
           <div>
-            <h1>
-              Performance<span>.</span>
-            </h1>
+            <h1>Progress</h1>
+            <p>
+              Last 8 completed weeks <span>·</span>{" "}
+              <span>
+                {firstLabel} – {format(lastDate, "d MMM yyyy")}
+              </span>
+            </p>
           </div>
-          <div className="scenario-control">
-            <label htmlFor="sample-scenario">
-              <FlaskConical size={14} aria-hidden="true" />
-              Sample data
-            </label>
-            <select
-              id="sample-scenario"
-              value={scenario}
-              onChange={(event) =>
-                setScenario(event.target.value as SampleScenario)
-              }
-            >
-              <option value="history">Training history</option>
-              <option value="unavailable">Recorded data unavailable</option>
-              <option value="empty">No history yet</option>
-              <option value="zero">Confirmed zero activity</option>
-              <option value="loading">Loading preview</option>
-              <option value="error">Error preview</option>
-            </select>
+          <div className="progress-sample">
+            <label htmlFor="sample-scenario">Sample data</label>
+            <div>
+              <select
+                id="sample-scenario"
+                value={scenario}
+                onChange={(event) =>
+                  setScenario(event.target.value as SampleScenario)
+                }
+              >
+                <option value="history">Mixed coverage</option>
+                <option value="complete">Full activity coverage</option>
+                <option value="unavailable">Source restricted</option>
+                <option value="empty">No history</option>
+                <option value="zero">Confirmed zero activity</option>
+                <option value="loading">Loading</option>
+                <option value="error">Load error</option>
+              </select>
+              <ChevronDown size={16} aria-hidden="true" />
+            </div>
           </div>
-        </div>
-        <div className="performance-period">
-          <span>
-            <CalendarDays size={15} aria-hidden="true" />
-            <time dateTime={weeks[0].weekStartDate}>
-              {format(firstDate, "d MMM")}
-            </time>
-            <span>–</span>
-            <time dateTime={format(lastDate, "yyyy-MM-dd")}>
-              {format(lastDate, "d MMM yyyy")}
-            </time>
-          </span>
-          <span>
-            8 completed weeks<span className="period-divider">·</span>
-            <span className="current-week-note">Current week excluded</span>
-          </span>
         </div>
         {scenario === "loading" ? (
-          <section className="performance-loading" role="status">
-            <span className="sr-only">Loading performance history…</span>
-            <div className="loading-chart">
-              <div />
-              <div />
-              <div />
-            </div>
-            <div className="loading-summary">
-              <div />
-              <div />
-              <div />
+          <section className="progress-state" role="status">
+            <h2>Loading training history…</h2>
+            <div className="progress-loading" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
             </div>
           </section>
         ) : scenario === "error" ? (
-          <section className="performance-error" role="alert">
-            <RefreshCw size={27} strokeWidth={1.5} aria-hidden="true" />
-            <h2>History couldn’t load.</h2>
-            <p>
-              Your training data hasn’t changed. Try loading this sample again.
-            </p>
+          <section className="progress-state" role="alert">
+            <h2>History couldn’t load</h2>
+            <p>Reload the sample to view your training history.</p>
             <button
-              className="preview-action"
+              type="button"
+              className="progress-action"
               onClick={() => setScenario("history")}
             >
-              Reload sample <ArrowRight size={16} />
+              Reload sample <ArrowRight size={16} aria-hidden="true" />
             </button>
           </section>
         ) : (
@@ -131,12 +111,8 @@ export default function PerformancePreviewPage() {
             onExplore={() => setScenario("history")}
           />
         )}
-        <footer className="performance-footer">
-          <Link to="/portal">
-            <ArrowLeft size={14} aria-hidden="true" />
-            Back to weekly plan
-          </Link>
-          <span>V1 mockup · Synthetic data only</span>
+        <footer className="progress-footer">
+          <p>Progress prototype · Synthetic training history</p>
         </footer>
       </main>
     </div>
