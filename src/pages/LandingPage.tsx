@@ -1,335 +1,263 @@
+import { useRef, useState, type CSSProperties, type PointerEvent, type RefObject } from "react";
 import { Link } from "react-router-dom";
-import { motion, useScroll, useTransform } from "framer-motion";
-import { ArrowRight, Zap, Calendar, Brain, Timer, TrendingUp, Heart } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import ThemeSwitcher from "@/components/ThemeSwitcher";
-import { useRef } from "react";
-import heroImage from "@/assets/hero-running.jpg";
+import { ArrowDown, ArrowUp, ArrowUpRight, Check, MoveHorizontal, RefreshCw } from "lucide-react";
+import * as Tabs from "@radix-ui/react-tabs";
+import RunningCoachBrand from "@/components/RunningCoachBrand";
+import LandingCourse from "./LandingCourse";
+import { chartHeight, chartMinutes, chartWidth, coursePath, minutesY, sampleSessions, weekRoute } from "./landing-sample-week";
+import "./landing.css";
 
-const fadeUp = {
-  hidden: { opacity: 0, y: 30 },
-  visible: (i: number) => ({
-    opacity: 1,
-    y: 0,
-    transition: { delay: i * 0.15, duration: 0.7, ease: [0.22, 1, 0.36, 1] },
-  }),
-};
+const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
-const features = [
-  {
-    icon: Brain,
-    title: "Context-aware",
-    description: "Share your goals, fitness level, and schedule. The plan adapts to you — not the other way around.",
-  },
-  {
-    icon: Calendar,
-    title: "Weekly clarity",
-    description: "Every run mapped out with pace, distance, and purpose. No guesswork, just structure.",
-  },
-  {
-    icon: Zap,
-    title: "Lightweight",
-    description: "No bloat. No social feed. No noise. Just your plan, ready when you lace up.",
-  },
-];
+const weekPath = coursePath(weekRoute);
 
-const stats = [
-  { value: "30km", label: "avg weekly plan", icon: TrendingUp },
-  { value: "4:52", label: "avg pace /km", icon: Timer },
-  { value: "142", label: "avg heart rate", icon: Heart },
-];
 
-export default function LandingPage() {
-  const heroRef = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: heroRef,
-    offset: ["start start", "end start"],
-  });
-  const heroY = useTransform(scrollYProgress, [0, 1], [0, 150]);
-  const heroOpacity = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
+function WorkoutReadout({ session }: { session: (typeof sampleSessions)[number] }) {
+  const activity = session.syncedActivity;
+  const evaluation = session.executionEvaluation;
+  const guidance = session.instructions ?? session.notes;
+  const scale = Math.ceil(Math.max(session.durationMinutes, activity?.durationMinutes ?? 0) / 10) * 10;
 
   return (
-    <div className="min-h-screen bg-background overflow-x-hidden">
-      {/* Nav */}
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-background/60 backdrop-blur-xl">
-        <div className="max-w-6xl mx-auto flex items-center justify-between px-6 h-16">
-          <Link to="/" className="font-serif text-xl tracking-tight text-foreground">
-            Running Coach
-          </Link>
-          <div className="flex items-center gap-6">
-            <Link to="/privacy" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-              Privacy
-            </Link>
-            <ThemeSwitcher />
-            <Link to="/login">
-              <Button variant="ghost" size="sm">Log in</Button>
-            </Link>
-          </div>
-        </div>
-      </nav>
-
-      {/* Hero with image */}
-      <section ref={heroRef} className="relative min-h-screen flex items-center justify-center overflow-hidden">
-        {/* Background image with parallax */}
-        <motion.div
-          style={{ y: heroY }}
-          className="absolute inset-0 -top-20"
-        >
-          <img
-            src={heroImage}
-            alt="Runner on mountain trail at golden hour"
-            className="w-full h-[120%] object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-background/70 via-background/40 to-background" />
-          <div className="absolute inset-0 bg-gradient-to-r from-background/60 via-transparent to-background/60" />
-        </motion.div>
-
-        {/* Hero content */}
-        <motion.div style={{ opacity: heroOpacity }} className="relative z-10 max-w-4xl mx-auto text-center px-6 pt-16">
-          <motion.div
-            initial="hidden"
-            animate="visible"
-            custom={0}
-            variants={fadeUp}
-            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/15 text-primary text-sm font-medium mb-8 backdrop-blur-sm"
-          >
-            <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-            Your personal running plan
-          </motion.div>
-
-          <motion.h1
-            initial="hidden"
-            animate="visible"
-            custom={1}
-            variants={fadeUp}
-            className="text-5xl sm:text-7xl lg:text-8xl font-serif leading-[1.05] tracking-tight text-foreground mb-8"
-          >
-            Run with
-            <br />
-            <span className="text-primary">purpose</span>
-          </motion.h1>
-
-          <motion.p
-            initial="hidden"
-            animate="visible"
-            custom={2}
-            variants={fadeUp}
-            className="text-lg sm:text-xl text-foreground/70 max-w-xl mx-auto mb-12 leading-relaxed"
-          >
-            Connect your training context. Get a clear weekly plan built around your goals, your body, and your life.
-          </motion.p>
-
-          <motion.div
-            initial="hidden"
-            animate="visible"
-            custom={3}
-            variants={fadeUp}
-            className="flex flex-col sm:flex-row items-center justify-center gap-4"
-          >
-            <Link to="/login">
-              <Button variant="hero" size="lg" className="min-w-[200px] h-13 text-base">
-                Start training <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
-            </Link>
-            <a href="#how-it-works">
-              <Button variant="hero-outline" size="lg" className="min-w-[200px] h-13 text-base">
-                See how it works
-              </Button>
-            </a>
-          </motion.div>
-        </motion.div>
-
-        {/* Scroll indicator */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 1.5 }}
-          className="absolute bottom-10 left-1/2 -translate-x-1/2 z-10"
-        >
-          <motion.div
-            animate={{ y: [0, 8, 0] }}
-            transition={{ repeat: Infinity, duration: 2, ease: "easeInOut" }}
-            className="w-5 h-8 rounded-full border-2 border-foreground/30 flex items-start justify-center p-1"
-          >
-            <div className="w-1 h-2 rounded-full bg-foreground/40" />
-          </motion.div>
-        </motion.div>
-      </section>
-
-      {/* Stats bar */}
-      <section className="relative z-10 -mt-1 bg-background">
-        <div className="max-w-4xl mx-auto px-6 py-16">
-          <motion.div
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            className="grid grid-cols-3 gap-8"
-          >
-            {stats.map((stat, i) => (
-              <motion.div
-                key={stat.label}
-                custom={i}
-                variants={fadeUp}
-                className="text-center"
-              >
-                <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-primary/10 text-primary mb-3">
-                  <stat.icon className="w-4 h-4" />
-                </div>
-                <p className="text-3xl sm:text-4xl font-serif text-foreground mb-1">{stat.value}</p>
-                <p className="text-sm text-muted-foreground">{stat.label}</p>
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Features */}
-      <section id="how-it-works" className="py-24 px-6 bg-card">
-        <div className="max-w-5xl mx-auto">
-          <motion.div
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            className="text-center mb-20"
-          >
-            <motion.p custom={0} variants={fadeUp} className="text-sm uppercase tracking-[0.2em] text-primary mb-4">
-              How it works
-            </motion.p>
-            <motion.h2 custom={1} variants={fadeUp} className="text-4xl sm:text-5xl font-serif mb-4">
-              Three steps. Zero friction.
-            </motion.h2>
-            <motion.p custom={2} variants={fadeUp} className="text-muted-foreground max-w-md mx-auto text-lg">
-              From setup to your first run in under two minutes.
-            </motion.p>
-          </motion.div>
-
-          <div className="grid md:grid-cols-3 gap-6">
-            {features.map((feature, i) => (
-              <motion.div
-                key={feature.title}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true }}
-                custom={i + 3}
-                variants={fadeUp}
-                className="group relative bg-background rounded-2xl p-8 border border-divider hover:border-primary/30 transition-all duration-300 hover:shadow-lg hover:shadow-primary/5"
-              >
-                <div className="flex items-center gap-3 mb-5">
-                  <div className="flex items-center justify-center w-11 h-11 rounded-xl bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors duration-300">
-                    <feature.icon className="w-5 h-5" />
-                  </div>
-                  <span className="text-xs font-medium text-muted-foreground uppercase tracking-widest">
-                    Step {i + 1}
-                  </span>
-                </div>
-                <h3 className="font-serif text-2xl mb-3">{feature.title}</h3>
-                <p className="text-muted-foreground leading-relaxed">{feature.description}</p>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Plan preview */}
-      <section className="py-24 px-6">
-        <div className="max-w-4xl mx-auto">
-          <motion.div
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            className="text-center mb-14"
-          >
-            <motion.h2 custom={0} variants={fadeUp} className="text-4xl sm:text-5xl font-serif mb-4">
-              Your week, structured
-            </motion.h2>
-            <motion.p custom={1} variants={fadeUp} className="text-muted-foreground text-lg">
-              Here's what a typical training week looks like.
-            </motion.p>
-          </motion.div>
-
-          <motion.div
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            custom={2}
-            variants={fadeUp}
-            className="bg-card rounded-2xl border border-divider overflow-hidden"
-          >
-            {[
-              { day: "Mon", type: "Easy Run", dist: "5 km", pace: "6:00", color: "bg-primary/10 text-primary" },
-              { day: "Tue", type: "Rest", dist: "—", pace: "—", color: "bg-muted text-muted-foreground" },
-              { day: "Wed", type: "Tempo", dist: "7 km", pace: "5:15", color: "bg-accent/15 text-accent" },
-              { day: "Thu", type: "Easy Run", dist: "5 km", pace: "6:10", color: "bg-primary/10 text-primary" },
-              { day: "Fri", type: "Rest", dist: "—", pace: "—", color: "bg-muted text-muted-foreground" },
-              { day: "Sat", type: "Long Run", dist: "13 km", pace: "6:20", color: "bg-primary/15 text-primary" },
-              { day: "Sun", type: "Recovery", dist: "3 km", pace: "6:45", color: "bg-secondary text-muted-foreground" },
-            ].map((row, i) => (
-              <div
-                key={row.day}
-                className={`flex items-center px-6 py-4 ${i < 6 ? "border-b border-divider" : ""} ${row.type === "Rest" ? "opacity-50" : ""}`}
-              >
-                <span className="w-12 text-sm font-medium text-foreground">{row.day}</span>
-                <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${row.color} mr-4`}>{row.type}</span>
-                <span className="text-sm text-muted-foreground ml-auto tabular-nums">
-                  {row.dist !== "—" ? `${row.dist} · ${row.pace} /km` : ""}
-                </span>
+    <>
+      <div className="landing-workout-copy">
+        <h3>{session.title}</h3>
+        <p className="landing-workout-purpose">{session.placementReason}</p>
+        {guidance && <p className="landing-workout-guidance">{guidance}</p>}
+        {session.strengthFocus && (
+          <ul className="landing-workout-strength">
+            {session.strengthFocus.map(focus => <li key={focus}>{focus}</li>)}
+          </ul>
+        )}
+      </div>
+      <div className="landing-workout-readout">
+        {activity ? (
+          <>
+            <div className="landing-recording">
+              <span><RefreshCw size={15} aria-hidden="true" /> {activity.provider === "STRAVA" ? "Synced from Strava" : "Synced activity"}</span>
+              <span>{activity.distanceKm} km</span>
+            </div>
+            <dl className="landing-splits" style={{
+              "--planned": session.durationMinutes / scale,
+              "--recorded": activity.durationMinutes / scale,
+            } as CSSProperties}>
+              <div><dt>Planned</dt><dd>{session.durationMinutes} min</dd></div>
+              <div><dt>Recorded</dt><dd>{activity.durationMinutes} min</dd></div>
+            </dl>
+            {evaluation?.status === "EVALUATED" && (
+              <div className="landing-evaluation">
+                <p><strong>{evaluation.score}</strong><span> / 100<br />Workout execution</span></p>
+                <ul>
+                  {evaluation.durationExecution === "ON_TARGET" && <li><Check size={15} aria-hidden="true" /> Duration on target</li>}
+                  {evaluation.intensityExecution === "TOO_HIGH" && <li><ArrowUp size={15} aria-hidden="true" /> Intensity too high</li>}
+                </ul>
               </div>
-            ))}
-          </motion.div>
+            )}
+          </>
+        ) : session.durationMinutes > 0 ? (
+          <>
+            <div className="landing-recording">
+              <span>{session.completed ? <><Check size={15} aria-hidden="true" /> Complete</> : "Planned"}</span>
+              <span>{session.intensityCategory === "HIGH" ? "High effort" : session.intensityCategory === "LOW" ? "Easy effort" : "Moderate effort"}</span>
+            </div>
+            <p className="landing-workout-duration">{session.durationMinutes}<small> min</small></p>
+            <div className="landing-intervals" aria-hidden="true">
+              {(session.intervals ?? [{ minutes: session.durationMinutes, effort: "easy" }]).map(({ minutes, effort }, index) => (
+                <span key={index} data-effort={effort} style={{ flexGrow: minutes, flexBasis: 0 }} />
+              ))}
+            </div>
+          </>
+        ) : (
+          <div className="landing-rest"><span aria-hidden="true" /> No workout planned</div>
+        )}
+      </div>
+    </>
+  );
+}
 
-          <motion.p
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            custom={3}
-            variants={fadeUp}
-            className="text-center text-sm text-muted-foreground mt-6"
-          >
-            33 km total · Adapted to your half-marathon goal
-          </motion.p>
+function SampleWeek({ plot }: { plot: RefObject<HTMLDivElement> }) {
+  const [day, selectDay] = useState(sampleSessions[0].day);
+  const selected = sampleSessions.findIndex(session => session.day === day);
+  const gesture = useRef<{ id: number; x: number; y: number; left: number; width: number; dragging: boolean } | null>(null);
+
+  function startScrub(event: PointerEvent<HTMLDivElement>) {
+    if (!event.isPrimary || event.button !== 0) return;
+    const { left, width } = event.currentTarget.getBoundingClientRect();
+    gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY, left, width, dragging: false };
+  }
+
+  function scrub(event: PointerEvent<HTMLDivElement>) {
+    const active = gesture.current;
+    if (!active || active.id !== event.pointerId) return;
+    if (!active.dragging) {
+      const across = Math.abs(event.clientX - active.x);
+      const down = Math.abs(event.clientY - active.y);
+      if (down > 8 && down >= across) gesture.current = null;
+      if (across < 8 || across <= down) return;
+      active.dragging = true;
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
+    const index = Math.floor((event.clientX - active.left) / active.width * sampleSessions.length);
+    selectDay(sampleSessions[Math.max(0, Math.min(sampleSessions.length - 1, index))].day);
+  }
+
+  function finishScrub(event: PointerEvent<HTMLDivElement>) {
+    const active = gesture.current;
+    if (active?.id !== event.pointerId) return;
+    gesture.current = null;
+    if (active.dragging && event.type === "pointerup" && event.pointerType === "mouse") {
+      event.currentTarget.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus({ preventScroll: true });
+    }
+  }
+
+  return (
+    <section id="sample-plan" className="landing-sample landing-inner" tabIndex={-1} aria-labelledby="sample-title">
+      <Tabs.Root value={day} onValueChange={selectDay} className="landing-week">
+        <div className="landing-week-heading">
+          <h2 id="sample-title">The training week.</h2>
+          <div className="landing-week-context">
+            <p>Sample week <span>Nov 30 – Dec 6</span></p>
+            <p>Goal <span>Half marathon</span></p>
+          </div>
         </div>
-      </section>
 
-      {/* CTA */}
-      <section className="py-24 px-6">
-        <motion.div
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true }}
-          custom={0}
-          variants={fadeUp}
-          className="max-w-3xl mx-auto relative overflow-hidden rounded-3xl bg-primary p-14 sm:p-20 text-center"
-        >
-          <div className="absolute top-0 right-0 w-64 h-64 bg-primary-foreground/5 rounded-full -translate-y-1/2 translate-x-1/2" />
-          <div className="absolute bottom-0 left-0 w-48 h-48 bg-primary-foreground/5 rounded-full translate-y-1/2 -translate-x-1/2" />
-          <div className="relative z-10">
-            <h2 className="text-3xl sm:text-5xl font-serif mb-5 text-primary-foreground">
-              Ready to run smarter?
-            </h2>
-            <p className="text-primary-foreground/70 mb-10 max-w-md mx-auto text-lg">
-              Set up in two minutes. Your first plan is waiting.
-            </p>
-            <Link to="/login">
-              <Button
-                variant="hero-outline"
-                size="lg"
-                className="min-w-[220px] h-13 text-base border-primary-foreground/30 text-primary-foreground hover:bg-primary-foreground/10"
-              >
-                Create your plan <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
-            </Link>
+        <div className="landing-chart" data-ui>
+          <div className="landing-chart-key" aria-hidden="true">
+            <span>Planned minutes</span>
+            <span>Recorded</span>
+            <span className="landing-chart-gesture"><MoveHorizontal size={16} /> Drag to explore</span>
           </div>
-        </motion.div>
-      </section>
+          <div className="landing-plot" ref={plot}>
+            <svg className="landing-chart-axis" viewBox={`0 0 ${chartWidth} ${chartHeight}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
+              <path className="landing-chart-fill" d={`${weekPath} L728,210 H-28 Z`} />
+              {[0, 30, 60, chartMinutes].map(minutes => (
+                <path key={minutes} d={`M0,${minutesY(minutes)} H${chartWidth}`} />
+              ))}
+              {sampleSessions.map((session, index) => (
+                <path className="landing-chart-stem" key={session.day} d={`M${index * 100 + 50},${minutesY(session.durationMinutes)} V210`} />
+              ))}
+              <path className="landing-chart-still" d={weekPath} />
+            </svg>
 
-      {/* Footer */}
-      <footer className="border-t border-divider py-12 px-6">
-        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <span className="font-serif text-lg text-foreground">Running Coach</span>
-          <div className="flex items-center gap-6 text-sm text-muted-foreground">
-            <Link to="/privacy" className="hover:text-foreground transition-colors">Privacy</Link>
-            <span>© {new Date().getFullYear()}</span>
+            <Tabs.List
+              className="landing-days"
+              aria-label="Sample training days"
+              onPointerDown={startScrub}
+              onPointerMove={scrub}
+              onPointerUp={finishScrub}
+              onPointerCancel={finishScrub}
+              onLostPointerCapture={event => {
+                // Touch starts with implicit capture on a tab. Transferring it to the list releases the tab.
+                if (event.target === event.currentTarget) finishScrub(event);
+              }}
+              onPointerLeave={event => {
+                if (!gesture.current?.dragging) finishScrub(event);
+              }}
+            >
+              {sampleSessions.map((session, index) => {
+                const plannedY = minutesY(session.durationMinutes);
+                const recordedY = session.syncedActivity && minutesY(session.syncedActivity.durationMinutes);
+                const isRest = session.modality === "REST";
+                return (
+                  <Tabs.Trigger
+                    className="landing-day"
+                    value={session.day}
+                    key={session.day}
+                    aria-label={`${days[index]}, ${session.title}${isRest ? "" : `, ${session.durationMinutes} minutes planned`}${session.role === "KEY" ? ", key session" : ""}`}
+                    style={{
+                      "--day-height": `${plannedY / chartHeight * 100}%`,
+                      "--day-order": index,
+                    } as CSSProperties}
+                  >
+                    <span className="landing-day-point" data-key-session={session.role === "KEY" || undefined} aria-hidden="true" />
+                    <span className="landing-day-minutes" aria-hidden="true">{isRest ? "Rest" : `${session.durationMinutes}′`}</span>
+                    {recordedY !== undefined && (
+                      <span className="landing-day-recorded" aria-hidden="true" style={{ top: `${recordedY / chartHeight * 100}%` }} />
+                    )}
+                    <span className="landing-day-name" aria-hidden="true">{days[index].slice(0, 3)}</span>
+                  </Tabs.Trigger>
+                );
+              })}
+            </Tabs.List>
+            <span className="landing-day-cursor" aria-hidden="true" style={{
+              "--day-x": `${selected * 100}%`,
+              "--day-progress": minutesY(sampleSessions[selected].durationMinutes) / chartHeight,
+              "--day-y": `${minutesY(sampleSessions[selected].durationMinutes) / chartHeight * 100}%`,
+            } as CSSProperties}>
+              <span />
+            </span>
           </div>
+        </div>
+
+        <div className="landing-workouts">
+          {sampleSessions.map((session, index) => (
+            <Tabs.Content
+              key={session.day}
+              value={session.day}
+              forceMount
+              aria-hidden={selected === index ? undefined : true}
+              tabIndex={selected === index ? 0 : -1}
+              className="landing-workout"
+            >
+              <WorkoutReadout session={session} />
+            </Tabs.Content>
+          ))}
+        </div>
+      </Tabs.Root>
+    </section>
+  );
+}
+
+export default function LandingPage() {
+  const film = useRef<HTMLElement>(null);
+  const plot = useRef<HTMLDivElement>(null);
+  const finale = useRef<HTMLElement>(null);
+
+  return (
+    <div className="landing" id="landing-top">
+      <a className="landing-skip" href="#landing-main">Skip to content</a>
+      <main className="landing-film" id="landing-main" tabIndex={-1} ref={film}>
+        <LandingCourse film={film} plot={plot} finale={finale} />
+        <div className="landing-flow">
+          <section className="landing-opening" aria-labelledby="landing-title">
+            <header className="landing-header">
+              <RunningCoachBrand />
+              <nav aria-label="Main navigation">
+                <Link to="/login">Log in <ArrowUpRight size={17} aria-hidden="true" /></Link>
+              </nav>
+            </header>
+
+            <div className="landing-opening-copy">
+              <h1 id="landing-title"><span><span>Every run</span></span><span><span>has a point.</span></span></h1>
+              <p>A weekly running plan built around you.</p>
+              <Link className="landing-action" to="/login">
+                Build your plan <ArrowUpRight size={20} aria-hidden="true" />
+              </Link>
+            </div>
+
+            <a className="landing-explore" href="#sample-plan">
+              Explore the sample week <ArrowDown size={18} aria-hidden="true" />
+            </a>
+          </section>
+
+          <SampleWeek plot={plot} />
+
+          <section className="landing-finish" ref={finale} aria-labelledby="finish-title">
+            <div className="landing-finish-content">
+              <h2 id="finish-title"><span><span>Your next run</span></span><span><span>starts here.</span></span></h2>
+              <Link className="landing-action" to="/login">
+                Build your plan <ArrowUpRight size={20} aria-hidden="true" />
+              </Link>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <footer className="landing-inner landing-footer">
+        <RunningCoachBrand />
+        <div>
+          <Link to="/privacy">Privacy policy</Link>
+          <a href="#landing-top">Back to top <ArrowUp size={16} aria-hidden="true" /></a>
         </div>
       </footer>
     </div>

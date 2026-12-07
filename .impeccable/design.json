@@ -1,8 +1,21 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-10-08T21:24:03.651716Z",
+  "generatedAt": "2026-12-03T19:17:24Z",
   "title": "Design System: Running Coach",
   "extensions": {
+    "weeklySchedule": {
+      "reference": "DESIGN.md",
+      "layout": "Phones use a short seven-day plot above the workout with a full schedule sheet on demand. Wider layouts show session titles directly in the plot. Week review follows the workout.",
+      "dataEncoding": "One scale for lime planned points and offset blue recorded stems. Diamonds mark key sessions. Gaps mark dates without a plan. Checks show completion separately.",
+      "semantics": "Both layouts use chronological date tabs with arrow keys, Home and End and one labeled panel. Mobile schedule rows use labeled buttons in a dialog. Selecting from the sheet focuses the workout title.",
+      "motion": "A shared spring carries the selection guide. Workout content settles over 220ms. The execution score rail fills over 360ms. Reduced motion renders final positions immediately."
+    },
+    "typographyMeta": {
+      "portal-heading": {
+        "displayName": "Portal page heading",
+        "purpose": "Fluid Barlow Condensed titles use a 3–6rem range on the portal."
+      }
+    },
     "shadows": [
       {
         "name": "shadow-sm",
@@ -15,6 +28,11 @@
         "name": "body-theme-transition",
         "value": "background-color 0.3s ease, color 0.3s ease",
         "purpose": "Transition declared on the body."
+      },
+      {
+        "name": "portal-state-transition",
+        "value": "background-color 160ms, border-color 160ms, color 160ms, box-shadow 160ms",
+        "purpose": "Connect and Profile controls; removed under prefers-reduced-motion. Navigation uses 160ms color/background transitions and the shell uses 160ms opacity with 4px translation, disabled with useReducedMotion."
       }
     ],
     "breakpoints": [
@@ -25,6 +43,10 @@
       {
         "name": "md",
         "value": "768px"
+      },
+      {
+        "name": "portal-desktop",
+        "value": "900px"
       },
       {
         "name": "lg",
@@ -38,7 +60,20 @@
         "name": "2xl",
         "value": "1536px"
       }
-    ]
+    ],
+    "courseRoles": {
+      "source": "src/course-tokens.css",
+      "night": "#09172d",
+      "board": "#132d5d",
+      "paper": "#f6f7ed",
+      "muted": "#c1d0ed",
+      "signal": "#e4fa62",
+      "recorded": "#a4d8ff",
+      "errorOnNight": "#ffb6a8",
+      "rule": "#547098",
+      "ease": "cubic-bezier(0.16, 1, 0.3, 1)",
+      "controlRadius": "4px"
+    }
   },
   "components": [
     {
@@ -48,14 +83,22 @@
       "description": "Existing Button's default variant; inherits the theme's CSS variables.",
       "html": "<button class=\"ds-button\">Continue</button>",
       "css": ".ds-button { display:inline-flex; align-items:center; justify-content:center; gap:8px; height:40px; padding:8px 16px; background:hsl(var(--primary)); color:hsl(var(--primary-foreground)); border:0; border-radius:calc(var(--radius) - 2px); font-family:\"DM Sans\",system-ui,sans-serif; font-size:14px; font-weight:500; line-height:20px; transition:background-color 0.15s; } .ds-button:hover { background:hsl(var(--primary) / 0.9); } .ds-button:focus-visible { outline:2px solid hsl(var(--ring)); outline-offset:2px; } .ds-button:disabled { pointer-events:none; opacity:0.5; }"
+    },
+    {
+      "name": "Portal Profile Field",
+      "kind": "input",
+      "refersTo": "portal-input",
+      "description": "Profile field with a 48px minimum height and a foreground-derived control border.",
+      "html": "<input class=\"ds-portal-input\" aria-label=\"Display name\" placeholder=\"Display name\" />",
+      "css": ".ds-portal-input { min-height:48px; width:100%; padding:8px 12px; border:1px solid hsl(var(--foreground) / 0.45); border-radius:var(--radius); background:hsl(var(--background)); color:hsl(var(--foreground)); font-family:\"DM Sans\",system-ui,sans-serif; font-size:16px; transition:background-color 160ms,border-color 160ms,color 160ms,box-shadow 160ms; } .ds-portal-input::placeholder { color:hsl(var(--foreground) / 0.7); opacity:1; } .ds-portal-input:hover:not(:disabled) { border-color:hsl(var(--foreground)); } .ds-portal-input:focus-visible { outline:2px solid var(--portal-primary, hsl(var(--primary))); outline-offset:4px; } .ds-portal-input:disabled { cursor:not-allowed; opacity:0.5; } @media (prefers-reduced-motion:reduce) { .ds-portal-input { transition:none; } }"
     }
   ],
   "narrative": {
-    "overview": "Descriptive record of the existing React/Tailwind system. No new visual direction; code remains the visual authority under AGENTS.md.",
+    "overview": "Course Trace connects road, weekly plan, workout evidence and setup progress. DESIGN.md records the visual system.",
     "keyCharacteristics": [
-      "Serif headings and sans-serif body text",
-      "Tonal surfaces and rounded controls",
-      "Photographic landing page; portal focused on sessions"
+      "Barlow Condensed headlines and DM Sans text with tabular measures",
+      "Night navigation, cobalt data fields and lime planned waypoints across saved themes",
+      "Seven-day training trace and workout panel with planned and recorded time on a common scale"
     ],
     "rules": [],
     "dos": [
@@ -63,8 +106,7 @@
       "Follow AGENTS.md and compare structural work with the agreed design or brief."
     ],
     "donts": [
-      "Invent undocumented visual preferences.",
-      "Confuse a code capture with an audit or redesign."
+      "Avoid combining planned duration, recorded activity and manual completion into a single state."
     ]
   }
 }

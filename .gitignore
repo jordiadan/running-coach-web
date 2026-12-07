@@ -8,6 +8,7 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
+*.tsbuildinfo
 dist
 dist-ssr
 *.local
@@ -23,6 +24,9 @@ dist-ssr
 *.sln
 *.sw?
 .vercel
+
+# Reversible UI design experiment: captures, caches and browser runtime.
+/.design-experiment/
 
 # impeccable-ignore-start
 # Ephemeral output, runtime state, and per-dev overrides.

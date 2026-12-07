@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { ApiError, apiRequest } from "@/lib/api";
 
 export type PortalBootstrapResponse = {
@@ -147,6 +148,22 @@ function asExecutionEvaluation(
   };
 }
 
+const workoutSchema = z.object({
+  segments: z.array(z.object({
+    repetitions: z.number().int().positive().max(20),
+    steps: z.array(z.object({
+      type: z.enum(["WARMUP", "EASY", "INTERVAL", "RECOVERY", "COOLDOWN"]),
+      durationSeconds: z.number().int().positive(),
+      target: z.discriminatedUnion("type", [
+        z.object({ type: z.literal("PACE"), secondsPerKm: z.number().int().positive() }),
+        z.object({ type: z.literal("HEART_RATE_ZONE"), zoneNumber: z.number().int().positive() }),
+      ]).nullable(),
+    })).nonempty(),
+  })).nonempty(),
+});
+
+export type WorkoutPrescription = z.infer<typeof workoutSchema>;
+
 export type WeeklyCoachSession = {
   day: string;
   modality: string;
@@ -168,8 +185,28 @@ export type WeeklyCoachSession = {
   intensityCategory: string;
   placementReason: string;
   notes?: string;
+  instructions?: string | null;
+  workout?: WorkoutPrescription;
   strengthFocus?: string[] | null;
 };
+
+function asSessionGuidance(session: Record<string, unknown>, workout?: WorkoutPrescription) {
+  // Canonical guidance identifies the contract that filters historical RUN
+  // text. Older responses must not turn legacy prose into a prescription.
+  const legacyRun =
+    session.modality === "RUN" &&
+    !workout &&
+    typeof session.instructions !== "string" &&
+    session.instructions !== null;
+  return {
+    title: legacyRun ? "Run" : asString(session.title),
+    notes: legacyRun ? undefined : asString(session.notes) || undefined,
+    instructions: session.instructions === null
+      ? null
+      : asString(session.instructions) || undefined,
+    ...(workout && { workout }),
+  };
+}
 
 function asCompletionSource(value: unknown): WeeklyCoachSession["completionSource"] {
   return value === "MANUAL" || value === "SYNCED_ACTIVITY" ? value : undefined;
@@ -446,7 +483,7 @@ export function isWeeklyCoachPlanNotFoundError(error: unknown) {
   );
 }
 
-export async function bootstrapPortal() {
+export async function bootstrapPortal(): Promise<PortalBootstrapResponse> {
   const payload = await apiRequest<unknown>("/api/v1/me/bootstrap", {
     method: "POST",
   });
@@ -704,7 +741,7 @@ export async function getWeeklyCoachPlan(athleteId: string, weekStartDate: strin
         day: asWeekdayCode(session.day),
         modality: asString(session.modality),
         type: asString(session.type),
-        title: asString(session.title),
+        ...asSessionGuidance(session),
         durationMinutes: typeof session.durationMinutes === "number" ? session.durationMinutes : 0,
         completed: typeof session.completed === "boolean" ? session.completed : undefined,
         completionSource: asCompletionSource(session.completionSource),
@@ -712,7 +749,6 @@ export async function getWeeklyCoachPlan(athleteId: string, weekStartDate: strin
         role: asString(session.role) || undefined,
         intensityCategory: asString(session.intensityCategory),
         placementReason: asString(session.placementReason),
-        notes: asString(session.notes) || undefined,
         strengthFocus: Array.isArray(session.strengthFocus)
           ? session.strengthFocus.filter((item): item is string => typeof item === "string")
           : undefined,
@@ -727,7 +763,7 @@ export async function getWeeklyCoachPlan(athleteId: string, weekStartDate: strin
   } satisfies WeeklyCoachPlan;
 }
 
-export async function getCurrentUserWeeklyCoachScreen(weekStartDate?: string) {
+export async function getCurrentUserWeeklyCoachScreen(weekStartDate?: string): Promise<CurrentUserWeeklyCoachScreen> {
   const search = weekStartDate ? `?weekStartDate=${encodeURIComponent(weekStartDate)}` : "";
   const payload = await apiRequest<unknown>(`/api/v1/me/weekly-coach/screen${search}`);
   const record = asRecord(payload);
@@ -838,7 +874,7 @@ export async function getCurrentUserWeeklyCoachScreen(weekStartDate?: string) {
               day: asWeekdayCode(session.day),
               modality: asString(session.modality),
               type: asString(session.type),
-              title: asString(session.title),
+              ...asSessionGuidance(session, workoutSchema.safeParse(session.workout).data),
               durationMinutes: typeof session.durationMinutes === "number" ? session.durationMinutes : 0,
               completed: typeof session.completed === "boolean" ? session.completed : undefined,
               completionSource: asCompletionSource(session.completionSource),
@@ -847,7 +883,6 @@ export async function getCurrentUserWeeklyCoachScreen(weekStartDate?: string) {
               role: asString(session.role) || undefined,
               intensityCategory: asString(session.intensityCategory),
               placementReason: asString(session.placementReason),
-              notes: asString(session.notes) || undefined,
               strengthFocus: Array.isArray(session.strengthFocus)
                 ? session.strengthFocus.filter((item): item is string => typeof item === "string")
                 : undefined,

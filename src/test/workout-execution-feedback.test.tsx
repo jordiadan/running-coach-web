@@ -48,6 +48,7 @@ function weeklyScreen(evaluationValue: unknown, overrides = {}) {
             type: "EASY",
             title: "Easy run",
             durationMinutes: 50,
+            instructions: "- Easy: 50 min\n\nTotal: 50 min",
             completed: true,
             completionSource: "SYNCED_ACTIVITY",
             intensityCategory: "LOW",
@@ -157,6 +158,8 @@ describe("weekly execution feedback screen", () => {
       await screen.findByText("Keep a relaxed, conversational effort."),
     ).toBeInTheDocument();
     expect(screen.queryByLabelText(/Execution score/)).not.toBeInTheDocument();
+    expect(await screen.findByRole("tab", { name: /Easy run/ }))
+      .not.toHaveAccessibleDescription(/execution score/i);
   });
 
   it.each(
@@ -167,21 +170,19 @@ describe("weekly execution feedback screen", () => {
       })),
     ),
   )(
-    "shows one discreet score for $source/$type and opens three dimensions",
+    "shows one discreet score for $source/$type with three dimensions in the selected workout",
     async ({ source, type }) => {
       request.mockResolvedValue(
         weeklyScreen(evaluation, { completionSource: source, type }),
       );
       renderWeek();
-      const disclosure = await screen.findByRole("button", {
-        name: "Details for Easy run",
-      });
+      const dayTab = await screen.findByRole("tab", { name: /Easy run/ });
       expect(
         screen.getAllByLabelText("Execution score 38 out of 100"),
       ).toHaveLength(1);
-      expect(disclosure).toHaveAttribute("aria-expanded", "false");
-      fireEvent.click(disclosure);
-      expect(disclosure).toHaveAttribute("aria-expanded", "true");
+      expect(dayTab).toHaveAttribute("aria-selected", "true");
+      expect(dayTab).toHaveAccessibleDescription(/execution score 38 out of 100/);
+      expect(dayTab).not.toHaveTextContent(/Intensity higher than planned/i);
       const details = screen.getByRole("region", {
         name: "Compared with plan",
       });
@@ -195,7 +196,8 @@ describe("weekly execution feedback screen", () => {
       ).toBeInTheDocument();
       expect(within(details).getByText("Structure")).toBeInTheDocument();
       expect(within(details).getByText("Partly followed")).toBeInTheDocument();
-      expect(screen.getAllByText("38/100")).toHaveLength(1);
+      expect(within(details).getByRole("img", { name: "Execution score 38 out of 100" }))
+        .toHaveTextContent("38/100");
       expect(
         screen.getByRole("link", { name: /View on Intervals/ }),
       ).toHaveAttribute("href", "https://intervals.icu/activities/activity");
@@ -220,8 +222,8 @@ describe("weekly execution feedback screen", () => {
       const link = await screen.findByRole("link", { name: /View on/ });
       fireEvent.click(link);
       expect(
-        screen.getByRole("button", { name: "Details for Easy run" }),
-      ).toHaveAttribute("aria-expanded", "false");
+        screen.getByRole("tab", { name: /Easy run/ }),
+      ).toHaveAttribute("aria-selected", "true");
       expect(link).toHaveAttribute("href", "https://provider.test/activity");
     },
   );
@@ -246,12 +248,12 @@ describe("weekly execution feedback screen", () => {
         weeklyScreen(value, { modality, type, notes: "Session notes." }),
       );
       renderWeek();
-      const disclosure = await screen.findByRole("button", {
-        name: "Details for Easy run",
-      });
-      fireEvent.click(disclosure);
+      const dayTab = await screen.findByRole("tab", { name: /Easy run/ });
       expect(screen.getByText("Session notes.")).toBeInTheDocument();
-      expect(disclosure).not.toHaveAttribute("aria-describedby");
+      expect(dayTab).toHaveAccessibleDescription(/50 min planned/);
+      expect(dayTab.getAttribute("aria-describedby")).not.toContain(
+        "score",
+      );
       expect(
         screen.queryByLabelText(/Execution score/),
       ).not.toBeInTheDocument();
@@ -273,25 +275,28 @@ describe("weekly execution feedback screen", () => {
   it.each([null, { status: "INSUFFICIENT_EVIDENCE" }, evaluation])(
     "hides execution feedback for manual completion without a linked activity %#",
     async (value) => {
-      request.mockResolvedValue(
-        weeklyScreen(value, {
-          completionSource: "MANUAL",
-          syncedActivity: null,
-          notes: "Keep a relaxed, conversational effort.",
-        }),
-      );
-      renderWeek();
-      const disclosure = await screen.findByRole("button", {
-        name: "Details for Easy run",
+      const payload = weeklyScreen(value, {
+        completionSource: "MANUAL",
+        syncedActivity: null,
+        notes: "Keep a relaxed, conversational effort.",
       });
-      fireEvent.click(disclosure);
+      request.mockResolvedValue({
+        ...payload,
+        todayWeekStartDate: payload.selectedWeekStartDate,
+        todaySessionDay: "MON",
+      });
+      renderWeek();
+      const dayTab = await screen.findByRole("tab", { name: /Easy run/ });
       expect(
         screen.getByRole("button", { name: "Mark Easy run as incomplete" }),
       ).toBeInTheDocument();
       expect(
         screen.getByText("Keep a relaxed, conversational effort."),
       ).toBeInTheDocument();
-      expect(disclosure).not.toHaveAttribute("aria-describedby");
+      expect(dayTab).toHaveAccessibleDescription(/50 min planned/);
+      expect(dayTab.getAttribute("aria-describedby")).not.toContain(
+        "score",
+      );
       expect(
         screen.queryByLabelText(/Execution score/),
       ).not.toBeInTheDocument();
@@ -327,9 +332,7 @@ describe("weekly execution feedback screen", () => {
         weeklyScreen(value, { completionSource: source }),
       );
       renderWeek();
-      fireEvent.click(
-        await screen.findByRole("button", { name: "Details for Easy run" }),
-      );
+      await screen.findByRole("tabpanel", { name: /Easy run/ });
       expect(screen.getByText(message)).toBeInTheDocument();
       expect(
         screen.queryByLabelText(/Execution score/),
@@ -353,9 +356,7 @@ describe("weekly execution feedback screen", () => {
       }),
     );
     renderWeek();
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Details for Easy run" }),
-    );
+    await screen.findByRole("tabpanel", { name: /Easy run/ });
     expect(
       screen.getByText("No execution evaluation available."),
     ).toBeInTheDocument();
@@ -373,9 +374,7 @@ describe("weekly execution feedback screen", () => {
       }),
     );
     renderWeek();
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Details for Easy run" }),
-    );
+    await screen.findByRole("tabpanel", { name: /Easy run/ });
     expect(screen.getAllByText("Not enough data")).toHaveLength(2);
     expect(screen.getByText("Not applicable")).toBeInTheDocument();
   });
@@ -383,7 +382,7 @@ describe("weekly execution feedback screen", () => {
   it("does not show evaluation feedback for an incomplete session", async () => {
     request.mockResolvedValue(weeklyScreen(evaluation, { completed: false }));
     renderWeek();
-    await screen.findByRole("button", { name: "Details for Easy run" });
+    await screen.findByRole("tab", { name: /Easy run/ });
     expect(screen.queryByLabelText(/Execution score/)).not.toBeInTheDocument();
   });
 

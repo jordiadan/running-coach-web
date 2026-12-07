@@ -1,0 +1,21 @@
+/* Course Trace roles for app routes and their portaled overlays. */
+:root {
+  --course-night: #09172d;
+  --course-board: #132d5d;
+  --course-paper: #f6f7ed;
+  --course-muted: #c1d0ed;
+  --course-signal: #e4fa62;
+  --course-recorded: #a4d8ff;
+  --course-error: #ffb6a8;
+  --course-rule: #547098;
+  --course-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --course-gutter: clamp(1.25rem, 4vw, 4rem);
+  --course-control: 4px;
+}
+
+:is(.portal-app, .portal-settings, .portal-dialog, .weekly-plan) {
+  --field-ground: var(--course-board);
+  --field-ink: var(--course-paper);
+  --field-muted: var(--course-muted);
+  --field-accent: var(--course-signal);
+}
