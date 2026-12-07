@@ -571,7 +571,7 @@ export default function ProfileScreen({
                                 goalRaceEventDate: value ? format(value, "yyyy-MM-dd") : "",
                               }))
                             }
-                            initialFocus
+                            autoFocus
                             className={cn("pointer-events-auto p-3")}
                           />
                         </PopoverContent>

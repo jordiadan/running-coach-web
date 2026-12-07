@@ -4,9 +4,12 @@ React, TypeScript, Vite and Tailwind frontend. See [AGENTS.md](AGENTS.md) for
 working conventions, [PRODUCT.md](PRODUCT.md) for source-backed product context
 and open decisions, and [DESIGN.md](DESIGN.md) for the existing visual system.
 
+Use Node.js 24 and npm.
+
 ```sh
-npm install
+npm ci
 npm run dev
+npm run typecheck
 npm run lint
 npm test
 npm run build

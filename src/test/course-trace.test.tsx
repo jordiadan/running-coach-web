@@ -5,7 +5,7 @@ import LandingPage from "@/pages/LandingPage";
 import { chartWidth, minutesY, sampleSessions, weekRoute } from "@/pages/landing-sample-week";
 
 function openLanding() {
-  render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><LandingPage /></MemoryRouter>);
+  render(<MemoryRouter><LandingPage /></MemoryRouter>);
 }
 
 beforeEach(() => {

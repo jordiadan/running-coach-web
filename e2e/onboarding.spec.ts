@@ -249,6 +249,24 @@ test("onboarding draft exit guard and keyboard access", async ({ page }) => {
   expect(model.errors).toEqual([]);
 });
 
+test("race date can be changed with the calendar keyboard controls", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-10-12T12:00:00"));
+  const model = await open(page, "profile");
+  const trigger = page.getByRole("button", { name: /Race date:/ });
+
+  await trigger.click();
+  const calendar = page.getByRole("grid");
+  await expect(calendar).toBeVisible();
+  await expect(calendar.getByRole("button", { name: /October 12/ })).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(calendar.getByRole("button", { name: /October 13/ })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(trigger).toHaveAccessibleName("Race date: October 13th, 2026");
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  expect(model.errors).toEqual([]);
+});
+
 test("initial ready bootstrap opens the weekly plan and allows portal navigation", async ({ page }) => {
   const model = await fixture(page, "ready");
   await page.goto("/portal");
