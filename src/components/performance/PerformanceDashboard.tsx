@@ -24,6 +24,7 @@ import {
   matchedLongRun,
   metricValue,
   prescribedMinutes,
+  runVerdict,
   summarizeHistory,
   weekDate,
   weekRange,
@@ -425,6 +426,13 @@ function Consistency({
   );
 }
 
+function longRunGap(week: PerformanceWeek) {
+  if (!week.plan) return "No plan";
+  if (week.recorded.availability !== "available")
+    return "Match evidence unavailable";
+  return "No matched long run";
+}
+
 function LongRuns({
   weeks,
   selected,
@@ -461,7 +469,7 @@ function LongRuns({
               <strong>
                 {selectedRun
                   ? formatDuration(selectedRun.recordedMinutes)
-                  : "No matched long run"}
+                  : longRunGap(weeks[selected])}
               </strong>
               {selectedRun && (
                 <span>
@@ -510,7 +518,7 @@ function LongRuns({
                     key={weeks[index].weekStartDate}
                     aria-pressed={index === selected}
                     tabIndex={index === selected ? 0 : -1}
-                    aria-label={`${weekRange(weeks[index].weekStartDate)}. ${value === null ? "No matched long run" : formatDuration(value)}`}
+                    aria-label={`${weekRange(weeks[index].weekStartDate)}. ${value === null ? longRunGap(weeks[index]) : formatDuration(value)}`}
                     onKeyDown={(event) =>
                       handleWeekKeys(event, index, weeks.length - 1, select)
                     }
@@ -558,10 +566,12 @@ function Execution({
     >
       <div className="progress-section-heading">
         <h2 id="progress-execution">Workout execution</h2>
-        <p>
-          {execution.evaluated.length} of {execution.eligible.length} eligible
-          runs evaluated across the period.
-        </p>
+        {execution.eligible.length > 0 && (
+          <p>
+            {execution.evaluated.length} of {execution.eligible.length} eligible
+            matched runs evaluated where coverage is available.
+          </p>
+        )}
       </div>
       {execution.eligible.length > 0 ? (
         <dl className="progress-verdicts">
@@ -625,9 +635,7 @@ function Execution({
                       {dimensions.map((dimension) => (
                         <div key={dimension}>
                           <dt>{dimension}</dt>
-                          <dd>
-                            {run.evaluation[dimension] ?? "Not applicable"}
-                          </dd>
+                          <dd>{runVerdict(run, dimension)}</dd>
                         </div>
                       ))}
                     </dl>

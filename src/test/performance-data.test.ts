@@ -6,6 +6,7 @@ import {
   createSampleHistory,
   executionForWeeks,
   matchedLongRun,
+  runVerdict,
   summarizeHistory,
   weekRange,
 } from "@/components/performance/performance-data";
@@ -114,5 +115,25 @@ describe("performance preview history", () => {
       previous: 694,
       latest: 876,
     });
+  });
+
+  it("keeps unavailable structure verdicts distinct from inapplicable structure", () => {
+    const weeks = createSampleHistory();
+    const tempo = weeks[7].plan.find(({ type }) => type === "Tempo");
+    const longRun = matchedLongRun(weeks[7]);
+    tempo.evaluation = { Duration: "As planned" };
+    expect(runVerdict(tempo, "Structure")).toBe("Not enough data");
+    expect(runVerdict(longRun, "Structure")).toBe("Not applicable");
+    expect(
+      executionForWeeks(weeks).verdicts.find(
+        ({ dimension }) => dimension === "Structure",
+      )?.unknown,
+    ).toBe(1);
+    tempo.evaluation.Structure = "Not applicable";
+    expect(
+      executionForWeeks(weeks).verdicts.find(
+        ({ dimension }) => dimension === "Structure",
+      )?.unknown,
+    ).toBe(0);
   });
 });

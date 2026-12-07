@@ -51,6 +51,14 @@ describe("performance preview", () => {
     });
     expect(within(plot).getByRole("button", { pressed: true })).toHaveFocus();
     expect(
+      within(longRuns).getByRole("button", { pressed: true }),
+    ).toHaveAccessibleName(/no plan/i);
+    expect(
+      within(longRuns).getAllByRole("button", {
+        name: /match evidence unavailable/i,
+      }),
+    ).toHaveLength(1);
+    expect(
       screen.getByRole("button", { name: "Previous week" }),
     ).toBeDisabled();
     expect(composition).toHaveTextContent("No plan for the selected week.");

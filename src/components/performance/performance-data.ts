@@ -22,6 +22,7 @@ type SampleRun = {
   confirmed: boolean;
   recordedMinutes?: number;
   evaluation?: Evaluation;
+  hasPrescribedStructure: boolean;
 };
 
 type RecordedRunning =
@@ -65,7 +66,14 @@ const shortened: Evaluation = {
 };
 const noHeartRate: Evaluation = { ...asPlanned, Intensity: "Not enough data" };
 
-type RunFixture = [WorkoutType, number, boolean, number?, Evaluation?];
+type RunFixture = [
+  type: WorkoutType,
+  plannedMinutes: number,
+  confirmed: boolean,
+  recordedMinutes?: number,
+  evaluation?: Evaluation,
+  hasPrescribedStructure?: boolean,
+];
 type WeekFixture = [number, number, number, RunFixture[] | null];
 
 const sampleFacts: WeekFixture[] = [
@@ -76,7 +84,7 @@ const sampleFacts: WeekFixture[] = [
     3,
     [
       ["Easy", 34, true, 36, asPlanned],
-      ["Tempo", 40, true],
+      ["Tempo", 40, true, undefined, undefined, true],
       ["Easy", 34, false],
       ["Long run", 88, true, 87, asPlanned],
     ],
@@ -87,7 +95,7 @@ const sampleFacts: WeekFixture[] = [
     4,
     [
       ["Easy", 36, true, 32, easyHigh],
-      ["Intervals", 42, true, 38, shortened],
+      ["Intervals", 42, true, 38, shortened, true],
       ["Easy", 35, true, 30, asPlanned],
       ["Long run", 90, true, 92, asPlanned],
     ],
@@ -98,7 +106,7 @@ const sampleFacts: WeekFixture[] = [
     3,
     [
       ["Easy", 40, true, 35, asPlanned],
-      ["Tempo", 43, false],
+      ["Tempo", 43, false, undefined, undefined, true],
       ["Easy", 36, true],
       ["Long run", 96, true, 91, noHeartRate],
     ],
@@ -109,7 +117,7 @@ const sampleFacts: WeekFixture[] = [
     4,
     [
       ["Easy", 40, true, 39, asPlanned],
-      ["Intervals", 48, true, 44, structured],
+      ["Intervals", 48, true, 44, structured, true],
       ["Easy", 35, true],
       ["Long run", 105, true, 103, asPlanned],
     ],
@@ -120,7 +128,14 @@ const sampleFacts: WeekFixture[] = [
     3,
     [
       ["Easy", 35, true, 34, asPlanned],
-      ["Tempo", 45, true, 43, { ...structured, Intensity: "Not enough data" }],
+      [
+        "Tempo",
+        45,
+        true,
+        43,
+        { ...structured, Intensity: "Not enough data" },
+        true,
+      ],
       ["Easy", 30, false],
       ["Long run", 95, true, 104],
     ],
@@ -131,9 +146,9 @@ const sampleFacts: WeekFixture[] = [
     4,
     [
       ["Easy", 36, true, 36, asPlanned],
-      ["Intervals", 54, true, 50, structured],
+      ["Intervals", 54, true, 50, structured, true],
       ["Easy", 36, true, 36, easyHigh],
-      ["Tempo", 34, true],
+      ["Tempo", 34, true, undefined, undefined, true],
       ["Long run", 112, false, 110, asPlanned],
     ],
   ],
@@ -143,9 +158,9 @@ const sampleFacts: WeekFixture[] = [
     5,
     [
       ["Easy", 40, true, 37, easyHigh],
-      ["Intervals", 50, true, 46, shortened],
+      ["Intervals", 50, true, 46, shortened, true],
       ["Easy", 35, true],
-      ["Tempo", 30, true, 29, structured],
+      ["Tempo", 30, true, 29, structured, true],
       ["Long run", 115, true, 116, asPlanned],
     ],
   ],
@@ -161,7 +176,14 @@ export function createSampleHistory(
       const plan =
         runs?.map(
           (
-            [type, plannedMinutes, confirmed, recordedMinutes, evaluation],
+            [
+              type,
+              plannedMinutes,
+              confirmed,
+              recordedMinutes,
+              evaluation,
+              hasPrescribedStructure = false,
+            ],
             runIndex,
           ) => ({
             day: days[runIndex],
@@ -170,6 +192,7 @@ export function createSampleHistory(
             confirmed,
             recordedMinutes,
             evaluation,
+            hasPrescribedStructure,
           }),
         ) ?? null;
       const matchedMinutes =
@@ -193,12 +216,15 @@ export function createSampleHistory(
 
 function withoutActivity(plan: PerformanceWeek["plan"]) {
   return (
-    plan?.map(({ day, type, plannedMinutes, confirmed }) => ({
-      day,
-      type,
-      plannedMinutes,
-      confirmed,
-    })) ?? null
+    plan?.map(
+      ({ day, type, plannedMinutes, confirmed, hasPrescribedStructure }) => ({
+        day,
+        type,
+        plannedMinutes,
+        confirmed,
+        hasPrescribedStructure,
+      }),
+    ) ?? null
   );
 }
 
@@ -322,6 +348,12 @@ export function matchedLongRun(week: PerformanceWeek) {
   return week.plan?.find((run) => run.type === "Long run" && hasRecording(run));
 }
 
+export function runVerdict(run: SampleRun, dimension: Dimension): Verdict {
+  if (dimension === "Structure" && !run.hasPrescribedStructure)
+    return "Not applicable";
+  return run.evaluation?.[dimension] ?? "Not enough data";
+}
+
 export function executionForWeeks(weeks: PerformanceWeek[]) {
   const eligible = weeks.flatMap((week) =>
     (week.plan ?? []).filter(hasRecording).map((run) => ({ week, run })),
@@ -331,25 +363,13 @@ export function executionForWeeks(weeks: PerformanceWeek[]) {
     eligible,
     evaluated,
     verdicts: dimensions.map((dimension) => {
-      const expected = eligible.filter(
-        ({ run }) =>
-          dimension !== "Structure" ||
-          run.type === "Tempo" ||
-          run.type === "Intervals",
-      );
-      const known = expected.filter(({ run }) => {
-        const verdict = run.evaluation?.[dimension];
-        return (
-          verdict &&
-          verdict !== "Not enough data" &&
-          verdict !== "Not applicable"
-        );
-      });
+      const expected = eligible
+        .map(({ run }) => runVerdict(run, dimension))
+        .filter((verdict) => verdict !== "Not applicable");
+      const known = expected.filter((verdict) => verdict !== "Not enough data");
       return {
         dimension,
-        onTarget: known.filter(
-          ({ run }) => run.evaluation[dimension] === "As planned",
-        ).length,
+        onTarget: known.filter((verdict) => verdict === "As planned").length,
         known: known.length,
         unknown: expected.length - known.length,
       };
