@@ -5,6 +5,7 @@ import {
   completionForWeek,
   createSampleHistory,
   executionForWeeks,
+  dimensions,
   matchedLongRun,
   runVerdict,
   summarizeHistory,
@@ -135,7 +136,7 @@ describe("performance preview history", () => {
     });
   });
 
-  it("keeps all five prescribed types and distinguishes a missing plan", () => {
+  it("keeps all six prescribed types and distinguishes a missing plan", () => {
     const weeks = applySampleScenario(createSampleHistory(), "unavailable");
     expect(trainingMix(weeks[0])).toBeNull();
     expect(trainingMix(weeks[7])).toEqual({
@@ -144,7 +145,23 @@ describe("performance preview history", () => {
       RECOVERY: 35,
       TEMPO: 30,
       VO2: 50,
+      THRESHOLD_TEST: 0,
     });
+  });
+
+  it("counts a matched threshold test in the plan while excluding all execution verdicts", () => {
+    const week = createSampleHistory()[1];
+    const threshold = week.plan.find(({ type }) => type === "THRESHOLD_TEST");
+    expect(threshold.recordedMinutes).toBe(40);
+    expect(trainingMix(week).THRESHOLD_TEST).toBe(40);
+    expect(completionForWeek(week).manualMatched).toBe(2);
+
+    const { eligible, verdicts } = executionForWeeks([week]);
+    expect(eligible.map(({ run }) => run.type)).toEqual(["EASY", "LONG_RUN"]);
+    expect(
+      dimensions.map((dimension) => runVerdict(threshold, dimension)),
+    ).toEqual(dimensions.map(() => "NOT_APPLICABLE"));
+    expect(verdicts.every(({ unknown }) => unknown === 0)).toBe(true);
   });
 
   it("only withholds the comparison for the metric with a coverage gap", () => {

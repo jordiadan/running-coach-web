@@ -128,8 +128,9 @@ export default function ProgressTrace({
               y2="1"
               className="progress-area-shade"
             >
-              <stop offset="0%" stopOpacity=".25" />
-              <stop offset="100%" stopOpacity=".015" />
+              <stop offset="0%" stopOpacity=".32" />
+              <stop offset="64%" stopOpacity=".09" />
+              <stop offset="100%" stopOpacity="0" />
             </linearGradient>
           </defs>
           {series.map(({ kind, values }) => (

@@ -8,6 +8,7 @@ export const workoutTypes = [
   "RECOVERY",
   "TEMPO",
   "VO2",
+  "THRESHOLD_TEST",
 ] as const;
 export type WorkoutType = (typeof workoutTypes)[number];
 export const workoutLabels: Record<WorkoutType, string> = {
@@ -16,6 +17,7 @@ export const workoutLabels: Record<WorkoutType, string> = {
   RECOVERY: "Recovery",
   TEMPO: "Tempo",
   VO2: "VO₂ max",
+  THRESHOLD_TEST: "Threshold test",
 };
 export type VolumeMetric = "durationMinutes" | "distanceKm" | "runCount";
 
@@ -133,7 +135,7 @@ const sampleFacts: WeekFixture[] = [
     3,
     [
       ["EASY", 34, "MANUAL", 36, asPlanned],
-      ["TEMPO", 40, "MANUAL", undefined, undefined, true],
+      ["THRESHOLD_TEST", 40, "MANUAL", 40, undefined, true],
       ["RECOVERY", 34, null],
       ["LONG_RUN", 88, "SYNCED_ACTIVITY", 87, asPlanned],
     ],
@@ -356,6 +358,9 @@ export function applySampleScenario(
 export const hasRecording = (run: SampleRun) =>
   run.recordedMinutes !== undefined;
 
+export const isExecutionEligible = (run: SampleRun) =>
+  run.type !== "THRESHOLD_TEST";
+
 export type CompletionKind =
   | "matched"
   | "manualMatched"
@@ -428,7 +433,14 @@ export function trainingMix(week: PerformanceWeek) {
         totals[run.type] += run.plannedMinutes;
         return totals;
       },
-      { EASY: 0, LONG_RUN: 0, RECOVERY: 0, TEMPO: 0, VO2: 0 },
+      {
+        EASY: 0,
+        LONG_RUN: 0,
+        RECOVERY: 0,
+        TEMPO: 0,
+        VO2: 0,
+        THRESHOLD_TEST: 0,
+      },
     ) ?? null
   );
 }
@@ -442,7 +454,10 @@ export function matchedLongRun(week: PerformanceWeek) {
 }
 
 export function runVerdict(run: SampleRun, dimension: Dimension): Verdict {
-  if (dimension === "Structure" && !run.hasPrescribedStructure)
+  if (
+    !isExecutionEligible(run) ||
+    (dimension === "Structure" && !run.hasPrescribedStructure)
+  )
     return "NOT_APPLICABLE";
   return run.evaluation?.status === "EVALUATED"
     ? run.evaluation[verdictFields[dimension]]
@@ -451,7 +466,9 @@ export function runVerdict(run: SampleRun, dimension: Dimension): Verdict {
 
 export function executionForWeeks(weeks: PerformanceWeek[]) {
   const eligible = weeks.flatMap((week) =>
-    (week.plan ?? []).filter(hasRecording).map((run) => ({ week, run })),
+    (week.plan ?? [])
+      .filter((run) => hasRecording(run) && isExecutionEligible(run))
+      .map((run) => ({ week, run })),
   );
   const evaluated = eligible.filter(
     ({ run }) => run.evaluation?.status === "EVALUATED",

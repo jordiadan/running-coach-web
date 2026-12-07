@@ -6,6 +6,7 @@ import {
   dimensions,
   executionForWeeks,
   formatDuration,
+  hasRecording,
   trainingMix,
   weekDate,
   weekRange,
@@ -225,7 +226,7 @@ export function WorkoutExecution({
     ...history.map(({ eligible }) => eligible.length),
   );
   const stacks = weeks.map((week, index) => {
-    const { eligible, verdicts } = history[index];
+    const { verdicts } = history[index];
     const { onTarget, known, unknown } = verdicts.find(
       (verdict) => verdict.dimension === dimension,
     );
@@ -243,7 +244,9 @@ export function WorkoutExecution({
       unknown,
       applicable: known + unknown,
       gap:
-        known + unknown === 0 ? executionGap(week, eligible.length) : undefined,
+        known + unknown === 0
+          ? executionGap(week, week.plan?.filter(hasRecording).length ?? 0)
+          : undefined,
       description: `${known ? `${onTarget} of ${known} on target` : "No known verdicts"}; ${outside} outside target. ${known} of ${known + unknown} applicable verdicts known.`,
     };
   });
@@ -255,7 +258,7 @@ export function WorkoutExecution({
     >
       <div className="progress-analysis-heading">
         <h2 id="progress-execution">Workout execution</h2>
-        <p>Verdicts for matched, prescribed runs</p>
+        <p>Verdicts for eligible runs matched to the plan</p>
       </div>
       <div
         className="progress-analysis-controls progress-segments"

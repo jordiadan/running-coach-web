@@ -19,27 +19,31 @@ defines the evidence. The preview uses synthetic history throughout.
 
 ## Direction
 
-Lead with the trajectory and the difference between the two blocks. Draw one
-large Course Trace plot on a full-width night section. Show recorded and
-prescribed time on the same axis. Compare mode aligns the two blocks week by
-week. Keep one selected-week readout under the plot on both phone and desktop.
-Show Time, Distance and Runs. Compare only when all eight values for the
-selected metric are available and comparable.
+Lead with a plain-language comparison of recorded training across the two
+four-week blocks. Put the overview beside the Course Trace plot on desktop and
+above it on mobile. Show recorded and prescribed time on the same axis. Compare
+mode aligns blocks week by week. Keep the selected-week readout below the plot
+with session evidence on demand. Support Time, Distance and Runs. Compare only
+when all eight values for the selected metric are available and comparable.
+When coverage is incomplete, show the number of available weeks.
 
 Move to the athlete’s reading theme for the long run. Show the difference
 between the first and latest matched prescribed long runs and plot each
 available run on the same scale. The main and long-run plots share selection.
-Gaps break the trace and never appear as zero. The top story is training
-development. Pace, fitness and race results require their own evidence.
+Gaps break the trace. The overview describes what was recorded. Pace, fitness
+and race results require their own evidence. Pair the long-run trace with an
+easy-run observation when enough relevant verdicts exist. Link each cited date
+to its session evidence.
 
-Pair an evidence-linked easy-run observation with the weekly rhythm. Put two
-selectable eight-week charts on the reading surface. The training composition
-chart stacks prescribed minutes by canonical workout type. Execution charts
-the count of on-target, outside-target, and unknown verdicts for the selected
-dimension. A week with no applicable evidence is a gap. Use the same selection
-as the volume and long-run charts. Disclose selected-week training mix and
-individual verdicts on demand. Confirmation source stays independent from
-activity matching, so a manual confirmation can coexist with a match.
+Put the selectable eight-week composition and execution charts side by side
+where space allows. The training composition chart stacks prescribed minutes
+by canonical workout type, including threshold tests. Execution charts count
+on-target, outside-target, and unknown verdicts for eligible matched sessions
+in the selected dimension. Threshold tests are excluded from execution
+verdicts. A week with no applicable evidence is a gap. All charts share
+selection. Keep the confirmation total visible and disclose the weekly rhythm
+on demand. Confirmation source stays independent from activity matching, so a
+manual confirmation can coexist with a match.
 
 Draw curves through the measured points with shape-preserving interpolation.
 Split each trace at a data gap. Use a restrained sky fade to anchor recorded

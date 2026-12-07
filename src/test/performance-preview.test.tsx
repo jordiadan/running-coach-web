@@ -37,6 +37,7 @@ describe("performance preview", () => {
     expect(screen.getByText("11h 34m")).toBeVisible();
     expect(screen.getByText("14h 36m")).toBeVisible();
     expect(screen.getByText("+26%")).toBeVisible();
+    expect(screen.getByText("More time running")).toBeVisible();
     expect(
       within(timeline()).getByRole("button", { pressed: true }),
     ).toHaveAccessibleName(/4h 12m recorded.*4h 30m prescribed/);
@@ -67,7 +68,11 @@ describe("performance preview", () => {
   it("links week selection to long runs, confirmation, and disclosed evidence", () => {
     renderPreview();
     selectSample("history");
-    const rhythm = screen.getByRole("group", {
+    const rhythmSection = screen.getByRole("region", {
+      name: "Training rhythm",
+    });
+    fireEvent.click(within(rhythmSection).getByText("Training rhythm"));
+    const rhythm = within(rhythmSection).getByRole("group", {
       name: "Weekly plan completion",
     });
     const longRuns = screen.getByRole("group", {
@@ -109,6 +114,8 @@ describe("performance preview", () => {
   it("gates comparisons and preserves per-metric gaps", () => {
     renderPreview();
     selectSample("history");
+    expect(screen.getByText("A partial training picture")).toBeVisible();
+    expect(screen.queryByText("+26%")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Compare" }));
     expect(
       screen.getByText("Some weeks are missing recorded time."),
@@ -180,6 +187,7 @@ describe("performance preview", () => {
     );
     selectSample("zero");
     expect(screen.getByText("No change")).toBeVisible();
+    expect(screen.getByText("Zero running time recorded")).toBeVisible();
     expect(
       screen.getByRole("region", { name: "Training rhythm" }),
     ).toHaveTextContent("0 / 34 runs confirmed");
@@ -224,12 +232,9 @@ describe("performance preview", () => {
         screen.getByRole("region", { name: "Long-run development" }),
       ).getByText("No long-run evidence"),
     ).toBeVisible();
-    expect(
-      within(screen.getByRole("region", { name: "Training rhythm" })).getByText(
-        "No plan",
-        { exact: true },
-      ),
-    ).toBeVisible();
+    const rhythm = screen.getByRole("region", { name: "Training rhythm" });
+    fireEvent.click(within(rhythm).getByText("Training rhythm"));
+    expect(within(rhythm).getByText("No plan", { exact: true })).toBeVisible();
     fireEvent.keyDown(
       within(structure).getByRole("button", { pressed: true }),
       { key: "Home" },
@@ -271,7 +276,7 @@ describe("performance preview", () => {
     renderPreview();
     fireEvent.click(screen.getByRole("button", { name: "Compare" }));
     const observation = screen.getByRole("region", {
-      name: "Easy days ran harder",
+      name: "Easy runs above target",
     });
     const firstEvidence = within(observation).getAllByRole("button")[0];
     const date = firstEvidence.textContent.trim();
