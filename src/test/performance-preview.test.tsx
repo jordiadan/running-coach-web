@@ -21,35 +21,80 @@ function selectSample(value: string) {
   fireEvent.change(screen.getByLabelText("Sample data"), { target: { value } });
 }
 
+function timeline() {
+  return screen.getByRole("group", {
+    name: "Select a week in the volume chart",
+  });
+}
+
+function openWeek() {
+  fireEvent.click(screen.getByText("Week details"));
+}
+
 describe("performance preview", () => {
-  it("links week selection across volume, long runs, completion and composition", () => {
+  it("leads with the eight-week timeline and aligns the two blocks in Compare", () => {
     renderPreview();
-    const plot = screen.getByRole("group", {
-      name: /select a week in the volume chart/i,
+    expect(screen.getByText("11h 34m")).toBeVisible();
+    expect(screen.getByText("14h 36m")).toBeVisible();
+    expect(screen.getByText("+26%")).toBeVisible();
+    expect(
+      within(timeline()).getByRole("button", { pressed: true }),
+    ).toHaveAccessibleName(/4h 12m recorded.*4h 30m prescribed/);
+
+    fireEvent.click(screen.getByRole("button", { name: "Compare" }));
+    const paired = screen.getByRole("group", {
+      name: "Select a week in both blocks",
     });
-    const tape = screen.getByRole("group", { name: "Weekly plan completion" });
+    expect(within(paired).getAllByRole("button")).toHaveLength(4);
+    expect(
+      within(paired).getByRole("button", { pressed: true }),
+    ).toHaveAccessibleName(/Week 4.*Latest.*4h 12m.*Previous.*2h 57m/);
+    fireEvent.keyDown(within(paired).getByRole("button", { pressed: true }), {
+      key: "Home",
+    });
+    expect(within(paired).getByRole("button", { pressed: true })).toHaveFocus();
+    expect(
+      within(paired).getByRole("button", { pressed: true }),
+    ).toHaveAccessibleName(/Week 1.*3h 31m.*2h 31m/);
+    fireEvent.click(screen.getByRole("button", { name: "Distance" }));
+    expect(
+      within(
+        screen.getByRole("group", { name: "Select a week in both blocks" }),
+      ).getByRole("button", { pressed: true }),
+    ).toHaveAccessibleName(/34.8 km.*24.6 km/);
+  });
+
+  it("links week selection to long runs, confirmation, and disclosed evidence", () => {
+    renderPreview();
+    selectSample("history");
+    const rhythm = screen.getByRole("group", {
+      name: "Weekly plan completion",
+    });
     const longRuns = screen.getByRole("group", {
       name: "Select a week in long-run progression",
     });
-    const composition = screen.getByRole("region", {
-      name: "Training composition",
-    });
+    expect(screen.getByText(/^\+29m/)).toBeVisible();
+    fireEvent.keyDown(
+      within(timeline()).getByRole("button", { pressed: true }),
+      { key: "ArrowLeft" },
+    );
     expect(
-      within(plot).getByRole("button", { pressed: true }),
-    ).toHaveAccessibleName(/4h 12m recorded.*4h 30m prescribed/);
-    fireEvent.click(screen.getByRole("button", { name: "Previous week" }));
-    expect(
-      within(tape).getByRole("button", { pressed: true }),
-    ).toHaveAccessibleName(/4 of 5 confirmed.*matched, unconfirmed/);
+      within(rhythm).getByRole("button", { pressed: true }),
+    ).toHaveAccessibleName(/4 of 5 confirmed.*unconfirmed match/);
     expect(
       within(longRuns).getByRole("button", { pressed: true }),
     ).toHaveAccessibleName(/1h 50m/);
-    expect(composition).toHaveTextContent("0/1 confirmed · 1 matched");
+    openWeek();
+    expect(screen.getByText("Prescribed training mix")).toBeVisible();
+    expect(screen.getByText("0/1 confirmed · 1 matched")).toBeVisible();
 
-    fireEvent.keyDown(within(plot).getByRole("button", { pressed: true }), {
-      key: "Home",
-    });
-    expect(within(plot).getByRole("button", { pressed: true })).toHaveFocus();
+    fireEvent.keyDown(
+      within(timeline()).getByRole("button", { pressed: true }),
+      { key: "Home" },
+    );
+    expect(
+      within(timeline()).getByRole("button", { pressed: true }),
+    ).toHaveFocus();
     expect(
       within(longRuns).getByRole("button", { pressed: true }),
     ).toHaveAccessibleName(/no plan/i);
@@ -58,41 +103,52 @@ describe("performance preview", () => {
         name: /match evidence unavailable/i,
       }),
     ).toHaveLength(1);
+    expect(screen.getByText("No plan for the selected week.")).toBeVisible();
+  });
+
+  it("gates comparisons and preserves per-metric gaps", () => {
+    renderPreview();
+    selectSample("history");
+    fireEvent.click(screen.getByRole("button", { name: "Compare" }));
     expect(
-      screen.getByRole("button", { name: "Previous week" }),
-    ).toBeDisabled();
-    expect(composition).toHaveTextContent("No plan for the selected week.");
+      screen.getByText("Some weeks are missing recorded time."),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "View timeline" }));
+    expect(screen.getByRole("button", { name: /^Timeline$/ })).toHaveFocus();
+    expect(
+      within(timeline()).getAllByRole("button", {
+        name: /recorded data unavailable/i,
+      }),
+    ).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Distance" }));
     expect(
-      within(plot).getByRole("button", { pressed: true }),
-    ).toHaveAccessibleName(/24.6 km recorded/);
-    expect(
-      within(plot).getAllByRole("button", {
+      within(timeline()).getAllByRole("button", {
         name: /recorded data unavailable/i,
       }),
     ).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: /^Runs$/ }));
     expect(
-      within(plot).getAllByRole("button", {
+      within(timeline()).getAllByRole("button", {
         name: /recorded data unavailable/i,
       }),
     ).toHaveLength(1);
   });
 
-  it("shows source restriction while retaining the safe plan and recovers from errors", () => {
+  it("retains safe plan evidence when the source is restricted and recovers from errors", () => {
     renderPreview();
     selectSample("unavailable");
+    openWeek();
     expect(
       screen.getByText("Recorded evidence is unavailable for this source."),
-    ).toBeInTheDocument();
+    ).toBeVisible();
     expect(
-      screen.getByRole("region", { name: "Training consistency" }),
-    ).toHaveTextContent("26 / 30 confirmed");
+      screen.getByRole("region", { name: "Training rhythm" }),
+    ).toHaveTextContent("26 / 30 runs confirmed");
     expect(
       screen.getByRole("region", { name: "Workout execution" }),
     ).toHaveTextContent("Execution feedback is unavailable");
     expect(
-      screen.getByRole("region", { name: "Long-run progression" }),
+      screen.getByRole("region", { name: "Long-run development" }),
     ).toHaveTextContent("No matched long-run evidence");
     selectSample("error");
     expect(screen.getByRole("alert")).toHaveTextContent(
@@ -100,48 +156,43 @@ describe("performance preview", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Reload sample" }));
     expect(
-      screen.getByRole("heading", { name: "Weekly running" }),
-    ).toBeInTheDocument();
+      screen.getByRole("heading", { name: "Training progression" }),
+    ).toBeVisible();
   });
 
   it("keeps empty, known zero and loading states distinct", () => {
     renderPreview();
     selectSample("empty");
-    expect(screen.getByText("Your history starts here")).toBeInTheDocument();
+    expect(screen.getByText("Your history starts here")).toBeVisible();
     fireEvent.click(
-      screen.getByRole("button", { name: "Explore sample history" }),
+      screen.getByRole("button", { name: /Explore sample history/ }),
     );
     selectSample("zero");
+    expect(screen.getByText("No change")).toBeVisible();
     expect(
-      screen.getByRole("region", { name: "Training consistency" }),
-    ).toHaveTextContent("0 / 34 confirmed");
+      screen.getByRole("region", { name: "Training rhythm" }),
+    ).toHaveTextContent("0 / 34 runs confirmed");
+    openWeek();
     expect(
       screen.getByText("Coverage confirmed. No runs recorded this week."),
-    ).toBeInTheDocument();
+    ).toBeVisible();
     selectSample("loading");
     expect(screen.getByRole("status")).toHaveTextContent(
       "Loading training history…",
     );
   });
 
-  it("opens and focuses the exact sample session behind an observation", async () => {
+  it("opens and focuses the exact sample run behind an observation from Compare", async () => {
     renderPreview();
-    const observations = screen.getByRole("region", { name: "Observations" });
-    const firstEvidence = within(observations).getAllByRole("button")[0];
-    const date = firstEvidence.textContent;
+    fireEvent.click(screen.getByRole("button", { name: "Compare" }));
+    const observation = screen.getByRole("region", {
+      name: "Easy days ran harder",
+    });
+    const firstEvidence = within(observation).getAllByRole("button")[0];
+    const date = firstEvidence.textContent.trim();
     fireEvent.click(firstEvidence);
     await waitFor(() => expect(document.activeElement).toHaveTextContent(date));
     expect(document.activeElement).toHaveTextContent("Higher than planned");
-    expect(
-      screen.getByText(
-        "A four-week comparison needs complete recorded time in both blocks.",
-      ),
-    ).toBeVisible();
-    selectSample("complete");
-    expect(
-      screen.getByText(
-        "14h 36m in the latest four weeks · 11h 34m in the previous four.",
-      ),
-    ).toBeVisible();
+    expect(timeline()).toBeVisible();
   });
 });

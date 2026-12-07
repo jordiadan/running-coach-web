@@ -4,39 +4,41 @@ slug: src-pages-performancepreviewpage-tsx
 primary_target: src/pages/PerformancePreviewPage.tsx
 related_targets:
   - src/components/performance/PerformanceDashboard.tsx
+  - src/components/performance/ProgressTrace.tsx
   - src/components/performance/performance.css
 ---
 
 # Progress V1 prototype
 
-A runner reviews the last eight completed Monday–Sunday weeks. The primary
-action is to select a week and inspect the plan alongside its recorded evidence.
+For a runner reviewing how their training has changed over the last eight
+completed weeks. The first action is to compare the two four-week blocks or
+select a week to see the training behind the trend.
 [Backend PR #388](https://github.com/jordiadan/springboot-running-coach/pull/388)
-defines the product semantics. This route uses a synthetic history in the
-existing public preview, with example session evidence shown inline for review.
+defines the evidence. The preview uses synthetic history throughout.
 
 ## Direction
 
-Use the incumbent Course Trace system from `DESIGN.md`. Place one cobalt
-time-first plot beside the selected-week readout on desktop. Stack them on
-phones. Use lime for prescribed time and the selected date, and sky for
-recorded time. Hatch only the known additional portion of a recorded bar. An
-unavailable value has a small baseline mark to avoid implying a magnitude.
+Lead with the trajectory and the difference between the two blocks. Draw one
+large Course Trace plot on a full-width night section. Show recorded and
+prescribed time on the same axis. Compare mode aligns the two blocks week by
+week. Keep one selected-week readout under the plot on both phone and desktop.
+Show Time, Distance and Runs. Compare only when all eight values for the
+selected metric are available and comparable.
 
-Link the volume chart, completion pattern, long-run trace and week readout.
-Time uses a shared scale for prescribed and recorded volume. Distance and Runs
-show recorded values. Each week exposes its selection and values to assistive
-technology. Arrow keys, Home and End move through the eight weeks. On-target
-counts use comparable verdicts for each dimension and report unknowns separately.
+Move to the athlete’s reading theme for the long run. Show the difference
+between the first and latest matched prescribed long runs and plot each
+available run on the same scale. The main and long-run plots share selection.
+Gaps break the trace and never appear as zero. The top story is training
+development. Pace, fitness and race results require their own evidence.
 
-Keep the remaining readings on the athlete’s theme. Use rules to group
-consistency, prescribed long runs, execution, composition and observations.
-The session disclosure shows the selected week. Observation evidence opens it
-and focuses the relevant workout. Selection and bar changes transition
-briefly, with immediate updates on reduced motion.
+Pair a short, evidence-linked easy-run observation with the weekly rhythm and
+execution verdict visuals. Keep workout details and prescribed composition
+behind the week disclosure. Use a short future concept for comparable timed
+results and identify what evidence it needs. Keep sample scenario controls off
+the main training view, with a clear sample label at the top.
 
-The sample selector covers mixed and full activity coverage, source
-restriction, no history, confirmed zero, loading and error. Comparison
-requires complete recorded time in both four-week blocks. The view gives
-training evidence and describes the need for comparable results to establish
-performance improvement.
+Selection moves a guide rather than moving the page. A quick trace transition
+marks a change of metric or view. Make all week stops selectable with a mouse,
+touch and keyboard. Reduced motion keeps the same values and focus states.
+Empty, partial, source-restricted, zero, loading and error states use the
+same underlying evidence rules.

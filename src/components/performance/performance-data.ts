@@ -377,23 +377,25 @@ export function executionForWeeks(weeks: PerformanceWeek[]) {
   };
 }
 
-export function compareFourWeeks(weeks: PerformanceWeek[]) {
-  if (
-    weeks.length !== 8 ||
-    weeks.some((week) => week.recorded.availability !== "available")
-  )
+export function recordedValue(week: PerformanceWeek, metric: VolumeMetric) {
+  return week.recorded.availability === "available"
+    ? week.recorded[metric]
+    : null;
+}
+
+export function compareFourWeeks(
+  weeks: PerformanceWeek[],
+  metric: VolumeMetric = "durationMinutes",
+) {
+  // Both blocks in the sample use the same source and measurement method.
+  const values = weeks.map((week) => recordedValue(week, metric));
+  if (values.length !== 8 || values.some((value) => value === null))
     return null;
-  const sumTime = (period: PerformanceWeek[]) =>
-    period.reduce(
-      (sum, { recorded }) =>
-        recorded.availability === "available"
-          ? sum + recorded.durationMinutes
-          : sum,
-      0,
-    );
+  const sum = (block: number[]) =>
+    block.reduce((total, value) => total + value, 0);
   return {
-    latest: sumTime(weeks.slice(4)),
-    previous: sumTime(weeks.slice(0, 4)),
+    latest: sum(values.slice(4)),
+    previous: sum(values.slice(0, 4)),
   };
 }
 

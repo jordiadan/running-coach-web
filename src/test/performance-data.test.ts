@@ -117,6 +117,23 @@ describe("performance preview history", () => {
     });
   });
 
+  it("only withholds the comparison for the metric with a coverage gap", () => {
+    const weeks = createSampleHistory();
+    const first = weeks[0].recorded;
+    if (first.availability !== "available")
+      throw new Error("Expected a complete sample");
+    first.distanceKm = null;
+    expect(compareFourWeeks(weeks, "distanceKm")).toBeNull();
+    expect(compareFourWeeks(weeks, "durationMinutes")).toEqual({
+      previous: 694,
+      latest: 876,
+    });
+    expect(compareFourWeeks(weeks, "runCount")).toEqual({
+      previous: 13,
+      latest: 16,
+    });
+  });
+
   it("keeps unavailable structure verdicts distinct from inapplicable structure", () => {
     const weeks = createSampleHistory();
     const tempo = weeks[7].plan.find(({ type }) => type === "Tempo");

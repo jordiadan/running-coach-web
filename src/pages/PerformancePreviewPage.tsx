@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { addDays, format } from "date-fns";
-import { ArrowRight, ChevronDown } from "lucide-react";
+import { ArrowDownRight, ArrowRight, ChevronDown } from "lucide-react";
 import RunningCoachBrand from "@/components/RunningCoachBrand";
 import PerformanceDashboard from "@/components/performance/PerformanceDashboard";
 import {
@@ -13,7 +13,8 @@ import {
 import "@/components/performance/performance.css";
 
 export default function PerformancePreviewPage() {
-  const [scenario, setScenario] = useState<SampleScenario>("history");
+  const [scenario, setScenario] = useState<SampleScenario>("complete");
+  const scenarioRef = useRef<HTMLDetailsElement>(null);
   const baseWeeks = useMemo(() => createSampleHistory(), []);
   const weeks = useMemo(
     () => applySampleScenario(baseWeeks, scenario),
@@ -42,65 +43,38 @@ export default function PerformancePreviewPage() {
           </nav>
         </div>
       </header>
-      <main
-        id="progress-main"
-        className="progress-shell progress-main"
-        tabIndex={-1}
-      >
-        <div className="progress-intro">
-          <div>
-            <h1>Progress</h1>
-            <p>
-              Last 8 completed weeks <span>·</span>{" "}
-              <span>
+      <main id="progress-main" className="progress-main" tabIndex={-1}>
+        <div className="progress-night">
+          <div className="progress-shell">
+            <div className="progress-intro">
+              <h1>Progress</h1>
+              <p>
                 {firstLabel} – {format(lastDate, "d MMM yyyy")}
-              </span>
-            </p>
-          </div>
-          <div className="progress-sample">
-            <label htmlFor="sample-scenario">Sample data</label>
-            <div>
-              <select
-                id="sample-scenario"
-                value={scenario}
-                onChange={(event) =>
-                  setScenario(event.target.value as SampleScenario)
-                }
+                <span>8 completed weeks</span>
+              </p>
+              <a
+                href="#progress-scenarios"
+                onClick={() => {
+                  if (scenarioRef.current) scenarioRef.current.open = true;
+                }}
               >
-                <option value="history">Mixed coverage</option>
-                <option value="complete">Full activity coverage</option>
-                <option value="unavailable">Source restricted</option>
-                <option value="empty">No history</option>
-                <option value="zero">Confirmed zero activity</option>
-                <option value="loading">Loading</option>
-                <option value="error">Load error</option>
-              </select>
-              <ChevronDown size={16} aria-hidden="true" />
+                Sample data <ArrowDownRight size={14} aria-hidden="true" />
+              </a>
             </div>
           </div>
         </div>
         {scenario === "loading" ? (
-          <section className="progress-state" role="status">
+          <section className="progress-state progress-shell" role="status">
             <h2>Loading training history…</h2>
-            <div className="progress-loading" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-            </div>
+            <div className="progress-loading" aria-hidden="true" />
           </section>
         ) : scenario === "error" ? (
-          <section className="progress-state" role="alert">
+          <section className="progress-state progress-shell" role="alert">
             <h2>History couldn’t load</h2>
-            <p>Reload the sample to view your training history.</p>
             <button
               type="button"
-              className="progress-action"
-              onClick={() => setScenario("history")}
+              className="progress-link"
+              onClick={() => setScenario("complete")}
             >
               Reload sample <ArrowRight size={16} aria-hidden="true" />
             </button>
@@ -108,11 +82,38 @@ export default function PerformancePreviewPage() {
         ) : (
           <PerformanceDashboard
             weeks={weeks}
-            onExplore={() => setScenario("history")}
+            onExplore={() => setScenario("complete")}
           />
         )}
-        <footer className="progress-footer">
-          <p>Progress prototype · Synthetic training history</p>
+        <footer className="progress-footer progress-shell">
+          <details
+            id="progress-scenarios"
+            className="progress-scenarios"
+            ref={scenarioRef}
+          >
+            <summary>
+              Sample data scenarios <ChevronDown size={16} aria-hidden="true" />
+            </summary>
+            <div>
+              <label htmlFor="sample-scenario">Sample data</label>
+              <select
+                id="sample-scenario"
+                value={scenario}
+                onChange={(event) =>
+                  setScenario(event.target.value as SampleScenario)
+                }
+              >
+                <option value="complete">Full activity coverage</option>
+                <option value="history">Mixed coverage</option>
+                <option value="unavailable">Source restricted</option>
+                <option value="empty">No history</option>
+                <option value="zero">Confirmed zero activity</option>
+                <option value="loading">Loading</option>
+                <option value="error">Load error</option>
+              </select>
+              <a href="#progress-main">Back to Progress</a>
+            </div>
+          </details>
         </footer>
       </main>
     </div>
