@@ -74,7 +74,9 @@ describe("ConnectScreen", () => {
     expect(screen.getByText("Only one activity source (Strava or Intervals.icu) can be active at a time.")).toBeInTheDocument();
     expect(await screen.findByText("Connected as strava-athlete-42.")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /replace/i }));
+    const replaceButton = screen.getByRole("button", { name: /replace/i });
+    await waitFor(() => expect(replaceButton).toBeEnabled());
+    fireEvent.click(replaceButton);
 
     expect(screen.getByText("Replace active source?")).toBeInTheDocument();
 
@@ -95,8 +97,11 @@ describe("ConnectScreen", () => {
 
     expect(screen.getByText(name)).toBeInTheDocument();
     expect(screen.getByText(description)).toBeInTheDocument();
-    await waitFor(() => expect(screen.getAllByRole("button", { name: /^connect$/i })).toHaveLength(2));
-    fireEvent.click(screen.getAllByRole("button", { name: /^connect$/i })[index]);
+    const connectButtons = screen.getAllByRole("button", { name: /^connect$/i });
+    expect(connectButtons).toHaveLength(2);
+    const connectButton = connectButtons[index];
+    await waitFor(() => expect(connectButton).toBeEnabled());
+    fireEvent.click(connectButton);
 
     await waitFor(() => expect(connectTrainingProviderMock).toHaveBeenCalledWith(provider, "athlete-1", false));
     expect(getTrainingProviderIntegrationStatusMock).toHaveBeenCalledWith(provider, "athlete-1");

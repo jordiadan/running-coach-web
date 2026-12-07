@@ -643,9 +643,7 @@ function WeekMap({
   const weekStart = parseISO(weekStartDate);
   const compact = mobile && !expanded;
 
-  useEffect(() => {
-    if (!mobile) setExpanded(false);
-  }, [mobile]);
+  if (!mobile && expanded) setExpanded(false);
 
   function moveSelection(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     if (event.key === "Enter" || event.key === " ") {
@@ -1157,6 +1155,7 @@ export default function WeeklyPlanScreen({
   onSetNextGoal,
 }: WeeklyPlanScreenProps) {
   const mobile = useIsMobile(861);
+  const [previousTargetWeek, setPreviousTargetWeek] = useState(targetWeekStartDate);
   const [selectedWeekStartDate, setSelectedWeekStartDate] =
     useState(targetWeekStartDate);
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
@@ -1168,9 +1167,17 @@ export default function WeeklyPlanScreen({
   );
   const queryClient = useQueryClient();
 
-  useEffect(() => {
-    setSelectedWeekStartDate(targetWeekStartDate);
-  }, [targetWeekStartDate]);
+  function selectWeek(weekStartDate: string) {
+    if (weekStartDate === selectedWeekStartDate) return;
+    setSelectedWeekStartDate(weekStartDate);
+    setSelectedDay(null);
+    setOutcomeError(undefined);
+  }
+
+  if (targetWeekStartDate !== previousTargetWeek) {
+    setPreviousTargetWeek(targetWeekStartDate);
+    selectWeek(targetWeekStartDate);
+  }
 
   const screenQuery = useQuery({
     queryKey: [
@@ -1290,11 +1297,6 @@ export default function WeeklyPlanScreen({
     },
   });
 
-  useEffect(() => {
-    setSelectedDay(null);
-    setOutcomeError(undefined);
-  }, [selectedWeekStartDate]);
-
   const screen = screenQuery.data;
   const plan = screen?.plan;
   const isCurrentWeek = screen
@@ -1382,18 +1384,16 @@ export default function WeeklyPlanScreen({
       <WeekNavigator
         onPrevious={() => {
           if (screen?.previousWeekStartDate)
-            setSelectedWeekStartDate(screen.previousWeekStartDate);
+            selectWeek(screen.previousWeekStartDate);
         }}
         onNext={() => {
           if (screen?.nextWeekStartDate)
-            setSelectedWeekStartDate(screen.nextWeekStartDate);
+            selectWeek(screen.nextWeekStartDate);
         }}
         onCurrent={() => {
           focusTodayOnLoad.current = mobile;
           setSelectedDay(null);
-          setSelectedWeekStartDate(
-            screen?.todayWeekStartDate ?? targetWeekStartDate,
-          );
+          selectWeek(screen?.todayWeekStartDate ?? targetWeekStartDate);
         }}
         weekLabel={weekRangeLabel ?? ""}
         weekContext={mobile && weekType ? `${weekContext} · ${weekType}` : weekContext}

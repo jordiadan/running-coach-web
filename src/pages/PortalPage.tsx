@@ -52,7 +52,7 @@ export default function PortalPage() {
   const [profileFocusTarget, setProfileFocusTarget] = useState<ProfileFocusTarget>(null);
   const [hasSession, setHasSession] = useState<boolean | null>(null);
   const [showReadyTransition, setShowReadyTransition] = useState(false);
-  const previousNextStepRef = useRef<string | null>(null);
+  const [previousNextStep, setPreviousNextStep] = useState<Awaited<ReturnType<typeof bootstrapPortal>>["nextStep"] | null>(null);
   const focusPortalOnMountRef = useRef(false);
   const reduceMotion = useReducedMotion();
 
@@ -86,29 +86,20 @@ export default function PortalPage() {
   });
   const athleteId = bootstrapQuery.data?.athleteId;
   const nextStep = bootstrapQuery.data?.nextStep;
-  const enteringReady = nextStep === "view_weekly_plan" && previousNextStepRef.current !== null && previousNextStepRef.current !== "view_weekly_plan";
-  const isPortalReady = nextStep === "view_weekly_plan" && !showReadyTransition && !enteringReady;
+  const isPortalReady = nextStep === "view_weekly_plan" && !showReadyTransition;
 
-  useEffect(() => {
-    if (!nextStep) return;
+  if (nextStep && nextStep !== previousNextStep) {
+    setPreviousNextStep(nextStep);
 
-    const previousNextStep = previousNextStepRef.current;
-    previousNextStepRef.current = nextStep;
-
-    if (previousNextStep === "complete_profile" && nextStep !== "complete_profile") {
+    if (previousNextStep === "complete_profile") {
       setProfileDirty(false);
       setProfileDraft(null);
     }
 
-    if (
-      previousNextStep !== null &&
-      previousNextStep !== "view_weekly_plan" &&
-      nextStep === "view_weekly_plan"
-    ) {
+    if (previousNextStep !== null && nextStep === "view_weekly_plan") {
       setShowReadyTransition(true);
     }
-
-  }, [nextStep]);
+  }
 
   useEffect(() => {
     if (!hasUnsavedProfile) return;
