@@ -215,7 +215,21 @@ describe("performance preview", () => {
     });
     expect(
       within(structure).getByRole("button", { pressed: true }),
-    ).toHaveAccessibleName(/1 of 2 on target/);
+    ).toHaveAccessibleName(
+      /1 of 2 on target.*2 of 2 applicable verdicts known/,
+    );
+    expect(screen.getByText("2/2 verdicts known")).toBeVisible();
+    expect(
+      within(
+        screen.getByRole("region", { name: "Long-run development" }),
+      ).getByText("No long-run evidence"),
+    ).toBeVisible();
+    expect(
+      within(screen.getByRole("region", { name: "Training rhythm" })).getByText(
+        "No plan",
+        { exact: true },
+      ),
+    ).toBeVisible();
     fireEvent.keyDown(
       within(structure).getByRole("button", { pressed: true }),
       { key: "Home" },

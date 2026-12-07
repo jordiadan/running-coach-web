@@ -225,7 +225,7 @@ export function WorkoutExecution({
     ...history.map(({ eligible }) => eligible.length),
   );
   const stacks = weeks.map((week, index) => {
-    const { eligible, evaluated, verdicts } = history[index];
+    const { eligible, verdicts } = history[index];
     const { onTarget, known, unknown } = verdicts.find(
       (verdict) => verdict.dimension === dimension,
     );
@@ -241,11 +241,10 @@ export function WorkoutExecution({
       onTarget,
       known,
       unknown,
-      reviewed: evaluated.length,
-      eligible: eligible.length,
+      applicable: known + unknown,
       gap:
         known + unknown === 0 ? executionGap(week, eligible.length) : undefined,
-      description: `${known ? `${onTarget} of ${known} on target` : "No known verdicts"}; ${outside} outside target; ${unknown} unknown. ${evaluated.length} of ${eligible.length} eligible matches reviewed.`,
+      description: `${known ? `${onTarget} of ${known} on target` : "No known verdicts"}; ${outside} outside target. ${known} of ${known + unknown} applicable verdicts known.`,
     };
   });
   const active = stacks[selected];
@@ -256,7 +255,7 @@ export function WorkoutExecution({
     >
       <div className="progress-analysis-heading">
         <h2 id="progress-execution">Workout execution</h2>
-        <p>Runs by weekly verdict</p>
+        <p>Verdicts for matched, prescribed runs</p>
       </div>
       <div
         className="progress-analysis-controls progress-segments"
@@ -301,8 +300,7 @@ export function WorkoutExecution({
         </strong>
         {!active.gap && (
           <span>
-            {active.reviewed}/{active.eligible} reviewed
-            {active.unknown > 0 && ` · ${active.unknown} unknown`}
+            {active.known}/{active.applicable} verdicts known
           </span>
         )}
         {active.week.plan && (

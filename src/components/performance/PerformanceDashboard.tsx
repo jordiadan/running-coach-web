@@ -573,6 +573,12 @@ function LongRuns({ weeks, selected, select }: WeekSelection) {
             axisLabel={formatDuration}
           />
           <p className="progress-long-detail" aria-live="polite">
+            {recorded.some((value) => value === null) && (
+              <span className="progress-long-gap-key">
+                <i aria-hidden="true" />
+                No long-run evidence
+              </span>
+            )}
             <span>{weekRange(weeks[selected].weekStartDate)}</span>
             {selectedRun ? (
               <>
@@ -664,6 +670,12 @@ function Rhythm({ weeks, selected, select }: WeekSelection) {
               {label}
             </li>
           ))}
+        {weeks.some(({ plan }) => plan === null) && (
+          <li>
+            <i className="is-no-plan" aria-hidden="true" />
+            No plan
+          </li>
+        )}
       </ul>
     </section>
   );

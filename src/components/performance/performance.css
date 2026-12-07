@@ -747,6 +747,16 @@
 .progress-long-detail strong {
   color: var(--progress-ink);
 }
+.progress-long-gap-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-right: auto;
+}
+.progress-long-gap-key i {
+  width: 0.58rem;
+  border-top: 2px solid currentColor;
+}
 
 .progress-training-detail {
   display: grid;
@@ -832,11 +842,15 @@
   height: 0;
   border-bottom: 0;
 }
-.progress-rhythm-grid .is-no-plan {
+.progress-rhythm-grid .is-no-plan,
+.progress-rhythm-key .is-no-plan {
   grid-row: 4;
   width: 36%;
   height: 0;
   border-bottom: 0;
+}
+.progress-rhythm-key .is-no-plan {
+  width: 0.65rem;
 }
 
 .progress-observation {
