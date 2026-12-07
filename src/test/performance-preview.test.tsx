@@ -116,6 +116,13 @@ describe("performance preview", () => {
     fireEvent.click(screen.getByRole("button", { name: "View timeline" }));
     expect(screen.getByRole("button", { name: /^Timeline$/ })).toHaveFocus();
     expect(
+      within(timeline()).getByRole("button", {
+        name: /no plan for this week/i,
+      }),
+    ).toHaveAccessibleName(/2h 31m recorded/);
+    expect(screen.getByText("Recorded unavailable")).toBeVisible();
+    expect(screen.getByText("No plan", { exact: true })).toBeVisible();
+    expect(
       within(timeline()).getAllByRole("button", {
         name: /recorded data unavailable/i,
       }),

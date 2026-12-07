@@ -436,6 +436,21 @@
   border-top: 2px solid currentColor;
   opacity: 0.65;
 }
+.progress-trace-gap.is-prescribed,
+.progress-chart-key i.is-plan-gap {
+  width: 0.4rem;
+  height: 0.4rem;
+  border: 1px solid var(--course-signal);
+}
+.progress-trace-gap.is-prescribed {
+  bottom: 1.4rem;
+  transform: translate(-50%, 50%) rotate(45deg);
+  opacity: 1;
+}
+.progress-chart-key i.is-plan-gap {
+  transform: rotate(45deg);
+  margin-inline: 0.12rem;
+}
 .progress-stop[aria-pressed="true"]
   .progress-trace-point:is(.is-recorded, .is-long-run) {
   width: 0.72rem;
@@ -687,6 +702,9 @@
 .progress-long-detail {
   color: var(--progress-muted);
   font-size: 0.8125rem;
+}
+.progress-long-caption {
+  margin-top: 0.32rem;
 }
 
 .progress-long .progress-trace {

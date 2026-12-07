@@ -1,6 +1,11 @@
 import { useRef, useState, type CSSProperties, type RefObject } from "react";
 import { addDays, format } from "date-fns";
-import { ArrowDownRight, ArrowUpRight, ChevronDown } from "lucide-react";
+import {
+  ArrowDownRight,
+  ArrowRight,
+  ArrowUpRight,
+  ChevronDown,
+} from "lucide-react";
 import {
   compareFourWeeks,
   completionForWeek,
@@ -115,11 +120,13 @@ function TraceLegend({
   compare,
   time,
   hasGaps,
+  hasPlanGaps,
 }: {
   weeks: PerformanceWeek[];
   compare: boolean;
   time: boolean;
   hasGaps: boolean;
+  hasPlanGaps: boolean;
 }) {
   return (
     <ul className="progress-chart-key" aria-label="Chart key">
@@ -143,7 +150,13 @@ function TraceLegend({
       {hasGaps && (
         <li>
           <i className="is-gap" />
-          Unavailable
+          Recorded unavailable
+        </li>
+      )}
+      {hasPlanGaps && (
+        <li>
+          <i className="is-plan-gap" />
+          No plan
         </li>
       )}
     </ul>
@@ -194,7 +207,7 @@ function TrainingProgression({
     const value = values[index];
     return {
       ...stopDate(week),
-      description: `${weekRange(week.weekStartDate)}. ${value === null ? "Recorded data unavailable" : `${metricValue(value, metric)} recorded`}.${isTime && planned[index] !== null ? ` ${formatDuration(planned[index])} prescribed.` : ""}`,
+      description: `${weekRange(week.weekStartDate)}. ${value === null ? "Recorded data unavailable" : `${metricValue(value, metric)} recorded`}.${isTime ? (planned[index] === null ? " No plan for this week." : ` ${formatDuration(planned[index])} prescribed.`) : ""}`,
     };
   });
 
@@ -282,6 +295,9 @@ function TrainingProgression({
               compare={comparing}
               time={isTime}
               hasGaps={!comparing && values.some((value) => value === null)}
+              hasPlanGaps={
+                !comparing && isTime && planned.some((value) => value === null)
+              }
             />
           </div>
           <WeekEvidence
@@ -484,6 +500,9 @@ function LongRuns({ weeks, selected, select }: WeekSelection) {
     <section className="progress-long" aria-labelledby="progress-long">
       <div className="progress-long-copy">
         <h2 id="progress-long">Long-run development</h2>
+        <p className="progress-long-caption">
+          Recorded time for matched, prescribed long runs.
+        </p>
         {first === -1 ? (
           <p>No matched long-run evidence in this period.</p>
         ) : (
@@ -495,7 +514,7 @@ function LongRuns({ weeks, selected, select }: WeekSelection) {
                     <dt>First matched</dt>
                     <dd>{formatDuration(recorded[first])}</dd>
                   </div>
-                  <ArrowUpRight size={19} aria-hidden="true" />
+                  <ArrowRight size={19} aria-hidden="true" />
                 </>
               )}
               <div>

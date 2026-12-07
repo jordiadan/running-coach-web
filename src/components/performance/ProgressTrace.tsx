@@ -173,9 +173,9 @@ export default function ProgressTrace({
               {series.map(({ kind, values }) => {
                 const value = values[index];
                 if (value === null)
-                  return kind === "recorded" || kind === "long-run" ? (
-                    <i className="progress-trace-gap" key={kind} />
-                  ) : null;
+                  return kind === "previous" ? null : (
+                    <i className={`progress-trace-gap is-${kind}`} key={kind} />
+                  );
                 return (
                   <i
                     className={`progress-trace-point is-${kind}`}
