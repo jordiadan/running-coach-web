@@ -3,7 +3,7 @@ import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
   testDir: import.meta.dirname,
-  testMatch: "onboarding.spec.ts",
+  testMatch: ["onboarding.spec.ts", "progress.spec.ts"],
   workers: 1,
   timeout: 60_000,
   reporter: "list",

@@ -56,6 +56,8 @@ type WeeklyPlanScreenProps = {
   isPreparing: boolean;
   onRefresh: () => void | Promise<unknown>;
   onSetNextGoal?: () => void;
+  initialWeekStartDate?: string | null;
+  initialSessionDate?: string | null;
 };
 
 const weekDayOrder = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"] as const;
@@ -1153,12 +1155,22 @@ export default function WeeklyPlanScreen({
   isPreparing,
   onRefresh,
   onSetNextGoal,
+  initialWeekStartDate,
+  initialSessionDate,
 }: WeeklyPlanScreenProps) {
   const mobile = useIsMobile(861);
   const [previousTargetWeek, setPreviousTargetWeek] = useState(targetWeekStartDate);
+  const requestedWeek = initialWeekStartDate && /^\d{4}-\d{2}-\d{2}$/.test(initialWeekStartDate)
+    ? parseISO(initialWeekStartDate)
+    : null;
+  const validWeek = requestedWeek?.getDay() === 1 && initialWeekStartDate <= targetWeekStartDate;
   const [selectedWeekStartDate, setSelectedWeekStartDate] =
-    useState(targetWeekStartDate);
-  const [selectedDay, setSelectedDay] = useState<string | null>(null);
+    useState(validWeek ? initialWeekStartDate : targetWeekStartDate);
+  const [selectedDay, setSelectedDay] = useState<string | null>(() =>
+    validWeek && initialSessionDate
+      ? weekDayOrder.find((_, index) => format(addDays(requestedWeek, index), "yyyy-MM-dd") === initialSessionDate) ?? null
+      : null,
+  );
   const focusTodayOnLoad = useRef(false);
   const [outcomePendingAction, setOutcomePendingAction] =
     useState<GoalOutcomeAction | null>(null);

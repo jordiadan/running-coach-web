@@ -2,24 +2,26 @@ import RunningCoachBrand from "@/components/RunningCoachBrand";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
-import { Calendar, User, Link2, LogOut } from "lucide-react";
+import { Calendar, ChartNoAxesCombined, User, Link2, LogOut } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import ThemeSwitcher from "@/components/ThemeSwitcher";
 import ConnectScreen from "@/components/portal/ConnectScreen";
 import OnboardingScreen from "@/components/portal/OnboardingScreen";
 import ProfileScreen, { type ProfileDraft } from "@/components/portal/ProfileScreen";
+import ProgressScreen from "@/components/performance/ProgressScreen";
 import WeeklyPlanScreen from "@/components/portal/WeeklyPlanScreen";
 import "@/components/portal/portal.css";
 import { Button } from "@/components/ui/button";
 import { bootstrapPortal } from "@/lib/portal-api";
 import { supabase } from "@/integrations/supabase/client";
 
-type Tab = "plan" | "connect" | "profile";
+type Tab = "plan" | "progress" | "connect" | "profile";
 type ProfileFocusTarget = "race-goal" | null;
 
 const tabs: { id: Tab; label: string; icon: React.ElementType }[] = [
   { id: "plan", label: "Weekly Plan", icon: Calendar },
+  { id: "progress", label: "Progress", icon: ChartNoAxesCombined },
   { id: "connect", label: "Connect", icon: Link2 },
   { id: "profile", label: "Profile", icon: User },
 ];
@@ -41,9 +43,9 @@ export default function PortalPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get("view");
-  const activeTab: Tab = requestedTab === "profile" || requestedTab === "connect" ? requestedTab : "plan";
+  const activeTab: Tab = requestedTab === "profile" || requestedTab === "connect" || requestedTab === "progress" ? requestedTab : "plan";
   const setActiveTab = useCallback((tab: Tab) => {
-    setSearchParams(previous => { const next = new URLSearchParams(previous); next.set("view", tab); return next; });
+    setSearchParams(previous => { const next = new URLSearchParams(previous); next.set("view", tab); next.delete("week"); next.delete("date"); return next; });
   }, [setSearchParams]);
   const [profileDirty, setProfileDirty] = useState(false);
   const [profileDraft, setProfileDraft] = useState<ProfileDraft | null>(null);
@@ -171,6 +173,13 @@ export default function PortalPage() {
     );
   }
 
+  const canReviewDisconnectedHistory =
+    bootstrapQuery.data.profile.isComplete && nextStep === "connect_training_source";
+  const progressOpen = activeTab === "progress" && (isPortalReady || canReviewDisconnectedHistory);
+  const visibleTabs = isPortalReady
+    ? tabs
+    : tabs.filter(({ id }) => id === "connect" || id === "progress");
+
   return (
     <div className="portal-app min-h-screen bg-background">
       <a href="#portal-content" className="portal-skip">Skip to content</a>
@@ -179,16 +188,18 @@ export default function PortalPage() {
           <RunningCoachBrand
             onClick={event => guardNavigation(event, "home")}
           />
-          {isPortalReady && (
-            <nav className="portal-navigation" aria-label="Main navigation">
-              {tabs.map((tab) => {
+          {(isPortalReady || canReviewDisconnectedHistory) && (
+            <nav className={`portal-navigation ${isPortalReady ? "" : "portal-navigation-reconnect"}`} aria-label="Main navigation">
+              {visibleTabs.map((tab) => {
                 const destination = new URLSearchParams(searchParams);
                 destination.set("view", tab.id);
+                destination.delete("week");
+                destination.delete("date");
                 return <Link
                   key={tab.id}
                   to={{ search: destination.toString() }}
                   onClick={event => guardNavigation(event, tab.id)}
-                  aria-current={activeTab === tab.id ? "page" : undefined}
+                  aria-current={(isPortalReady || progressOpen ? activeTab : "connect") === tab.id ? "page" : undefined}
                   aria-controls="portal-content"
                   className="portal-nav-item"
                 >
@@ -208,8 +219,8 @@ export default function PortalPage() {
         </div>
       </header>
 
-      <main id="portal-content" tabIndex={-1} className={`portal-content ${isPortalReady ? "" : "portal-content-onboarding"}`}>
-        {isPortalReady ? (
+      <main id="portal-content" tabIndex={-1} className={`portal-content ${progressOpen ? "portal-content-progress" : isPortalReady ? "" : "portal-content-onboarding"}`}>
+        {isPortalReady || progressOpen ? (
           <motion.div
             key="portal-shell"
             ref={node => {
@@ -230,11 +241,20 @@ export default function PortalPage() {
             >
               {activeTab === "plan" && (
                 <WeeklyPlanScreen
+                  key={`${searchParams.get("week")}:${searchParams.get("date")}`}
+                  initialWeekStartDate={searchParams.get("week")}
+                  initialSessionDate={searchParams.get("date")}
                   athleteId={athleteId}
                   targetWeekStartDate={bootstrapQuery.data.weeklyPlan.targetWeekStartDate}
                   isPreparing={false}
                   onRefresh={() => bootstrapQuery.refetch()}
                   onSetNextGoal={handleSetNextGoal}
+                />
+              )}
+              {activeTab === "progress" && (
+                <ProgressScreen
+                  athleteId={athleteId}
+                  canOpenWeeklyPlan={isPortalReady}
                 />
               )}
               {activeTab === "connect" && (
