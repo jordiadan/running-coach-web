@@ -251,7 +251,12 @@ export default function PortalPage() {
                   onSetNextGoal={handleSetNextGoal}
                 />
               )}
-              {activeTab === "progress" && <ProgressScreen athleteId={athleteId} />}
+              {activeTab === "progress" && (
+                <ProgressScreen
+                  athleteId={athleteId}
+                  canOpenWeeklyPlan={isPortalReady}
+                />
+              )}
               {activeTab === "connect" && (
                 <ConnectScreen
                   athleteId={athleteId}

@@ -9,7 +9,13 @@ import { weekDate } from "./performance-data";
 import { garminAttribution, progressWeeks } from "./progress-history";
 import "./performance.css";
 
-export default function ProgressScreen({ athleteId }: { athleteId: string }) {
+export default function ProgressScreen({
+  athleteId,
+  canOpenWeeklyPlan,
+}: {
+  athleteId: string;
+  canOpenWeeklyPlan: boolean;
+}) {
   const { data, error, isError, isFetching, refetch } = useQuery({
     queryKey: ["portal", "progress", athleteId],
     queryFn: ({ signal }) => getAthleteProgress(signal),
@@ -54,6 +60,7 @@ export default function ProgressScreen({ athleteId }: { athleteId: string }) {
           key={history.startDate}
           weeks={progressWeeks(history)}
           history={history}
+          canOpenWeeklyPlan={canOpenWeeklyPlan}
         />
       ) : isFetching || !isError ? (
         <section className="progress-state progress-shell" role="status">

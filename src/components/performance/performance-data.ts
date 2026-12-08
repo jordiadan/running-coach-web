@@ -393,18 +393,18 @@ export function completionKind(
 ): CompletionKind {
   if (run.confirmation === "MANUAL") {
     if (hasRecording(run)) return "manualMatched";
-    return week.recorded.availability === "available"
-      ? "manual"
-      : "manualUnverified";
+    return run.progressSession || week.recorded.availability !== "available"
+      ? "manualUnverified"
+      : "manual";
   }
   if (
-    week.recorded.availability !== "available" ||
+    (!run.progressSession && week.recorded.availability !== "available") ||
     run.confirmation === "SOURCE_UNKNOWN" ||
     run.confirmation === "WITHHELD"
   )
     return "unknown";
   if (hasRecording(run)) return isConfirmed(run) ? "matched" : "unconfirmed";
-  return isConfirmed(run) ? "unknown" : "neither";
+  return run.progressSession || isConfirmed(run) ? "unknown" : "neither";
 }
 
 const emptyCompletionCounts = {

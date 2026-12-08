@@ -290,8 +290,10 @@ function TrainingProgression({
   setMetric,
   evidenceRef,
   history,
+  canOpenWeeklyPlan,
 }: WeekSelection & {
   history?: ProgressHistory;
+  canOpenWeeklyPlan: boolean;
   view: ChartView;
   setView: (view: ChartView) => void;
   metric: VolumeMetric;
@@ -435,6 +437,7 @@ function TrainingProgression({
           metric={metric}
           evidenceRef={evidenceRef}
           live={Boolean(history)}
+          canOpenWeeklyPlan={canOpenWeeklyPlan}
         />
       )}
     </section>
@@ -447,8 +450,10 @@ function WeekEvidence({
   metric,
   evidenceRef,
   live,
+  canOpenWeeklyPlan,
 }: {
   live: boolean;
+  canOpenWeeklyPlan: boolean;
   week: PerformanceWeek;
   previous?: PerformanceWeek;
   metric: VolumeMetric;
@@ -498,7 +503,11 @@ function WeekEvidence({
           {recorded.availability !== "available" ? (
             <p>{recorded.reason}</p>
           ) : recorded.runCount === 0 ? (
-            <p>Coverage confirmed. No runs recorded this week.</p>
+            <p>
+              {live
+                ? "No eligible recordings for this week."
+                : "Coverage confirmed. No runs recorded this week."}
+            </p>
           ) : (
             <dl className="progress-evidence-facts">
               {recorded.volume && (
@@ -638,7 +647,7 @@ function WeekEvidence({
                       <p>Comparable execution feedback is unavailable.</p>
                     )
                   )}
-                  {run.progressSession && (
+                  {canOpenWeeklyPlan && run.progressSession && (
                     <Link
                       className="progress-link"
                       to={`/portal?view=plan&week=${week.weekStartDate}&date=${run.progressSession.date}`}
@@ -729,6 +738,7 @@ function LongRuns({
     : weeks.map(matchedLongRun);
   const recorded = runs.map((run) => run?.recordedMinutes ?? null);
   const first = recorded.findIndex((value) => value !== null);
+  const hasMatchedRun = first !== -1 || (history && weeks.some(matchedLongRun));
   const last = recorded.reduce(
     (index, value, slot) => (value === null ? index : slot),
     -1,
@@ -753,12 +763,12 @@ function LongRuns({
         <p className="progress-long-caption">
           Recorded time for matched, prescribed long runs.
         </p>
-        {first === -1 ? (
+        {!hasMatchedRun ? (
           <p>No matched long-run evidence in this period.</p>
         ) : history ? (
           comparison &&
           firstObservation?.movingSeconds != null &&
-          latestObservation?.movingSeconds != null && (
+          latestObservation?.movingSeconds != null ? (
             <>
               <dl className="progress-long-pair">
                 <div>
@@ -789,6 +799,8 @@ function LongRuns({
                 observed moving time
               </p>
             </>
+          ) : (
+            <p>Comparable moving times are unavailable for this period.</p>
           )
         ) : (
           <>
@@ -1029,8 +1041,10 @@ export default function PerformanceDashboard({
   weeks,
   onExplore,
   history,
+  canOpenWeeklyPlan = false,
 }: {
   history?: ProgressHistory;
+  canOpenWeeklyPlan?: boolean;
   weeks: PerformanceWeek[];
   onExplore?: () => void;
 }) {
@@ -1115,6 +1129,7 @@ export default function PerformanceDashboard({
             setMetric={setMetric}
             evidenceRef={evidenceRef}
             history={history}
+            canOpenWeeklyPlan={canOpenWeeklyPlan}
           />
           <span className="sr-only" aria-live="polite">
             {weekRange(weeks[selected].weekStartDate)} selected.

@@ -289,6 +289,7 @@ for (const viewport of [
       page.getByRole("heading", { name: "Progress", exact: true }),
     ).toBeVisible();
     await expect(page.getByText("A partial training picture")).toBeVisible();
+    await expect(page.getByText("+25m in observed moving time")).toBeVisible();
     await expect(
       page.getByText("Data source includes Garmin Forerunner 265").first(),
     ).toBeVisible();
@@ -343,6 +344,101 @@ for (const viewport of [
     expect(mock.errors).toEqual([]);
   });
 }
+
+test("partial recordings preserve confirmations and leave unmatched sessions unknown", async ({
+  page,
+}) => {
+  const history = structuredClone(observed);
+  const plan = history.weeks[7].plan!;
+  plan.sessions.push({
+    ...plan.sessions[0],
+    date: date(50),
+    title: "Unmatched easy run",
+    manuallyConfirmed: false,
+  });
+  plan.prescribedCount++;
+  plan.prescribedMinutes += 45;
+  plan.composition[0].prescribedCount++;
+  plan.composition[0].prescribedMinutes += 45;
+  history.latestFourWeeks.prescribedCount++;
+  history.latestFourWeeks.prescribedMinutes += 45;
+  await mockPortal(page, () => ({ json: history }));
+  await page.goto("/portal?view=progress");
+  const rhythm = page.getByRole("region", { name: "Training rhythm" });
+  await rhythm.getByText("Training rhythm", { exact: true }).click();
+  const selected = rhythm.getByRole("button", { pressed: true });
+  await expect(selected).toHaveAccessibleName(
+    /2 of 3 confirmed.*1 activity confirmed.*1 manual · match unavailable.*1 evidence unavailable/,
+  );
+  await page.getByText("Week details", { exact: true }).click();
+  const session = (title: string) =>
+    page.getByRole("listitem").filter({
+      has: page.getByRole("heading", { name: title, exact: true }),
+    });
+  await expect(session("Easy run")).toContainText("Confirmed manually");
+  await expect(session("Easy run")).toContainText("Match unavailable");
+  await expect(session("Sunday long run")).toContainText(
+    "Confirmed by activity",
+  );
+  await expect(session("Sunday long run")).toContainText("1h 25m matched");
+  await expect(session("Unmatched easy run")).toContainText(
+    "No verified confirmation",
+  );
+  await expect(session("Unmatched easy run")).toContainText(
+    "Match unavailable",
+  );
+});
+
+test("disconnected athletes can review sessions without Weekly Plan links", async ({
+  page,
+}) => {
+  const mock = await mockPortal(page, () => ({
+    json: {
+      ...observed,
+      recordedActivityAvailability: "NO_CONNECTED_SOURCE",
+      executionAvailability: "UNVERIFIED_EVIDENCE",
+      matchedLongRunChange: null,
+      weeks: weeks.map((week) => ({
+        ...week,
+        recorded: null,
+        plan: week.plan && {
+          ...week.plan,
+          confirmedCount: 1,
+          matchedCount: 0,
+          sessions: week.plan.sessions.map((session) => ({
+            ...session,
+            activityConfirmed: false,
+            matchedRecordingId: null,
+            historicalExecution: null,
+          })),
+        },
+      })),
+    },
+  }));
+  mock.disconnect();
+  await page.goto("/portal?view=progress");
+  await page.getByText("Week details", { exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Sunday long run" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Open in Weekly Plan" }),
+  ).toHaveCount(0);
+});
+
+test("matched long runs show why the comparison is unavailable", async ({
+  page,
+}) => {
+  await mockPortal(page, () => ({
+    json: { ...observed, matchedLongRunChange: null },
+  }));
+  await page.goto("/portal?view=progress");
+  const longRuns = page.getByRole("region", { name: "Long-run development" });
+  await expect(
+    longRuns.getByText("Comparable moving times are unavailable for this period."),
+  ).toBeVisible();
+  await expect(longRuns.getByText("1h 25m recorded")).toBeVisible();
+});
 
 test("retry recovers into restricted plan-only history and empty state", async ({
   page,
