@@ -55,3 +55,16 @@ touch and keyboard. Reduced motion keeps the same values and focus states.
 Timed performance results remain a future concept that requires comparable
 results. Distinguish missing plan, unavailable evidence, and confirmed zero.
 Sample scenarios also cover source restriction, empty, loading and error.
+
+## Authenticated Progress
+
+The portal reuses the approved charts with the response from
+[backend PR #431](https://github.com/jordiadan/springboot-running-coach/pull/431).
+The mobile reading order and synchronized week stops remain. Four-week blocks
+show observed subtotals with coverage and use gaps for unknown weekly metrics.
+The source cannot verify complete training history, so the authenticated
+dashboard omits directional volume comparisons. Long-run deltas use the
+backend's matched comparison. Execution charts count dated historical
+assessments and omit rate comparisons and recurring intensity observations.
+Sessions link to the corresponding week and date in Weekly Plan. Garmin
+attribution appears beside the dashboard title and in expanded week evidence.

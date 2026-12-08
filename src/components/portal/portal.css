@@ -173,7 +173,7 @@
 .portal-navigation {
   position: fixed;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.375rem;
   bottom: 0;
   left: 0;
@@ -1126,3 +1126,13 @@
   border: 1px solid var(--course-muted);
 }
 .portal-gate-progress span:first-child { background: var(--course-signal); border-color: var(--course-signal); }
+
+.portal-navigation-reconnect {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.portal-content.portal-content-progress {
+  max-width: none;
+  padding-inline: 0;
+  padding-top: 0;
+}

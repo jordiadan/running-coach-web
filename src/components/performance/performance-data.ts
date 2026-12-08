@@ -2,6 +2,13 @@ import { addDays, format, startOfWeek, subWeeks } from "date-fns";
 
 import type { WorkoutExecutionEvaluation } from "@/lib/portal-api";
 
+import type { ProgressHistory } from "@/lib/progress-api";
+
+type ProgressPlan = NonNullable<ProgressHistory["weeks"][number]["plan"]>;
+type ProgressVolume = NonNullable<
+  ProgressHistory["weeks"][number]["recorded"]
+>["volume"];
+
 export const workoutTypes = [
   "EASY",
   "LONG_RUN",
@@ -69,22 +76,27 @@ type SampleRun = {
   recordedMinutes?: number;
   evaluation?: Evaluation;
   hasPrescribedStructure: boolean;
+  title?: string;
+  progressSession?: ProgressPlan["sessions"][number];
 };
 
 type RecordedRunning =
   | {
       availability: "available";
       distanceKm: number | null;
-      durationMinutes: number;
+      durationMinutes: number | null;
       runCount: number;
       matchedMinutes: number | null;
       additionalMinutes: number | null;
+      volume?: ProgressVolume;
+      attribution?: string | null;
     }
   | { availability: "partial" | "restricted" | "missing"; reason: string };
 
 export type PerformanceWeek = {
   weekStartDate: string;
   plan: SampleRun[] | null;
+  progressPlan?: ProgressPlan | null;
   recorded: RecordedRunning;
 };
 
@@ -356,10 +368,12 @@ export function applySampleScenario(
 }
 
 export const hasRecording = (run: SampleRun) =>
-  run.recordedMinutes !== undefined;
+  run.progressSession
+    ? run.progressSession.matchedRecordingId !== null
+    : run.recordedMinutes !== undefined;
 
 export const isExecutionEligible = (run: SampleRun) =>
-  run.type !== "THRESHOLD_TEST";
+  run.progressSession?.executionApplicable ?? run.type !== "THRESHOLD_TEST";
 
 export type CompletionKind =
   | "matched"
@@ -412,6 +426,10 @@ export function completionForWeek(week: PerformanceWeek) {
     counts.confirmed += Number(isConfirmed(run));
     counts[completionKind(week, run)] += 1;
   }
+  if (week.progressPlan) {
+    counts.planned = week.progressPlan.prescribedCount;
+    counts.confirmed = week.progressPlan.confirmedCount;
+  }
   return counts;
 }
 
@@ -427,6 +445,14 @@ export function summarizeHistory(weeks: PerformanceWeek[]) {
 }
 
 export function trainingMix(week: PerformanceWeek) {
+  if (week.progressPlan) {
+    return Object.fromEntries(
+      week.progressPlan.composition.map(({ type, prescribedMinutes }) => [
+        type,
+        prescribedMinutes,
+      ]),
+    );
+  }
   return (
     week.plan?.reduce(
       (totals, run) => {
@@ -446,6 +472,7 @@ export function trainingMix(week: PerformanceWeek) {
 }
 
 export function prescribedMinutes(week: PerformanceWeek) {
+  if (week.progressPlan) return week.progressPlan.prescribedMinutes;
   return week.plan?.reduce((sum, run) => sum + run.plannedMinutes, 0) ?? null;
 }
 
@@ -454,6 +481,19 @@ export function matchedLongRun(week: PerformanceWeek) {
 }
 
 export function runVerdict(run: SampleRun, dimension: Dimension): Verdict {
+  if (run.progressSession) {
+    const execution = run.progressSession.historicalExecution;
+    const field = dimension.toLowerCase() as
+      | "duration"
+      | "intensity"
+      | "structure";
+    const verdict = execution?.[field];
+    return isExecutionEligible(run) &&
+      verdict &&
+      Object.prototype.hasOwnProperty.call(verdictLabels, verdict)
+      ? (verdict as Verdict)
+      : "UNKNOWN";
+  }
   if (
     !isExecutionEligible(run) ||
     (dimension === "Structure" && !run.hasPrescribedStructure)
@@ -467,7 +507,13 @@ export function runVerdict(run: SampleRun, dimension: Dimension): Verdict {
 export function executionForWeeks(weeks: PerformanceWeek[]) {
   const eligible = weeks.flatMap((week) =>
     (week.plan ?? [])
-      .filter((run) => hasRecording(run) && isExecutionEligible(run))
+      .filter(
+        (run) =>
+          hasRecording(run) &&
+          isExecutionEligible(run) &&
+          (!run.progressSession ||
+            run.progressSession.historicalExecution !== null),
+      )
       .map((run) => ({ week, run })),
   );
   const evaluated = eligible.filter(
@@ -529,8 +575,10 @@ export function weekRange(date: string) {
 }
 
 export function formatDuration(minutes: number) {
-  const hours = Math.floor(minutes / 60);
-  const remainder = Math.round(minutes % 60);
+  if (minutes > 0 && minutes < 1) return "<1m";
+  const rounded = Math.round(minutes);
+  const hours = Math.floor(rounded / 60);
+  const remainder = rounded % 60;
   return hours > 0
     ? `${hours}h ${String(remainder).padStart(2, "0")}m`
     : `${remainder}m`;
@@ -538,6 +586,7 @@ export function formatDuration(minutes: number) {
 
 export function metricValue(value: number, metric: VolumeMetric) {
   if (metric === "durationMinutes") return formatDuration(value);
-  if (metric === "distanceKm") return `${value.toFixed(1)} km`;
+  if (metric === "distanceKm")
+    return value > 0 && value < 0.1 ? "<0.1 km" : `${value.toFixed(1)} km`;
   return `${value} ${value === 1 ? "run" : "runs"}`;
 }

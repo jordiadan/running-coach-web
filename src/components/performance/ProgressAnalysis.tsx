@@ -1,3 +1,4 @@
+import type { ProgressHistory } from "@/lib/progress-api";
 import { useState } from "react";
 import { format } from "date-fns";
 import { ArrowUpRight } from "lucide-react";
@@ -218,7 +219,8 @@ export function WorkoutExecution({
   selected,
   select,
   openWeek,
-}: Selection) {
+  availability,
+}: Selection & { availability?: ProgressHistory["executionAvailability"] }) {
   const [dimension, setDimension] = useState<Dimension>("Intensity");
   const history = weeks.map((week) => executionForWeeks([week]));
   const maximum = Math.max(
@@ -245,9 +247,13 @@ export function WorkoutExecution({
       applicable: known + unknown,
       gap:
         known + unknown === 0
-          ? executionGap(week, week.plan?.filter(hasRecording).length ?? 0)
+          ? availability && week.plan
+            ? "No historical verdict for this dimension"
+            : executionGap(week, week.plan?.filter(hasRecording).length ?? 0)
           : undefined,
-      description: `${known ? `${onTarget} of ${known} on target` : "No known verdicts"}; ${outside} outside target. ${known} of ${known + unknown} applicable verdicts known.`,
+      description: availability
+        ? `${onTarget} on target, ${outside} outside target, ${unknown} unknown in historical assessments.`
+        : `${known ? `${onTarget} of ${known} on target` : "No known verdicts"}; ${outside} outside target. ${known} of ${known + unknown} applicable verdicts known.`,
     };
   });
   const active = stacks[selected];
@@ -258,7 +264,15 @@ export function WorkoutExecution({
     >
       <div className="progress-analysis-heading">
         <h2 id="progress-execution">Workout execution</h2>
-        <p>Verdicts for eligible runs matched to the plan</p>
+        <p>
+          {availability === "HISTORICAL_ONLY"
+            ? "Historical assessments · current validity unverified"
+            : availability === "SOURCE_RESTRICTED"
+              ? "Execution verdicts are unavailable for Strava."
+              : availability
+                ? "No verified historical assessments are available."
+                : "Verdicts for eligible runs matched to the plan"}
+        </p>
       </div>
       <div
         className="progress-analysis-controls progress-segments"
@@ -297,11 +311,13 @@ export function WorkoutExecution({
         <span>{weekRange(active.week.weekStartDate)}</span>
         <strong>
           {active.gap ??
-            (active.known
-              ? `${active.onTarget} / ${active.known} on target`
-              : "No known verdicts")}
+            (availability
+              ? `${active.onTarget} on target · ${active.known - active.onTarget} outside · ${active.unknown} unknown`
+              : active.known
+                ? `${active.onTarget} / ${active.known} on target`
+                : "No known verdicts")}
         </strong>
-        {!active.gap && (
+        {!availability && !active.gap && (
           <span>
             {active.known}/{active.applicable} verdicts known
           </span>

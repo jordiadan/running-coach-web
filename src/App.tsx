@@ -11,9 +11,9 @@ import PortalPage from "./pages/PortalPage";
 import NotFound from "./pages/NotFound";
 import { lazy, Suspense } from "react";
 
-const PerformancePreviewPage = lazy(
-  () => import("./pages/PerformancePreviewPage"),
-);
+const PerformancePreviewPage = import.meta.env.DEV
+  ? lazy(() => import("./pages/PerformancePreviewPage"))
+  : null;
 
 const queryClient = new QueryClient();
 
@@ -29,20 +29,22 @@ const App = () => (
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/portal" element={<PortalPage />} />
-            <Route
-              path="/preview/performance"
-              element={
-                <Suspense
-                  fallback={
-                    <p className="p-6 text-sm" role="status">
-                      Loading performance preview…
-                    </p>
-                  }
-                >
-                  <PerformancePreviewPage />
-                </Suspense>
-              }
-            />
+            {PerformancePreviewPage && (
+              <Route
+                path="/preview/performance"
+                element={
+                  <Suspense
+                    fallback={
+                      <p className="p-6 text-sm" role="status">
+                        Loading performance preview…
+                      </p>
+                    }
+                  >
+                    <PerformancePreviewPage />
+                  </Suspense>
+                }
+              />
+            )}
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>

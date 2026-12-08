@@ -1,3 +1,6 @@
+import { Link } from "react-router-dom";
+import type { ProgressHistory } from "@/lib/progress-api";
+import { activityMessages, observedValue } from "./progress-history";
 import { useRef, useState, type RefObject } from "react";
 import { addDays, format } from "date-fns";
 import {
@@ -76,10 +79,69 @@ function blockName(weeks: PerformanceWeek[], start: number) {
 function ProgressOverview({
   weeks,
   metric,
+  history,
 }: {
+  history?: ProgressHistory;
   weeks: PerformanceWeek[];
   metric: (typeof metrics)[number];
 }) {
+  if (history) {
+    const availability = history.recordedActivityAvailability;
+    const observed = availability === "OBSERVED_ONLY";
+    return (
+      <div className="progress-overview" aria-live="polite">
+        <p className="progress-story">
+          {observed
+            ? "A partial training picture"
+            : "Recorded history is unavailable"}
+        </p>
+        <p className="progress-story-detail">
+          {activityMessages[availability]}
+        </p>
+        {observed && (
+          <dl
+            className="progress-blocks"
+            aria-label="Observed four-week subtotals"
+          >
+            {(
+              [
+                ["Previous", history.previousFourWeeks],
+                ["Latest", history.latestFourWeeks],
+              ] as const
+            ).map(([label, block]) => {
+              const coverage =
+                metric.id === "durationMinutes"
+                  ? block.weeksWithMovingTime
+                  : metric.id === "distanceKm"
+                    ? block.weeksWithDistance
+                    : block.weeksWithRecordings;
+              const volume = block.observedVolume;
+              const contributors =
+                metric.id === "durationMinutes"
+                  ? volume?.runsWithMovingTime
+                  : metric.id === "distanceKm"
+                    ? volume?.runsWithDistance
+                    : volume?.runCount;
+              return (
+                <div key={label}>
+                  <dt>{label} 4 weeks</dt>
+                  <dd>
+                    {valueLabel(observedValue(volume, metric.id), metric.id)}
+                  </dd>
+                  <dd className="progress-block-coverage">
+                    {coverage} of 4 weeks with data
+                    {volume &&
+                      metric.id !== "runCount" &&
+                      ` · ${contributors} of ${volume.runCount} observed runs`}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+        )}
+      </div>
+    );
+  }
   const comparison = compareFourWeeks(weeks, metric.id);
   if (!comparison) {
     const covered = weeks.filter(
@@ -170,7 +232,9 @@ function TraceLegend({
   time,
   hasGaps,
   hasPlanGaps,
+  live,
 }: {
+  live: boolean;
   weeks: PerformanceWeek[];
   compare: boolean;
   time: boolean;
@@ -181,7 +245,11 @@ function TraceLegend({
     <ul className="progress-chart-key" aria-label="Chart key">
       <li>
         <i className="is-recorded" />
-        {compare ? `Latest · ${blockName(weeks, 4)}` : "Recorded"}
+        {compare
+          ? `Latest · ${blockName(weeks, 4)}`
+          : live
+            ? "Observed subtotal"
+            : "Recorded"}
       </li>
       {compare ? (
         <li>
@@ -221,19 +289,21 @@ function TrainingProgression({
   metric,
   setMetric,
   evidenceRef,
+  history,
 }: WeekSelection & {
+  history?: ProgressHistory;
   view: ChartView;
   setView: (view: ChartView) => void;
   metric: VolumeMetric;
   setMetric: (metric: VolumeMetric) => void;
-  evidenceRef: RefObject<HTMLDetailsElement>;
+  evidenceRef: RefObject<HTMLDetailsElement | null>;
 }) {
   const timelineControl = useRef<HTMLButtonElement>(null);
   const metricInfo = metrics.find(({ id }) => id === metric);
   const isTime = metric === "durationMinutes";
   const values = weeks.map((item) => recordedValue(item, metric));
   const planned = weeks.map(prescribedMinutes);
-  const comparison = compareFourWeeks(weeks, metric);
+  const comparison = history ? null : compareFourWeeks(weeks, metric);
   const comparing = view === "compare";
   const shown = comparing ? weeks.slice(4) : weeks;
   const series: TraceSeries[] = comparing
@@ -256,7 +326,7 @@ function TrainingProgression({
     const value = values[index];
     return {
       ...stopDate(week),
-      description: `${weekRange(week.weekStartDate)}. ${value === null ? "Recorded data unavailable" : `${metricValue(value, metric)} recorded`}.${isTime ? (planned[index] === null ? " No plan for this week." : ` ${formatDuration(planned[index])} prescribed.`) : ""}`,
+      description: `${weekRange(week.weekStartDate)}. ${value === null ? "Recorded data unavailable" : `${metricValue(value, metric)} ${history ? "observed" : "recorded"}`}.${isTime ? (planned[index] === null ? " No plan for this week." : ` ${formatDuration(planned[index])} prescribed.`) : ""}`,
     };
   });
 
@@ -265,32 +335,34 @@ function TrainingProgression({
       className="progress-progression"
       aria-labelledby="progress-progression"
     >
-      <ProgressOverview weeks={weeks} metric={metricInfo} />
+      <ProgressOverview weeks={weeks} metric={metricInfo} history={history} />
       <div className="progress-chart">
         <div className="progress-chart-head">
           <h2 id="progress-progression">Training progression</h2>
           <div className="progress-chart-tools">
-            <div
-              className="progress-segments"
-              role="group"
-              aria-label="Chart view"
-            >
-              <button
-                ref={timelineControl}
-                type="button"
-                aria-pressed={!comparing}
-                onClick={() => setView("timeline")}
+            {!history && (
+              <div
+                className="progress-segments"
+                role="group"
+                aria-label="Chart view"
               >
-                Timeline
-              </button>
-              <button
-                type="button"
-                aria-pressed={comparing}
-                onClick={() => setView("compare")}
-              >
-                Compare
-              </button>
-            </div>
+                <button
+                  ref={timelineControl}
+                  type="button"
+                  aria-pressed={!comparing}
+                  onClick={() => setView("timeline")}
+                >
+                  Timeline
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={comparing}
+                  onClick={() => setView("compare")}
+                >
+                  Compare
+                </button>
+              </div>
+            )}
             <div
               className="progress-segments"
               role="group"
@@ -347,6 +419,7 @@ function TrainingProgression({
               weeks={weeks}
               compare={comparing}
               time={isTime}
+              live={Boolean(history)}
               hasGaps={!comparing && values.some((value) => value === null)}
               hasPlanGaps={
                 !comparing && isTime && planned.some((value) => value === null)
@@ -361,6 +434,7 @@ function TrainingProgression({
           previous={comparing ? weeks[selected % 4] : undefined}
           metric={metric}
           evidenceRef={evidenceRef}
+          live={Boolean(history)}
         />
       )}
     </section>
@@ -372,11 +446,13 @@ function WeekEvidence({
   previous,
   metric,
   evidenceRef,
+  live,
 }: {
+  live: boolean;
   week: PerformanceWeek;
   previous?: PerformanceWeek;
   metric: VolumeMetric;
-  evidenceRef: RefObject<HTMLDetailsElement>;
+  evidenceRef: RefObject<HTMLDetailsElement | null>;
 }) {
   const { recorded } = week;
   const selectedValue = recordedValue(week, metric);
@@ -393,7 +469,9 @@ function WeekEvidence({
         </span>
         <span className="progress-readout-value is-recorded">
           <strong>{recent}</strong>
-          <small>{previous ? "Latest block" : "Recorded"}</small>
+          <small>
+            {previous ? "Latest block" : live ? "Observed" : "Recorded"}
+          </small>
         </span>
         {previous ? (
           <span className="progress-readout-value">
@@ -423,21 +501,45 @@ function WeekEvidence({
             <p>Coverage confirmed. No runs recorded this week.</p>
           ) : (
             <dl className="progress-evidence-facts">
-              {recorded.matchedMinutes !== null && (
+              {recorded.volume && (
+                <div>
+                  <dt>Observed moving time</dt>
+                  <dd>
+                    {valueLabel(recorded.durationMinutes, "durationMinutes")} ·{" "}
+                    {recorded.volume.runsWithMovingTime}/{recorded.runCount}{" "}
+                    runs
+                  </dd>
+                </div>
+              )}
+              {(recorded.matchedMinutes !== null ||
+                (live && recorded.additionalMinutes !== null)) && (
                 <>
                   <div>
                     <dt>Matched to plan</dt>
-                    <dd>{formatDuration(recorded.matchedMinutes)}</dd>
+                    <dd>
+                      {valueLabel(recorded.matchedMinutes, "durationMinutes")}
+                    </dd>
                   </div>
                   <div>
-                    <dt>Additional running</dt>
-                    <dd>{formatDuration(recorded.additionalMinutes)}</dd>
+                    <dt>
+                      {live ? "Without a plan match" : "Additional running"}
+                    </dt>
+                    <dd>
+                      {valueLabel(
+                        recorded.additionalMinutes,
+                        "durationMinutes",
+                      )}
+                    </dd>
                   </div>
                 </>
               )}
               <div>
                 <dt>Distance</dt>
-                <dd>{valueLabel(recorded.distanceKm, "distanceKm")}</dd>
+                <dd>
+                  {valueLabel(recorded.distanceKm, "distanceKm")}
+                  {recorded.volume &&
+                    ` · ${recorded.volume.runsWithDistance}/${recorded.runCount} runs`}
+                </dd>
               </div>
               <div>
                 <dt>Recorded runs</dt>
@@ -445,13 +547,16 @@ function WeekEvidence({
               </div>
             </dl>
           )}
+          {recorded.availability === "available" && recorded.attribution && (
+            <p>{recorded.attribution}</p>
+          )}
           {week.plan && <Composition week={week} />}
         </div>
         <div>
           <h3 id="progress-session-evidence" tabIndex={-1}>
             Session evidence
           </h3>
-          {week.plan ? (
+          {week.plan?.length ? (
             <ul className="progress-sessions">
               {week.plan.map((run) => (
                 <li key={run.day} id={`sample-run-${run.day}`} tabIndex={-1}>
@@ -463,24 +568,62 @@ function WeekEvidence({
                           "EEE d MMM",
                         )}
                       </time>
-                      <h4>{workoutLabels[run.type]}</h4>
+                      <h4>{run.title || workoutLabels[run.type]}</h4>
                     </div>
                     <span>
                       {run.confirmation
                         ? confirmationLabels[run.confirmation]
-                        : "Unconfirmed"}
+                        : live
+                          ? "No verified confirmation"
+                          : "Unconfirmed"}
                     </span>
                   </div>
                   <p>
                     {formatDuration(run.plannedMinutes)} prescribed ·{" "}
                     {hasRecording(run)
-                      ? `${formatDuration(run.recordedMinutes)} matched`
-                      : recorded.availability === "available"
+                      ? run.recordedMinutes === undefined
+                        ? "Matched · moving time unavailable"
+                        : `${formatDuration(run.recordedMinutes)} matched`
+                      : !live && recorded.availability === "available"
                         ? "No match"
                         : "Match unavailable"}
                   </p>
                   {!isExecutionEligible(run) ? (
                     <p>Execution verdicts do not apply to threshold tests.</p>
+                  ) : run.progressSession ? (
+                    <>
+                      {run.progressSession.historicalExecution ? (
+                        <>
+                          <p>
+                            Historical assessment ·{" "}
+                            {format(
+                              new Date(
+                                run.progressSession.historicalExecution.evaluatedAt,
+                              ),
+                              "d MMM yyyy, HH:mm",
+                            )}
+                            . Current validity is unverified.
+                          </p>
+                          {run.progressSession.historicalExecution.status ===
+                          "HISTORICAL_VERDICT" ? (
+                            <dl>
+                              {dimensions.map((dimension) => (
+                                <div key={dimension}>
+                                  <dt>{dimension}</dt>
+                                  <dd>
+                                    {verdictLabels[runVerdict(run, dimension)]}
+                                  </dd>
+                                </div>
+                              ))}
+                            </dl>
+                          ) : (
+                            <p>Insufficient evidence at assessment.</p>
+                          )}
+                        </>
+                      ) : (
+                        <p>No historical assessment available.</p>
+                      )}
+                    </>
                   ) : run.evaluation?.status === "EVALUATED" ? (
                     <dl>
                       {dimensions.map((dimension) => (
@@ -495,11 +638,24 @@ function WeekEvidence({
                       <p>Comparable execution feedback is unavailable.</p>
                     )
                   )}
+                  {run.progressSession && (
+                    <Link
+                      className="progress-link"
+                      to={`/portal?view=plan&week=${week.weekStartDate}&date=${run.progressSession.date}`}
+                    >
+                      Open in Weekly Plan{" "}
+                      <ArrowUpRight size={14} aria-hidden="true" />
+                    </Link>
+                  )}
                 </li>
               ))}
             </ul>
           ) : (
-            <p>No plan for the selected week.</p>
+            <p>
+              {week.plan
+                ? "No running sessions prescribed this week."
+                : "No plan for the selected week."}
+            </p>
           )}
         </div>
       </div>
@@ -519,18 +675,26 @@ function Composition({ week }: { week: PerformanceWeek }) {
         {workoutTypes.map((type) => {
           const runs = week.plan.filter((run) => run.type === type);
           if (!runs.length) return null;
-          const time = runs.reduce((sum, run) => sum + run.plannedMinutes, 0);
+          const composition = week.progressPlan?.composition.find(
+            (entry) => entry.type === type,
+          );
+          const time =
+            composition?.prescribedMinutes ??
+            runs.reduce((sum, run) => sum + run.plannedMinutes, 0);
           return (
             <li key={type}>
               <span>{workoutLabels[type]}</span>
               <span className="progress-mix-track" aria-hidden="true">
-                <i style={{ width: `${(time / minutes) * 100}%` }} />
+                <i
+                  style={{ width: `${minutes ? (time / minutes) * 100 : 0}%` }}
+                />
               </span>
               <strong>{formatDuration(time)}</strong>
               <small>
-                {runs.filter(isConfirmed).length}/{runs.length} confirmed
+                {composition?.confirmedCount ?? runs.filter(isConfirmed).length}
+                /{composition?.prescribedCount ?? runs.length} confirmed
                 {week.recorded.availability === "available"
-                  ? ` · ${runs.filter(hasRecording).length} matched`
+                  ? ` · ${composition?.matchedCount ?? runs.filter(hasRecording).length} matched`
                   : " · Match unavailable"}
               </small>
             </li>
@@ -543,13 +707,26 @@ function Composition({ week }: { week: PerformanceWeek }) {
 
 function longRunGap(week: PerformanceWeek) {
   if (!week.plan) return "No plan";
+  if (week.plan.some((run) => run.type === "LONG_RUN" && hasRecording(run)))
+    return "Moving time unavailable";
   if (week.recorded.availability !== "available")
     return "Match evidence unavailable";
   return "No matched long run";
 }
 
-function LongRuns({ weeks, selected, select }: WeekSelection) {
-  const runs = weeks.map(matchedLongRun);
+function LongRuns({
+  weeks,
+  selected,
+  select,
+  history,
+}: WeekSelection & { history?: ProgressHistory }) {
+  const runs = history
+    ? weeks.map((week) =>
+        week.plan?.find(
+          (run) => run.type === "LONG_RUN" && run.recordedMinutes !== undefined,
+        ),
+      )
+    : weeks.map(matchedLongRun);
   const recorded = runs.map((run) => run?.recordedMinutes ?? null);
   const first = recorded.findIndex((value) => value !== null);
   const last = recorded.reduce(
@@ -559,6 +736,15 @@ function LongRuns({ weeks, selected, select }: WeekSelection) {
   const latest = recorded[last];
   const change = first === -1 ? 0 : latest - recorded[first];
   const selectedRun = runs[selected];
+  const comparison = history?.matchedLongRunChange;
+  const recordings =
+    history?.weeks.flatMap((week) => week.recorded?.recordings ?? []) ?? [];
+  const firstObservation = recordings.find(
+    ({ id }) => id === comparison?.firstRecordingId,
+  );
+  const latestObservation = recordings.find(
+    ({ id }) => id === comparison?.latestRecordingId,
+  );
 
   return (
     <section className="progress-long" aria-labelledby="progress-long">
@@ -569,6 +755,41 @@ function LongRuns({ weeks, selected, select }: WeekSelection) {
         </p>
         {first === -1 ? (
           <p>No matched long-run evidence in this period.</p>
+        ) : history ? (
+          comparison &&
+          firstObservation?.movingSeconds != null &&
+          latestObservation?.movingSeconds != null && (
+            <>
+              <dl className="progress-long-pair">
+                <div>
+                  <dt>
+                    First matched ·{" "}
+                    {format(weekDate(comparison.firstDate), "d MMM")}
+                  </dt>
+                  <dd>{formatDuration(firstObservation.movingSeconds / 60)}</dd>
+                </div>
+                <ArrowRight size={19} aria-hidden="true" />
+                <div>
+                  <dt>
+                    Latest matched ·{" "}
+                    {format(weekDate(comparison.latestDate), "d MMM")}
+                  </dt>
+                  <dd>
+                    {formatDuration(latestObservation.movingSeconds / 60)}
+                  </dd>
+                </div>
+              </dl>
+              <p className="progress-long-change">
+                {comparison.changeSeconds > 0
+                  ? "+"
+                  : comparison.changeSeconds < 0
+                    ? "−"
+                    : ""}
+                {formatDuration(Math.abs(comparison.changeSeconds) / 60)} in
+                observed moving time
+              </p>
+            </>
+          )
         ) : (
           <>
             <dl className="progress-long-pair">
@@ -648,18 +869,35 @@ function LongRuns({ weeks, selected, select }: WeekSelection) {
   );
 }
 
-function Rhythm({ weeks, selected, select }: WeekSelection) {
+function Rhythm({
+  weeks,
+  selected,
+  select,
+  live,
+}: WeekSelection & { live: boolean }) {
   const total = summarizeHistory(weeks);
+  const planWeeks = weeks.filter(({ plan }) => plan !== null).length;
   return (
     <section className="progress-rhythm" aria-labelledby="progress-rhythm">
       <details>
         <summary>
           <h2 id="progress-rhythm">Training rhythm</h2>
           <span className="progress-period-stat">
-            <strong>
-              {total.confirmed} / {total.planned}
-            </strong>{" "}
-            runs confirmed
+            {live && planWeeks === 0 ? (
+              "No saved plans"
+            ) : (
+              <>
+                <strong>
+                  {total.confirmed} / {total.planned}
+                </strong>{" "}
+                runs confirmed
+              </>
+            )}
+            {live && planWeeks > 0 && planWeeks < weeks.length && (
+              <small className="progress-confirmation-note">
+                From {planWeeks} of {weeks.length} weeks with plans
+              </small>
+            )}
             {weeks.some(
               ({ recorded }) => recorded.availability === "restricted",
             ) && (
@@ -790,9 +1028,11 @@ function Observations({
 export default function PerformanceDashboard({
   weeks,
   onExplore,
+  history,
 }: {
+  history?: ProgressHistory;
   weeks: PerformanceWeek[];
-  onExplore: () => void;
+  onExplore?: () => void;
 }) {
   const [selected, setSelected] = useState(weeks.length - 1);
   const [metric, setMetric] = useState<VolumeMetric>("durationMinutes");
@@ -827,18 +1067,36 @@ export default function PerformanceDashboard({
 
   if (
     weeks.every(
-      ({ plan, recorded }) => !plan && recorded.availability === "missing",
+      ({ plan, recorded }) =>
+        plan === null &&
+        (history
+          ? recorded.availability !== "available"
+          : recorded.availability === "missing"),
     )
   ) {
     return (
       <section className="progress-state progress-shell">
-        <h2>Your history starts here</h2>
+        <h2>
+          {history
+            ? "No training history available"
+            : "Your history starts here"}
+        </h2>
         <p>
-          Completed weeks appear as plans and recorded runs become available.
+          {history
+            ? activityMessages[history.recordedActivityAvailability]
+            : "Completed weeks appear as plans and recorded runs become available."}
         </p>
-        <button className="progress-link" type="button" onClick={onExplore}>
-          Explore sample history <ArrowDownRight size={16} aria-hidden="true" />
-        </button>
+        {onExplore && (
+          <button className="progress-link" type="button" onClick={onExplore}>
+            Explore sample history{" "}
+            <ArrowDownRight size={16} aria-hidden="true" />
+          </button>
+        )}
+        {history?.recordedActivityAvailability === "NO_CONNECTED_SOURCE" && (
+          <Link className="progress-link" to="/portal?view=connect">
+            Connect a training source
+          </Link>
+        )}
       </section>
     );
   }
@@ -856,6 +1114,7 @@ export default function PerformanceDashboard({
             metric={metric}
             setMetric={setMetric}
             evidenceRef={evidenceRef}
+            history={history}
           />
           <span className="sr-only" aria-live="polite">
             {weekRange(weeks[selected].weekStartDate)} selected.
@@ -864,8 +1123,15 @@ export default function PerformanceDashboard({
       </div>
       <div className="progress-shell progress-paper">
         <div className="progress-training-detail">
-          <LongRuns weeks={weeks} selected={selected} select={select} />
-          <Observations weeks={weeks} revealEvidence={revealEvidence} />
+          <LongRuns
+            weeks={weeks}
+            selected={selected}
+            select={select}
+            history={history}
+          />
+          {!history && (
+            <Observations weeks={weeks} revealEvidence={revealEvidence} />
+          )}
         </div>
         <div className="progress-analysis-pair">
           <TrainingComposition
@@ -879,23 +1145,31 @@ export default function PerformanceDashboard({
             selected={selected}
             select={select}
             openWeek={() => revealEvidence(selected, "sessions")}
+            availability={history?.executionAvailability}
           />
         </div>
-        <Rhythm weeks={weeks} selected={selected} select={select} />
-        <details className="progress-future">
-          <summary>
-            <span>
-              <strong>Performance evidence</strong>
-              <small>Comparable timed results needed</small>
-            </span>
-            <ChevronDown size={18} aria-hidden="true" />
-          </summary>
-          <p>
-            <strong>Future concept.</strong> Show change between timed races or
-            time trials over the same verified distance, using reliable timing
-            and comparable courses and conditions.
-          </p>
-        </details>
+        <Rhythm
+          weeks={weeks}
+          selected={selected}
+          select={select}
+          live={Boolean(history)}
+        />
+        {!history && (
+          <details className="progress-future">
+            <summary>
+              <span>
+                <strong>Performance evidence</strong>
+                <small>Comparable timed results needed</small>
+              </span>
+              <ChevronDown size={18} aria-hidden="true" />
+            </summary>
+            <p>
+              <strong>Future concept.</strong> Show change between timed races
+              or time trials over the same verified distance, using reliable
+              timing and comparable courses and conditions.
+            </p>
+          </details>
+        )}
       </div>
     </>
   );
