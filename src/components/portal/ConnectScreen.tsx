@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { AlertTriangle, ArrowLeftRight, Check, ChevronDown, RefreshCcw, ArrowUpRight, Unplug } from "lucide-react";
+import { AlertTriangle, ArrowLeftRight, Check, ChevronDown, ArrowUpRight, Unplug } from "lucide-react";
+import { PortalPlaceholder } from "@/components/portal/PortalLoading";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import "./portal.css";
-import { ApiError } from "@/lib/api";
+import { ApiError, isAccessError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -134,7 +135,7 @@ function resolveBadge(
     return null;
   }
 
-  if (!trainingProvider.connected && trainingProvider.lastProvider === source.id) {
+  if (status && !trainingProvider.connected && trainingProvider.lastProvider === source.id) {
     const label = formatStatus(trainingProvider.lastStatus);
 
     return label ? { label: `Last ${label.toLowerCase()}`, className: "bg-secondary text-foreground" } : null;
@@ -165,16 +166,20 @@ export default function ConnectScreen({
 }: ConnectScreenProps) {
   const queryClient = useQueryClient();
   const reduceMotion = useReducedMotion();
+  const mountedRef = useRef(false);
   const completionTriggeredRef = useRef(false);
   const authorizationStatusVersionRef = useRef(0);
   const onCompleteRef = useRef(onComplete);
   useEffect(() => { onCompleteRef.current = onComplete; }, [onComplete]);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
   const [selectedProvider, setSelectedProvider] = useState<TrainingProviderId | null>(null);
   const [awaitingOAuthCompletion, setAwaitingOAuthCompletion] = useState<TrainingProviderId | null>(null);
   const [disconnectCandidate, setDisconnectCandidate] = useState<TrainingProviderId | null>(null);
   const [replaceCandidate, setReplaceCandidate] = useState<TrainingProviderId | null>(null);
   const [isReplaceDialogOpen, setIsReplaceDialogOpen] = useState(false);
-  const [showConnectedTransition, setShowConnectedTransition] = useState(false);
   const isOnboarding = variant === "onboarding";
   const activeProvider = asProviderId(trainingProvider.activeProvider);
   const activeSource = trainingSources.find((source) => source.id === activeProvider);
@@ -193,16 +198,16 @@ export default function ConnectScreen({
     refetchInterval: (query) => shouldPollStatus(awaitingOAuthCompletion, query.state.data) ? 3000 : false,
   });
 
+  const intervalsStatus = isAccessError(intervalsQuery.error) ? undefined : intervalsQuery.data;
+  const stravaStatus = isAccessError(stravaQuery.error) ? undefined : stravaQuery.data;
   const statusByProvider = useMemo(
-    () => ({
-      intervals: intervalsQuery.data,
-      strava: stravaQuery.data,
-    }),
-    [intervalsQuery.data, stravaQuery.data],
+    () => ({ intervals: intervalsStatus, strava: stravaStatus }),
+    [intervalsStatus, stravaStatus],
   );
   const connectedProviderFromStatus =
-    (intervalsQuery.data?.connected ? "intervals" : undefined) ??
-    (stravaQuery.data?.connected ? "strava" : undefined);
+    (intervalsStatus?.connected ? "intervals" : undefined) ??
+    (stravaStatus?.connected ? "strava" : undefined);
+  const showConnectedTransition = isOnboarding && Boolean(connectedProviderFromStatus);
 
   const invalidateProviderState = async () => {
     await queryClient.invalidateQueries({ queryKey: ["portal", "bootstrap"] });
@@ -217,6 +222,7 @@ export default function ConnectScreen({
       setReplaceCandidate(null);
 
       if (result.redirectUrl) {
+        if (!mountedRef.current) return;
         if (isOnboarding) {
           // A cached failure belongs to the previous attempt. Only a newer
           // provider response can end polling for this authorization attempt.
@@ -273,13 +279,13 @@ export default function ConnectScreen({
   };
 
   useEffect(() => {
-    if (!isOnboarding || !connectedProviderFromStatus || completionTriggeredRef.current === true) {
+    if (!connectedProviderFromStatus) completionTriggeredRef.current = false;
+    if (!isOnboarding || !connectedProviderFromStatus || completionTriggeredRef.current) {
       return;
     }
 
     completionTriggeredRef.current = true;
     setAwaitingOAuthCompletion(null);
-    setShowConnectedTransition(true);
 
     const timeout = window.setTimeout(() => {
       void onCompleteRef.current?.();
@@ -327,11 +333,11 @@ export default function ConnectScreen({
               (disconnectMutation.isPending && disconnectMutation.variables === source.id);
             const isMutating = connectMutation.isPending || disconnectMutation.isPending;
             const query = source.id === "intervals" ? intervalsQuery : stravaQuery;
-            const isLoadingStatus = query.isLoading;
-            const isStatusError = query.isError;
-            const accountRef = isActive
-              ? trainingProvider.activeProviderAccountRef ?? providerStatus?.providerAccountRef
-              : providerStatus?.providerAccountRef;
+            const isLoadingStatus = query.isLoading && query.errorUpdatedAt === 0;
+            const isStatusError = query.isError || (query.isPending && !isLoadingStatus);
+            const checkingStatus = <span className="sr-only" role="status">Checking {source.name} connection…</span>;
+            const accountRef = providerStatus?.providerAccountRef ??
+              (isActive && providerStatus?.connected ? trainingProvider.activeProviderAccountRef : undefined);
             const badge = resolveBadge(source, providerStatus, trainingProvider, isActive);
             const connectionErrorCode =
               connectMutation.variables?.provider === source.id ? getApiErrorCode(connectMutation.error) : undefined;
@@ -354,7 +360,10 @@ export default function ConnectScreen({
                   </span>
                   <span className="onboarding-source-radio" aria-hidden="true">{selected && <motion.span initial={reduceMotion ? false : { scale: 0.5 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 35 }} />}</span>
                 </label>
-                {(isLoadingStatus || isStatusError || badge) && <p className="onboarding-source-status" role="status">{isLoadingStatus ? "Checking status…" : isStatusError ? "Status unavailable" : badge?.label}</p>}
+                {isLoadingStatus && checkingStatus}
+                {(isStatusError || badge) && (
+                  <p className="onboarding-source-status" role="status">{badge?.label ?? "Status unavailable"}</p>
+                )}
                 {isStatusError && <div className="portal-inline-error" role="alert"><p>We couldn't load this source status.</p><button type="button" className="portal-text-action" onClick={() => void query.refetch()} disabled={query.isFetching}>Check again</button></div>}
                 {connectionFailed && <div className="portal-inline-error" role="alert"><p>{connectionErrorCode === "PROVIDER_CONNECTION_CONFLICT" ? "Another source is already connected. Check your setup to continue." : "We couldn't connect this source. Try again."}</p>{connectionErrorCode === "PROVIDER_CONNECTION_CONFLICT" && <button type="button" className="portal-text-action" onClick={() => void onComplete?.()}>Check setup</button>}</div>}
                 {selected && (awaitingOAuthCompletion === source.id || choiceStatus === "auth_failed") && <p className="onboarding-source-status">{resolveDescription(source, providerStatus, false, accountRef)}</p>}
@@ -374,11 +383,18 @@ export default function ConnectScreen({
                   </div>
                   <div className="connect-provider-identity">
                     <h2 id={`provider-${source.id}`}>{source.name}</h2>
-                    <span className={`connect-status ${badge?.label.toLowerCase().includes("retry") ? "needs-attention" : ""}`} role="status">
-                      {isLoadingStatus ? "Checking status…" : isActive ? (
-                        <><Check size={14} aria-hidden="true" /> Active source</>
-                      ) : isStatusError ? "Status unavailable" : badge?.label || "Not connected"}
-                    </span>
+                    {isLoadingStatus && !isActive ? (
+                      <>
+                        {checkingStatus}
+                        <PortalPlaceholder className="my-1 h-3 w-24" />
+                      </>
+                    ) : (
+                      <span className={`connect-status ${badge?.label.toLowerCase().includes("retry") ? "needs-attention" : ""}`} role="status">
+                        {isActive ? (
+                          <><Check size={14} aria-hidden="true" /> Active source</>
+                        ) : badge?.label ?? (isStatusError ? "Status unavailable" : "Not connected")}
+                      </span>
+                    )}
                   </div>
                 </div>
                 {(!isActive || accountRef) && <p className="connect-provider-description">{resolveDescription(source, providerStatus, isActive, accountRef)}</p>}
@@ -397,19 +413,16 @@ export default function ConnectScreen({
                 <div className="connect-provider-action">
                   {isActive ? (
                     <Button type="button" variant="ghost" className="connect-disconnect" onClick={() => setDisconnectCandidate(source.id)} disabled={isMutating}>
-                      {isBusy ? <>
-                        <RefreshCcw className="portal-spin" size={16} aria-hidden="true" /> Disconnecting…</> : <>
-                        <Unplug size={16} aria-hidden="true" /> Disconnect</>}
+                      <Unplug size={16} aria-hidden="true" /> {isBusy ? "Disconnecting…" : "Disconnect"}
                     </Button>
                   ) : isReplaceable ? (
-                    <Button type="button" variant="outline" onClick={() => openReplaceDialog(source.id)} disabled={isMutating || isLoadingStatus}>
+                    <Button type="button" variant="outline" onClick={() => openReplaceDialog(source.id)} disabled={isMutating || query.isPending}>
                       <ArrowLeftRight size={16} aria-hidden="true" /> Replace source
                     </Button>
                   ) : (
-                    <Button type="button" variant="default" onClick={() => connectMutation.mutate({ provider: source.id })} disabled={isMutating || isLoadingStatus}>
-                      {isBusy ? <>
-                        <RefreshCcw className="portal-spin" size={16} aria-hidden="true" /> Connecting…</> : <>{reconnect ? "Reconnect" : normalizeStatus(providerStatus?.status) === "pending_authorization" ? "Try again" : "Connect"}<ArrowUpRight size={16} aria-hidden="true" />
-                      </>}
+                    <Button type="button" variant="default" onClick={() => connectMutation.mutate({ provider: source.id })} disabled={isMutating || query.isPending}>
+                      {isBusy ? "Connecting…" : reconnect ? "Reconnect" : normalizeStatus(providerStatus?.status) === "pending_authorization" ? "Try again" : "Connect"}
+                      <ArrowUpRight size={16} aria-hidden="true" />
                     </Button>
                   )}
                 </div>
@@ -422,8 +435,9 @@ export default function ConnectScreen({
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><motion.path d="m5 12 4 4L19 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" initial={reduceMotion ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: reduceMotion ? 0 : 0.24 }} /></svg>
             Training source connected
           </motion.p> : <p className="onboarding-connection-note">One source at a time. You can switch later.</p>}
-          <Button type="button" variant="hero" disabled={!choice || connectMutation.isPending || (!showConnectedTransition && choiceQuery.isLoading)} onClick={() => { if (showConnectedTransition) void onComplete?.(); else if (choice) connectMutation.mutate({ provider: choice }); }}>
-            {showConnectedTransition ? <>Continue <ArrowUpRight size={16} aria-hidden="true" /></> : connectMutation.isPending ? <><RefreshCcw className="portal-spin" size={16} aria-hidden="true" /> Connecting…</> : <>{choice ? `${choiceNeedsReconnect ? "Reconnect" : choiceStatus === "pending_authorization" ? "Try again with" : "Connect"} ${providerNameById[choice]}` : "Connect a source"}<ArrowUpRight size={16} aria-hidden="true" /></>}
+          <Button type="button" variant="hero" disabled={!choice || connectMutation.isPending || (!showConnectedTransition && choiceQuery.isPending)} onClick={() => { if (showConnectedTransition) void onComplete?.(); else if (choice) connectMutation.mutate({ provider: choice }); }}>
+            {showConnectedTransition ? "Continue" : connectMutation.isPending ? "Connecting…" : choice ? `${choiceNeedsReconnect ? "Reconnect" : choiceStatus === "pending_authorization" ? "Try again with" : "Connect"} ${providerNameById[choice]}` : "Connect a source"}
+            <ArrowUpRight size={16} aria-hidden="true" />
           </Button>
           {!showConnectedTransition && <p className="onboarding-authorization-help">You’ll authorize with your provider, then return here.</p>}
           <details className="onboarding-source-details"><summary>What’s shared?</summary><p>Strava shares runs and activity history, with limited readiness context. Intervals.icu also shares structured workouts, fitness, fatigue and readiness context.</p></details>
@@ -494,7 +508,6 @@ export default function ConnectScreen({
           </div>
           <div className="space-y-0.5">
             <p className="font-medium">Training source connected</p>
-            <p>Checking your next step…</p>
           </div>
           <button type="button" className="portal-text-action" onClick={() => void onComplete?.()}>Continue</button>
         </motion.div>

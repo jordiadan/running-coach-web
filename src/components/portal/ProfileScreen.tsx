@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { format, parseISO, startOfToday } from "date-fns";
 import { motion, useReducedMotion } from "framer-motion";
-import { CalendarIcon, Check, Flag, RefreshCcw } from "lucide-react";
+import { CalendarIcon, Check, Flag } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import "./portal.css";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,8 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import HeartRateZones from "@/components/portal/HeartRateZones";
+import { PortalPlaceholder, PortalRefreshNotice } from "@/components/portal/PortalLoading";
+import { isAccessError } from "@/lib/api";
 import {
   getAthleteProfile,
   isProfileUpdateComplete,
@@ -130,8 +132,21 @@ export default function ProfileScreen({
   const loadedProfileRef = useRef<string | null>(null);
   const raceGoalSectionRef = useRef<HTMLDivElement | null>(null);
   const raceGoalEventNameRef = useRef<HTMLInputElement | null>(null);
+  const accessDenied = isAccessError(profileQuery.error);
+
+  if (accessDenied && (form !== emptyForm || savedForm !== emptyForm)) {
+    setForm(emptyForm);
+    setSavedForm(emptyForm);
+    setTimeInputValue("");
+    setPaceInputValue("");
+  }
 
   useEffect(() => {
+    if (accessDenied) {
+      loadedProfileRef.current = null;
+      initialDraftRef.current = null;
+      return;
+    }
     if (!profileQuery.data) return;
 
     const loadedForm: AthleteProfileUpdate = {
@@ -161,7 +176,7 @@ export default function ProfileScreen({
     setSavedForm(loadedForm);
     setTimeInputValue(restoredDraft?.timeInputValue ?? formatRaceTime(profileQuery.data.targetTimeSeconds));
     setPaceInputValue(restoredDraft?.paceInputValue ?? formatRacePace(profileQuery.data.targetPaceSecondsPerKm));
-  }, [profileQuery.data]);
+  }, [accessDenied, profileQuery.data]);
 
   const saveMutation = useMutation({
     mutationFn: (values: AthleteProfileUpdate) => updateAthleteProfile(athleteId, values),
@@ -356,7 +371,7 @@ export default function ProfileScreen({
   };
 
   const isOnboarding = variant === "onboarding";
-  const isDirty = profileSnapshot(form) !== profileSnapshot(savedForm);
+  const isDirty = !accessDenied && profileSnapshot(form) !== profileSnapshot(savedForm);
   useEffect(() => {
     onDirtyChange?.(isDirty);
     return () => onDirtyChange?.(false);
@@ -374,35 +389,74 @@ export default function ProfileScreen({
     paceInputValue.trim().length > 0 &&
     parseRacePace(paceInputValue) === "";
 
-  if (profileQuery.isLoading) {
+  const className = `portal-settings profile-screen ${isOnboarding ? "profile-onboarding" : ""}`;
+  const heading = !isOnboarding && (
+    <div className="portal-page-heading">
+      <h1>Your profile<span className="portal-title-dot" aria-hidden="true">.</span></h1>
+      <p>Manage your training days, goal and heart-rate zones.</p>
+    </div>
+  );
+
+  if (profileQuery.isLoading && profileQuery.errorUpdatedAt === 0) {
     return (
-      <div className="portal-settings portal-state" role="status" aria-busy="true">
-        <p>Loading your profile…</p>
-        <div className="portal-skeleton" />
-        <div className="portal-skeleton" />
+      <div className={className}>
+        {heading}
+        <span className="sr-only" role="status">Loading your profile…</span>
+        <div className="profile-layout" aria-hidden="true">
+          {!isOnboarding && (
+            <div className="profile-index space-y-4">
+              <PortalPlaceholder className="h-5 w-28" />
+              <PortalPlaceholder className="h-4 w-24" />
+              <PortalPlaceholder className="h-4 w-28" />
+              <PortalPlaceholder className="h-4 w-24" />
+            </div>
+          )}
+          <div className="profile-editor">
+            <div className="profile-section">
+              {!isOnboarding && <PortalPlaceholder className="mb-6 h-7 w-36" />}
+              <div className="profile-essentials-grid">
+                {["name", "goal"].map(field => (
+                  <div className="space-y-2" key={field}>
+                    <PortalPlaceholder className="h-4 w-24" />
+                    <PortalPlaceholder className="h-11" />
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="profile-section">
+              <PortalPlaceholder className="mb-6 h-7 w-32" />
+              <PortalPlaceholder className="mb-2 h-4 w-24" />
+              <div className="profile-day-grid">
+                {allDays.map(day => <PortalPlaceholder className="h-11" key={day.value} />)}
+              </div>
+              <PortalPlaceholder className="mt-6 h-11 w-full sm:w-60" />
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
 
-  if (profileQuery.isError) {
+  if (!profileQuery.data || accessDenied) {
     return (
-      <div className="portal-settings portal-state" role="alert">
-        <h2 className="font-serif text-2xl text-foreground">We couldn't load your profile</h2>
-        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-          Your training settings are unavailable. Try loading them again.
-        </p>
-        <Button type="button" variant="outline" onClick={() => void profileQuery.refetch()}>Try again</Button>
+      <div className={className}>
+        {heading}
+        <div className="portal-state" role="alert">
+          <h2 className="font-serif text-2xl text-foreground">We couldn't load your profile</h2>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Your training settings are unavailable. Try loading them again.
+          </p>
+          <Button type="button" variant="outline" disabled={profileQuery.isFetching} onClick={() => void profileQuery.refetch()}>
+            {profileQuery.isFetching ? "Refreshing…" : "Try again"}
+          </Button>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className={`portal-settings profile-screen ${isOnboarding ? "profile-onboarding" : ""}`}>
-      {!isOnboarding && <div className="portal-page-heading">
-        <h1>Your profile<span className="portal-title-dot" aria-hidden="true">.</span>
-        </h1>
-        <p>Manage your training days, goal and heart-rate zones.</p>
-      </div>}
+    <div className={className}>
+      {heading}
       <div className="profile-layout">
         {!isOnboarding && (
           <nav className="profile-index" aria-label="Profile sections">
@@ -679,10 +733,16 @@ export default function ProfileScreen({
               {!isFormComplete && <p className="profile-validation-hint">Complete the required fields to save.</p>}
             </div>
             <Button variant="hero" disabled={saveMutation.isPending || !isFormComplete}>
-              {saveMutation.isPending ? <>
-                <RefreshCcw className="portal-spin" size={16} aria-hidden="true" /> Saving</> : isOnboarding ? "Save & continue" : "Save changes"}
+              {saveMutation.isPending ? "Saving…" : isOnboarding ? "Save & continue" : "Save changes"}
             </Button>
           </div>
+          {profileQuery.isRefetchError && (
+            <PortalRefreshNotice
+              message="Your profile couldn’t refresh."
+              refreshing={profileQuery.isFetching}
+              onRetry={() => void profileQuery.refetch()}
+            />
+          )}
         </form>
         {!isOnboarding && <div className="profile-zones" id="profile-zones-heading" tabIndex={-1}>
           <HeartRateZones zones={profileQuery.data?.heartRateZones} />

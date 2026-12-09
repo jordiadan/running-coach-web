@@ -71,8 +71,8 @@ function PlanPreparation({ bootstrap, onRefresh, isRefreshing, onEnterPortal }: 
       {retry.isError && <p role="alert" className="portal-inline-error">We couldn’t restart your plan. Try again, or check its status.</p>}
       <div className="onboarding-plan-actions">
         {ready ? onEnterPortal && <Button variant="hero" onClick={onEnterPortal}>Open weekly plan <ArrowRight size={18} aria-hidden="true" /></Button> : <>
-          {failed && <Button variant="hero" onClick={() => retry.mutate()} disabled={retry.isPending || isRefreshing}>{retry.isPending ? "Retrying…" : "Retry plan generation"}<RefreshCcw size={16} className={retry.isPending ? "portal-spin" : ""} aria-hidden="true" /></Button>}
-          <Button variant="ghost" onClick={() => void onRefresh()} disabled={isRefreshing || retry.isPending}><RefreshCcw size={16} className={isRefreshing ? "portal-spin" : ""} aria-hidden="true" />{isRefreshing ? "Checking…" : "Check status"}</Button>
+          {failed && <Button variant="hero" onClick={() => retry.mutate()} disabled={retry.isPending || isRefreshing}>{retry.isPending ? "Retrying…" : "Retry plan generation"}<RefreshCcw size={16} aria-hidden="true" /></Button>}
+          <Button variant="ghost" onClick={() => void onRefresh()} disabled={isRefreshing || retry.isPending}><RefreshCcw size={16} aria-hidden="true" />{isRefreshing ? "Checking…" : "Check status"}</Button>
         </>}
       </div>
       <details className="onboarding-setup-details">
