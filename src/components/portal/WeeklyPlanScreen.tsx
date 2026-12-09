@@ -1240,13 +1240,9 @@ export default function WeeklyPlanScreen({
     selectWeek(targetWeekStartDate);
   }
 
+  const screenKey = ["portal", "weekly-coach-screen", athleteId, selectedWeekStartDate] as const;
   const screenQuery = useQuery({
-    queryKey: [
-      "portal",
-      "weekly-coach-screen",
-      athleteId,
-      selectedWeekStartDate,
-    ],
+    queryKey: screenKey,
     queryFn: () => getCurrentUserWeeklyCoachScreen(selectedWeekStartDate),
     enabled:
       Boolean(selectedWeekStartDate) &&
@@ -1266,25 +1262,10 @@ export default function WeeklyPlanScreen({
     }) =>
       setCurrentUserWeeklyCoachSessionCompletion(weekStartDate, day, completed),
     onMutate: async ({ day, completed }) => {
-      await queryClient.cancelQueries({
-        queryKey: [
-          "portal",
-          "weekly-coach-screen",
-          athleteId,
-          selectedWeekStartDate,
-        ],
-      });
-
-      const previousScreen =
-        queryClient.getQueryData<CurrentUserWeeklyCoachScreen>([
-          "portal",
-          "weekly-coach-screen",
-          athleteId,
-          selectedWeekStartDate,
-        ]);
-
-      queryClient.setQueryData<CurrentUserWeeklyCoachScreen>(
-        ["portal", "weekly-coach-screen", athleteId, selectedWeekStartDate],
+      await queryClient.cancelQueries({ queryKey: screenKey });
+      const previousScreen = queryClient.getQueryData<CurrentUserWeeklyCoachScreen>(screenKey);
+      const optimisticScreen = queryClient.setQueryData<CurrentUserWeeklyCoachScreen>(
+        screenKey,
         (current) => {
           if (!current?.plan) return current;
 
@@ -1311,25 +1292,16 @@ export default function WeeklyPlanScreen({
         },
       );
 
-      return { previousScreen };
+      return { previousScreen, optimisticScreen };
     },
     onError: (_error, _variables, context) => {
-      if (!context?.previousScreen) return;
-
-      queryClient.setQueryData(
-        ["portal", "weekly-coach-screen", athleteId, selectedWeekStartDate],
-        context.previousScreen,
-      );
+      // Never restore a snapshot removed by an access error or replaced by a newer read.
+      if (context?.previousScreen && queryClient.getQueryData(screenKey) === context.optimisticScreen) {
+        queryClient.setQueryData(screenKey, context.previousScreen);
+      }
     },
     onSettled: () => {
-      queryClient.invalidateQueries({
-        queryKey: [
-          "portal",
-          "weekly-coach-screen",
-          athleteId,
-          selectedWeekStartDate,
-        ],
-      });
+      queryClient.invalidateQueries({ queryKey: screenKey });
     },
   });
 
@@ -1341,14 +1313,7 @@ export default function WeeklyPlanScreen({
       setOutcomeError(undefined);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: [
-          "portal",
-          "weekly-coach-screen",
-          athleteId,
-          selectedWeekStartDate,
-        ],
-      });
+      queryClient.invalidateQueries({ queryKey: screenKey });
     },
     onError: (error) => {
       setOutcomeError(goalOutcomeErrorMessage(error));

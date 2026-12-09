@@ -440,6 +440,34 @@ test("matched long runs show why the comparison is unavailable", async ({
   await expect(longRuns.getByText("1h 25m recorded")).toBeVisible();
 });
 
+test("denied Progress history stays hidden until a successful refresh", async ({ page }) => {
+  let response: { status?: number; json: unknown } = { json: observed };
+  await mockPortal(page, () => response);
+  await page.goto("/portal?view=progress");
+  const history = page.getByText("8 completed weeks");
+  await expect(history).toBeVisible();
+
+  const refocus = () => page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+  response = { status: 503, json: {} };
+  await refocus();
+  await expect(page.getByText("Your training history couldn’t refresh.")).toBeVisible();
+  await expect(history).toBeVisible();
+
+  response = { status: 403, json: {} };
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("alert")).toContainText("Progress is unavailable for this account");
+  await expect(history).toHaveCount(0);
+
+  response = { status: 503, json: {} };
+  await refocus();
+  await expect(page.getByRole("alert")).toContainText("Training history couldn’t load");
+  await expect(history).toHaveCount(0);
+
+  response = { json: observed };
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(history).toBeVisible();
+});
+
 test("retry recovers into restricted plan-only history and empty state", async ({
   page,
 }) => {

@@ -132,8 +132,21 @@ export default function ProfileScreen({
   const loadedProfileRef = useRef<string | null>(null);
   const raceGoalSectionRef = useRef<HTMLDivElement | null>(null);
   const raceGoalEventNameRef = useRef<HTMLInputElement | null>(null);
+  const accessDenied = isAccessError(profileQuery.error);
+
+  if (accessDenied && (form !== emptyForm || savedForm !== emptyForm)) {
+    setForm(emptyForm);
+    setSavedForm(emptyForm);
+    setTimeInputValue("");
+    setPaceInputValue("");
+  }
 
   useEffect(() => {
+    if (accessDenied) {
+      loadedProfileRef.current = null;
+      initialDraftRef.current = null;
+      return;
+    }
     if (!profileQuery.data) return;
 
     const loadedForm: AthleteProfileUpdate = {
@@ -163,7 +176,7 @@ export default function ProfileScreen({
     setSavedForm(loadedForm);
     setTimeInputValue(restoredDraft?.timeInputValue ?? formatRaceTime(profileQuery.data.targetTimeSeconds));
     setPaceInputValue(restoredDraft?.paceInputValue ?? formatRacePace(profileQuery.data.targetPaceSecondsPerKm));
-  }, [profileQuery.data]);
+  }, [accessDenied, profileQuery.data]);
 
   const saveMutation = useMutation({
     mutationFn: (values: AthleteProfileUpdate) => updateAthleteProfile(athleteId, values),
@@ -358,7 +371,7 @@ export default function ProfileScreen({
   };
 
   const isOnboarding = variant === "onboarding";
-  const isDirty = profileSnapshot(form) !== profileSnapshot(savedForm);
+  const isDirty = !accessDenied && profileSnapshot(form) !== profileSnapshot(savedForm);
   useEffect(() => {
     onDirtyChange?.(isDirty);
     return () => onDirtyChange?.(false);
@@ -424,7 +437,7 @@ export default function ProfileScreen({
     );
   }
 
-  if (!profileQuery.data || isAccessError(profileQuery.error)) {
+  if (!profileQuery.data || accessDenied) {
     return (
       <div className={className}>
         {heading}

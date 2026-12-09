@@ -4,7 +4,7 @@ import { AlertTriangle, ArrowLeftRight, Check, ChevronDown, ArrowUpRight, Unplug
 import { PortalPlaceholder } from "@/components/portal/PortalLoading";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import "./portal.css";
-import { ApiError } from "@/lib/api";
+import { ApiError, isAccessError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -135,7 +135,7 @@ function resolveBadge(
     return null;
   }
 
-  if (!trainingProvider.connected && trainingProvider.lastProvider === source.id) {
+  if (status && !trainingProvider.connected && trainingProvider.lastProvider === source.id) {
     const label = formatStatus(trainingProvider.lastStatus);
 
     return label ? { label: `Last ${label.toLowerCase()}`, className: "bg-secondary text-foreground" } : null;
@@ -166,16 +166,20 @@ export default function ConnectScreen({
 }: ConnectScreenProps) {
   const queryClient = useQueryClient();
   const reduceMotion = useReducedMotion();
+  const mountedRef = useRef(false);
   const completionTriggeredRef = useRef(false);
   const authorizationStatusVersionRef = useRef(0);
   const onCompleteRef = useRef(onComplete);
   useEffect(() => { onCompleteRef.current = onComplete; }, [onComplete]);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
   const [selectedProvider, setSelectedProvider] = useState<TrainingProviderId | null>(null);
   const [awaitingOAuthCompletion, setAwaitingOAuthCompletion] = useState<TrainingProviderId | null>(null);
   const [disconnectCandidate, setDisconnectCandidate] = useState<TrainingProviderId | null>(null);
   const [replaceCandidate, setReplaceCandidate] = useState<TrainingProviderId | null>(null);
   const [isReplaceDialogOpen, setIsReplaceDialogOpen] = useState(false);
-  const [showConnectedTransition, setShowConnectedTransition] = useState(false);
   const isOnboarding = variant === "onboarding";
   const activeProvider = asProviderId(trainingProvider.activeProvider);
   const activeSource = trainingSources.find((source) => source.id === activeProvider);
@@ -194,16 +198,16 @@ export default function ConnectScreen({
     refetchInterval: (query) => shouldPollStatus(awaitingOAuthCompletion, query.state.data) ? 3000 : false,
   });
 
+  const intervalsStatus = isAccessError(intervalsQuery.error) ? undefined : intervalsQuery.data;
+  const stravaStatus = isAccessError(stravaQuery.error) ? undefined : stravaQuery.data;
   const statusByProvider = useMemo(
-    () => ({
-      intervals: intervalsQuery.data,
-      strava: stravaQuery.data,
-    }),
-    [intervalsQuery.data, stravaQuery.data],
+    () => ({ intervals: intervalsStatus, strava: stravaStatus }),
+    [intervalsStatus, stravaStatus],
   );
   const connectedProviderFromStatus =
-    (intervalsQuery.data?.connected ? "intervals" : undefined) ??
-    (stravaQuery.data?.connected ? "strava" : undefined);
+    (intervalsStatus?.connected ? "intervals" : undefined) ??
+    (stravaStatus?.connected ? "strava" : undefined);
+  const showConnectedTransition = isOnboarding && Boolean(connectedProviderFromStatus);
 
   const invalidateProviderState = async () => {
     await queryClient.invalidateQueries({ queryKey: ["portal", "bootstrap"] });
@@ -218,6 +222,7 @@ export default function ConnectScreen({
       setReplaceCandidate(null);
 
       if (result.redirectUrl) {
+        if (!mountedRef.current) return;
         if (isOnboarding) {
           // A cached failure belongs to the previous attempt. Only a newer
           // provider response can end polling for this authorization attempt.
@@ -274,13 +279,13 @@ export default function ConnectScreen({
   };
 
   useEffect(() => {
-    if (!isOnboarding || !connectedProviderFromStatus || completionTriggeredRef.current === true) {
+    if (!connectedProviderFromStatus) completionTriggeredRef.current = false;
+    if (!isOnboarding || !connectedProviderFromStatus || completionTriggeredRef.current) {
       return;
     }
 
     completionTriggeredRef.current = true;
     setAwaitingOAuthCompletion(null);
-    setShowConnectedTransition(true);
 
     const timeout = window.setTimeout(() => {
       void onCompleteRef.current?.();
@@ -331,9 +336,8 @@ export default function ConnectScreen({
             const isLoadingStatus = query.isLoading && query.errorUpdatedAt === 0;
             const isStatusError = query.isError || (query.isPending && !isLoadingStatus);
             const checkingStatus = <span className="sr-only" role="status">Checking {source.name} connection…</span>;
-            const accountRef = isActive
-              ? trainingProvider.activeProviderAccountRef ?? providerStatus?.providerAccountRef
-              : providerStatus?.providerAccountRef;
+            const accountRef = providerStatus?.providerAccountRef ??
+              (isActive && providerStatus?.connected ? trainingProvider.activeProviderAccountRef : undefined);
             const badge = resolveBadge(source, providerStatus, trainingProvider, isActive);
             const connectionErrorCode =
               connectMutation.variables?.provider === source.id ? getApiErrorCode(connectMutation.error) : undefined;

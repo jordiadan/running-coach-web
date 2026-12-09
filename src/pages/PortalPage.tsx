@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { Calendar, ChartNoAxesCombined, User, Link2, LogOut } from "lucide-react";
-import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { QueryCache, QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { Session } from "@supabase/supabase-js";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import ThemeSwitcher from "@/components/ThemeSwitcher";
 import ConnectScreen from "@/components/portal/ConnectScreen";
@@ -19,6 +20,20 @@ import { supabase } from "@/integrations/supabase/client";
 
 type Tab = "plan" | "progress" | "connect" | "profile";
 type ProfileFocusTarget = "race-goal" | null;
+
+const bootstrapKey = ["portal", "bootstrap"] as const;
+
+function getSessionId(session: Session | null) {
+  try {
+    // Supabase keeps this claim stable across access-token refreshes.
+    const payload = session?.access_token?.split(".")[1];
+    if (!payload) return null;
+    const { session_id } = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/")));
+    return typeof session_id === "string" ? session_id : null;
+  } catch {
+    return null;
+  }
+}
 
 const tabs: { id: Tab; label: string; icon: React.ElementType }[] = [
   { id: "plan", label: "Weekly Plan", icon: Calendar },
@@ -37,8 +52,9 @@ function PortalGate({ title, children }: { title: string; children: ReactNode })
 }
 
 export default function PortalPage() {
-  const [session, setSession] = useState<{ userId: string | null | undefined; scope: number }>({
+  const [session, setSession] = useState<{ userId: string | null | undefined; sessionId: string | null; scope: number }>({
     userId: undefined,
+    sessionId: null,
     scope: 0,
   });
 
@@ -46,10 +62,13 @@ export default function PortalPage() {
     let mounted = true;
     let receivedAuthEvent = false;
 
-    const updateSession = (userId: string | null) => {
+    const updateSession = (session: Session | null) => {
       if (!mounted) return;
-      setSession(current => current.userId === userId ? current : {
+      const userId = session?.user?.id ?? null;
+      const sessionId = getSessionId(session);
+      setSession(current => current.userId === userId && current.sessionId === sessionId ? current : {
         userId,
+        sessionId,
         scope: current.userId ? current.scope + 1 : current.scope,
       });
     };
@@ -58,11 +77,11 @@ export default function PortalPage() {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       receivedAuthEvent = true;
-      updateSession(session?.user?.id ?? null);
+      updateSession(session);
     });
 
     void supabase.auth.getSession().then(({ data, error }) => {
-      if (!receivedAuthEvent) updateSession(error ? null : data.session?.user?.id ?? null);
+      if (!receivedAuthEvent) updateSession(error ? null : data.session);
     }, () => {
       if (!receivedAuthEvent) updateSession(null);
     });
@@ -78,7 +97,25 @@ export default function PortalPage() {
 
 function PortalSession({ userId }: { userId: string | null | undefined }) {
   // Keep queries, mutations and drafts within the current authenticated session.
-  const [client] = useState(() => new QueryClient());
+  const [client] = useState(() => {
+    const queryCache = new QueryCache({
+      onError: (error, query) => {
+        if (!isAccessError(error)) return;
+        // Keep the error and retry state, but remove the last authorized result.
+        query.setState({ data: undefined });
+        if (query.queryKey[1] === "bootstrap") {
+          // A denied portal gate also invalidates data loaded behind it.
+          for (const otherQuery of queryCache.getAll()) {
+            if (otherQuery !== query) queryCache.remove(otherQuery);
+          }
+        }
+      },
+    });
+    return new QueryClient({
+      queryCache,
+      defaultOptions: { queries: { retry: (count, error) => !isAccessError(error) && count < 3 } },
+    });
+  });
   useEffect(() => () => client.clear(), [client]);
 
   return (
@@ -89,6 +126,7 @@ function PortalSession({ userId }: { userId: string | null | undefined }) {
 }
 
 function PortalContent({ userId }: { userId: string | null | undefined }) {
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get("view");
@@ -107,7 +145,7 @@ function PortalContent({ userId }: { userId: string | null | undefined }) {
   const reduceMotion = useReducedMotion();
 
   const bootstrapQuery = useQuery({
-    queryKey: ["portal", "bootstrap"],
+    queryKey: bootstrapKey,
     queryFn: async () => {
       const bootstrap = await bootstrapPortal();
       if (bootstrap.user.userId !== userId) {
@@ -124,6 +162,12 @@ function PortalContent({ userId }: { userId: string | null | undefined }) {
   const athleteId = bootstrap?.athleteId;
   const nextStep = bootstrap?.nextStep;
   const isPortalReady = nextStep === "view_weekly_plan" && !showReadyTransition;
+
+  if (isAccessError(bootstrapQuery.error) && (hasUnsavedProfile || pendingNavigation)) {
+    setProfileDirty(false);
+    setProfileDraft(null);
+    setPendingNavigation(null);
+  }
 
   if (nextStep && nextStep !== previousNextStep) {
     setPreviousNextStep(nextStep);
@@ -317,6 +361,7 @@ function PortalContent({ userId }: { userId: string | null | undefined }) {
             <OnboardingScreen
               bootstrap={bootstrap}
               onRefresh={async () => {
+                if (!queryClient.getQueryState(bootstrapKey)) return;
                 const result = await bootstrapQuery.refetch();
                 if (result.isError) throw result.error;
                 return result.data;

@@ -1,6 +1,6 @@
 import { focusManager } from "@tanstack/react-query";
 import type { Session } from "@supabase/supabase-js";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useNavigate } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import PortalPage from "@/pages/PortalPage";
@@ -14,6 +14,7 @@ const api = vi.hoisted(() => ({
   save: vi.fn(),
   provider: vi.fn(),
   plan: vi.fn(),
+  complete: vi.fn(),
 }));
 
 vi.mock("@/lib/portal-api", async () => ({
@@ -23,6 +24,7 @@ vi.mock("@/lib/portal-api", async () => ({
   updateAthleteProfile: api.save,
   getTrainingProviderIntegrationStatus: api.provider,
   getCurrentUserWeeklyCoachScreen: api.plan,
+  setCurrentUserWeeklyCoachSessionCompletion: api.complete,
 }));
 
 vi.mock("@/integrations/supabase/client", () => ({
@@ -57,6 +59,7 @@ const weeklyPlan: CurrentUserWeeklyCoachScreen = {
   viewType: "PLAN",
   selectedWeekStartDate: "2026-10-12",
   todayWeekStartDate: "2026-10-12",
+  todaySessionDay: "MON",
   canGoPrevious: false,
   canGoNext: false,
   highlights: {},
@@ -73,7 +76,16 @@ const weeklyPlan: CurrentUserWeeklyCoachScreen = {
       weekType: "BUILD",
       weekObjective: "Aerobic training",
       progressionNote: "",
-      sessions: [],
+      sessions: [{
+        day: "MON",
+        modality: "RUN",
+        type: "EASY",
+        title: "Easy run",
+        durationMinutes: 45,
+        completed: false,
+        intensityCategory: "LOW",
+        placementReason: "Aerobic training",
+      }],
       justification: [],
     },
   },
@@ -110,6 +122,23 @@ async function refocusWindow() {
     focusManager.setFocused(false);
     focusManager.setFocused(true);
   });
+}
+
+function authSession(sessionId: string, issuedAt = 1) {
+  const claims = btoa(JSON.stringify({ session_id: sessionId, iat: issuedAt })).replace(/=+$/, "");
+  return { user: { id: "user-1" }, access_token: `header.${claims}.signature` } as Session;
+}
+
+async function finishRetries(action: () => void) {
+  vi.useFakeTimers();
+  try {
+    await act(async () => {
+      action();
+      await vi.advanceTimersByTimeAsync(8000);
+    });
+  } finally {
+    vi.useRealTimers();
+  }
 }
 
 function deferred<T>() {
@@ -261,7 +290,140 @@ describe("portal loading and account changes", () => {
     await waitFor(() => expect(screen.getByLabelText("Display name")).toHaveValue("Another Runner"));
   });
 
-  it("keeps the current plan through a transient refresh failure and hides it on denied access", async () => {
+  it("discards late plan responses after sign-out and a new sign-in", async () => {
+    openPortal("/portal");
+    await screen.findByRole("heading", { name: "Easy run" });
+    const oldRequest = deferred<CurrentUserWeeklyCoachScreen>();
+    api.plan.mockReturnValueOnce(oldRequest.promise);
+    await refocusWindow();
+    await waitFor(() => expect(api.plan).toHaveBeenCalledTimes(2));
+
+    const onAuthChange = vi.mocked(supabase.auth.onAuthStateChange).mock.lastCall![0];
+    act(() => onAuthChange("SIGNED_OUT", null));
+    expect(screen.getByRole("link", { name: "Back to login" })).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Easy run" })).not.toBeInTheDocument();
+
+    const newRequest = deferred<CurrentUserWeeklyCoachScreen>();
+    api.plan.mockReturnValueOnce(newRequest.promise);
+    act(() => onAuthChange("SIGNED_IN", authSession("second")));
+    await screen.findByText("Loading your weekly plan…");
+    await act(async () => oldRequest.resolve(weeklyPlan));
+    expect(screen.queryByRole("heading", { name: "Easy run" })).not.toBeInTheDocument();
+
+    await act(async () => newRequest.reject(new ApiError("Temporarily unavailable", 503, null)));
+    await screen.findByRole("heading", { name: "We couldn't load your weekly plan" });
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("heading", { name: "Easy run" })).toBeVisible();
+  });
+
+  it("keeps a draft during token refresh and discards it when the same user starts a new session", async () => {
+    vi.mocked(supabase.auth.getSession).mockResolvedValueOnce({
+      data: { session: authSession("first") }, error: null,
+    });
+    openPortal();
+    await waitFor(() => expect(screen.getByLabelText("Display name")).toHaveValue("Test Runner"));
+    fireEvent.change(screen.getByLabelText("Display name"), { target: { value: "First session draft" } });
+
+    const onAuthChange = vi.mocked(supabase.auth.onAuthStateChange).mock.lastCall![0];
+    act(() => onAuthChange("TOKEN_REFRESHED", authSession("first", 2)));
+    expect(screen.getByLabelText("Display name")).toHaveValue("First session draft");
+    expect(api.bootstrap).toHaveBeenCalledOnce();
+
+    const newBootstrap = deferred<PortalBootstrapResponse>();
+    api.bootstrap.mockReturnValueOnce(newBootstrap.promise);
+    act(() => onAuthChange("SIGNED_IN", authSession("second")));
+    expect(screen.getByText("Opening Running Coach…")).toBeInTheDocument();
+    expect(screen.queryByDisplayValue("First session draft")).not.toBeInTheDocument();
+    await act(async () => newBootstrap.resolve(bootstrap));
+    await waitFor(() => expect(screen.getByLabelText("Display name")).toHaveValue("Test Runner"));
+  });
+
+  it("keeps the portal closed after bootstrap denial and revalidates the plan on recovery", async () => {
+    openPortal("/portal");
+    await screen.findByRole("heading", { name: "Easy run" });
+    api.bootstrap.mockRejectedValueOnce(new ApiError("Temporarily unavailable", 503, null));
+    await refocusWindow();
+    expect(screen.getByRole("heading", { name: "Easy run" })).toBeVisible();
+
+    api.bootstrap.mockRejectedValueOnce(new ApiError("Access denied", 403, null));
+    await refocusWindow();
+    const gate = await screen.findByRole("heading", { name: "We couldn't open your portal" });
+    expect(screen.getByRole("banner")).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Easy run" })).not.toBeInTheDocument();
+
+    const retry = deferred<PortalBootstrapResponse>();
+    api.bootstrap.mockReturnValueOnce(retry.promise);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await act(async () => retry.reject(new Error("Network failure")));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled());
+    expect(gate).toBeVisible();
+
+    const plan = deferred<CurrentUserWeeklyCoachScreen>();
+    api.plan.mockReturnValueOnce(plan.promise);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Loading your weekly plan…")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Easy run" })).not.toBeInTheDocument();
+    await act(async () => plan.resolve(weeklyPlan));
+    expect(await screen.findByRole("heading", { name: "Easy run" })).toBeVisible();
+  });
+
+  it("keeps the profile and its draft hidden through a failed retry until recovery", async () => {
+    openPortal();
+    await waitFor(() => expect(screen.getByLabelText("Display name")).toHaveValue("Test Runner"));
+    fireEvent.change(screen.getByLabelText("Display name"), { target: { value: "Private draft" } });
+
+    api.profile.mockRejectedValueOnce(new ApiError("Access denied", 401, null));
+    await refocusWindow();
+    const error = await screen.findByRole("heading", { name: "We couldn't load your profile" });
+    expect(api.profile).toHaveBeenCalledTimes(2);
+    expect(screen.queryByLabelText("Display name")).not.toBeInTheDocument();
+
+    api.profile.mockRejectedValue(new ApiError("Temporarily unavailable", 503, null));
+    await finishRetries(() => fireEvent.click(screen.getByRole("button", { name: "Try again" })));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled());
+    expect(api.profile).toHaveBeenCalledTimes(6);
+    expect(error).toBeVisible();
+    expect(screen.queryByLabelText("Display name")).not.toBeInTheDocument();
+
+    api.profile.mockResolvedValue(profile);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(screen.getByLabelText("Display name")).toHaveValue("Test Runner"));
+  });
+
+  it("hides denied provider account details while retaining the other source's status", async () => {
+    api.bootstrap.mockResolvedValue({
+      ...bootstrap,
+      trainingProvider: { ...bootstrap.trainingProvider, activeProviderAccountRef: "old-account" },
+    });
+    const strava = { provider: "strava", status: "connected", connected: true };
+    api.provider.mockImplementation(async (provider: string) => provider === "strava"
+      ? strava
+      : { provider, status: "auth_failed", connected: false });
+
+    openPortal("/portal?view=connect");
+    expect(await screen.findByText("Connected as old-account.")).toBeVisible();
+    const stravaCard = within(screen.getByRole("region", { name: "Strava" }));
+    const intervalsCard = within(screen.getByRole("region", { name: "Intervals.icu" }));
+    api.provider.mockImplementation(async (provider: string) => {
+      if (provider === "strava") throw new ApiError("Access denied", 403, null);
+      return { provider, status: "auth_failed", connected: false };
+    });
+    await refocusWindow();
+    const retry = await stravaCard.findByRole("button", { name: "Check again" });
+    expect(stravaCard.queryByText("Connected as old-account.")).not.toBeInTheDocument();
+    expect(intervalsCard.getByText("Needs retry")).toBeVisible();
+
+    api.provider.mockRejectedValue(new ApiError("Temporarily unavailable", 503, null));
+    await finishRetries(() => fireEvent.click(retry));
+    await waitFor(() => expect(retry).toBeEnabled());
+    expect(stravaCard.queryByText(/Connected as/)).not.toBeInTheDocument();
+
+    api.provider.mockResolvedValueOnce({ ...strava, providerAccountRef: "verified-account" });
+    fireEvent.click(retry);
+    expect(await stravaCard.findByText("Connected as verified-account.")).toBeVisible();
+  });
+
+  it.each([401, 403])("keeps the plan hidden after %i until a successful refresh", async (status) => {
     openPortal("/portal");
     const overview = await screen.findByRole("heading", { name: "Your schedule" });
     const update = deferred<CurrentUserWeeklyCoachScreen>();
@@ -273,9 +435,38 @@ describe("portal loading and account changes", () => {
     expect(await screen.findByText("Your weekly plan couldn’t refresh.")).toBeVisible();
     expect(overview).toBeVisible();
 
-    api.plan.mockRejectedValueOnce(new ApiError("Forbidden", 403, null));
+    api.plan.mockRejectedValueOnce(new ApiError("Access denied", status, null));
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByRole("heading", { name: "We couldn't load your weekly plan" })).toBeVisible();
+    const error = await screen.findByRole("heading", { name: "We couldn't load your weekly plan" });
     expect(overview).not.toBeInTheDocument();
+
+    const retry = deferred<CurrentUserWeeklyCoachScreen>();
+    api.plan.mockReturnValueOnce(retry.promise);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await act(async () => retry.reject(new ApiError("Temporarily unavailable", 503, null)));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled());
+    expect(error).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Your schedule" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("heading", { name: "Your schedule" })).toBeVisible();
+  });
+
+  it("does not restore a denied plan when an in-flight completion fails", async () => {
+    openPortal("/portal");
+    const completion = deferred<void>();
+    api.complete.mockReturnValueOnce(completion.promise);
+    fireEvent.click(await screen.findByRole("button", { name: "Mark Easy run as complete" }));
+    await waitFor(() => expect(api.complete).toHaveBeenCalledOnce());
+
+    api.plan.mockRejectedValueOnce(new ApiError("Access denied", 403, null));
+    await refocusWindow();
+    const error = await screen.findByRole("heading", { name: "We couldn't load your weekly plan" });
+    api.plan.mockRejectedValueOnce(new ApiError("Temporarily unavailable", 503, null));
+    await act(async () => completion.reject(new Error("Network failure")));
+    await waitFor(() => expect(api.plan).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled());
+    expect(error).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Easy run" })).not.toBeInTheDocument();
   });
 });
