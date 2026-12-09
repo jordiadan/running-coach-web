@@ -646,25 +646,27 @@
 .weekly-empty :is(button, h2):focus-visible {
   outline-color: var(--course-signal);
 }
-.weekly-skeleton {
-  display: flex;
-  justify-content: space-between;
+.weekly-map-placeholder {
+  --placeholder-ink: color-mix(in srgb, var(--course-paper) 19%, transparent);
+}
+
+.weekly-map-placeholder .weekly-map-station {
   align-items: center;
-  width: min(100%, 37rem);
-  min-height: 1.75rem;
-  background: linear-gradient(var(--course-rule), var(--course-rule)) center / 100% 1px no-repeat;
 }
-.weekly-skeleton span {
-  width: 0.45rem;
-  height: 0.45rem;
-  border: 1px solid var(--course-muted);
-  background: var(--course-board);
-  transform: rotate(45deg);
+
+.weekly-map-placeholder .weekly-map-node {
+  border-color: var(--placeholder-ink);
 }
-.weekly-plan--state {
-  display: grid;
-  gap: 1rem;
+
+.weekly-map-placeholder .weekly-map-station::before,
+.weekly-map-placeholder .weekly-map-station::after {
+  border-color: var(--placeholder-ink);
 }
+
+.weekly-plan > .portal-refresh-notice {
+  margin-top: 1rem;
+}
+
 @media (min-width: 640px) {
   .weekly-header {
     flex-direction: row;

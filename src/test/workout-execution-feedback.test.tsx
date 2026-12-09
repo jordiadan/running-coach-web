@@ -11,9 +11,9 @@ import WeeklyPlanScreen from "@/components/portal/WeeklyPlanScreen";
 import { getCurrentUserWeeklyCoachScreen } from "@/lib/portal-api";
 import { apiRequest } from "@/lib/api";
 
-vi.mock("@/lib/api", () => ({
+vi.mock("@/lib/api", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/api")>(),
   apiRequest: vi.fn(),
-  ApiError: class extends Error {},
 }));
 const request = vi.mocked(apiRequest);
 const evaluation = {

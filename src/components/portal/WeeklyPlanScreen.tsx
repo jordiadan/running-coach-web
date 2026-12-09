@@ -30,7 +30,7 @@ import {
   CornerUpLeft,
 } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ApiError } from "@/lib/api";
+import { ApiError, isAccessError } from "@/lib/api";
 import {
   getCurrentUserWeeklyCoachScreen,
   setCurrentUserRaceGoalOutcome,
@@ -43,6 +43,7 @@ import {
 } from "@/lib/portal-api";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { PortalPlaceholder, PortalRefreshNotice } from "@/components/portal/PortalLoading";
 import WeekNavigator from "@/components/portal/WeekNavigator";
 import WorkoutSteps from "@/components/portal/WorkoutSteps";
 import "./portal.css";
@@ -116,7 +117,6 @@ type GoalTimelineDisplay = {
 
 type GoalOutcomeAction = Exclude<GoalOutcomeStatus, "UNKNOWN">;
 
-const screenShellClassName = "weekly-plan weekly-plan--state";
 
 function formatWeekType(weekType: string) {
   if (!weekType) return "Planned week";
@@ -1149,6 +1149,55 @@ function RaceGoalCard({
   );
 }
 
+function WeeklyPlanSkeleton({ mobile }: { mobile: boolean }) {
+  return (
+    <div className="weekly-schedule">
+      <span className="sr-only" role="status">Loading your weekly plan…</span>
+      <div className="weekly-map-total space-y-2 py-1">
+        <PortalPlaceholder className="h-4 w-52" />
+        <PortalPlaceholder className="h-3 w-36" />
+      </div>
+      <div className="weekly-workspace" aria-hidden="true">
+        <div className="weekly-map weekly-map-placeholder" data-compact={mobile}>
+          <div className="weekly-map-header">
+            <PortalPlaceholder className="h-5 w-28" />
+            <PortalPlaceholder className="h-3 w-16" />
+          </div>
+          <div className="weekly-map-grid">
+            {weekDayOrder.map(day => (
+              <div className="weekly-map-station" key={day}>
+                <span className="weekly-map-node" />
+                <PortalPlaceholder className="h-3 w-6" />
+                <PortalPlaceholder className="h-3 w-3/4" />
+                <PortalPlaceholder className={mobile ? "h-2.5 w-5" : "h-2 w-3/4"} />
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="weekly-workout-panel">
+          <div className="weekly-workout">
+            <PortalPlaceholder className="my-1 h-3 w-24" />
+            <div className="weekly-workout-heading">
+              <PortalPlaceholder className="col-span-full mb-1 h-8 w-3/5" />
+              <div className="space-y-2">
+                <PortalPlaceholder className="h-4 w-24" />
+                <PortalPlaceholder className="h-3 w-28" />
+              </div>
+              <PortalPlaceholder className="h-9 w-12" />
+            </div>
+            <div className="space-y-3 border-t border-[var(--week-line)] pt-5">
+              <PortalPlaceholder className="h-4 w-28" />
+              <PortalPlaceholder className="h-3 w-11/12" />
+              <PortalPlaceholder className="h-3 w-2/3" />
+            </div>
+            <PortalPlaceholder className="my-2 h-4 w-28" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function WeeklyPlanScreen({
   athleteId,
   targetWeekStartDate,
@@ -1309,20 +1358,21 @@ export default function WeeklyPlanScreen({
     },
   });
 
-  const screen = screenQuery.data;
+  const screen = !isAccessError(screenQuery.error) ? screenQuery.data : undefined;
   const plan = screen?.plan;
+  const pending = screenQuery.isLoading && screenQuery.errorUpdatedAt === 0;
   const isCurrentWeek = screen
     ? screen.selectedWeekStartDate === screen.todayWeekStartDate
     : selectedWeekStartDate === targetWeekStartDate;
 
   useEffect(() => {
-    if (!focusTodayOnLoad.current || !isCurrentWeek || screenQuery.isLoading) return;
+    if (!focusTodayOnLoad.current || !isCurrentWeek || pending) return;
     focusTodayOnLoad.current = false;
     const heading = document.getElementById("weekly-workout-title") ??
       document.getElementById("weekly-schedule-title");
     heading?.focus({ preventScroll: true });
     heading?.scrollIntoView({ block: "nearest" });
-  }, [isCurrentWeek, screenQuery.isLoading, selectedWeekStartDate]);
+  }, [isCurrentWeek, pending, selectedWeekStartDate]);
   const isFutureWeek = screen
     ? differenceInCalendarWeeks(
         parseISO(screen.selectedWeekStartDate),
@@ -1372,16 +1422,21 @@ export default function WeeklyPlanScreen({
   const elapsedThrough = isPastWeek ? weekDayOrder.length : todayDay ? dayOrderIndex(todayDay) : 0;
   const weekLoad = plan ? getWeekLoad(plan.plan.sessions) : undefined;
   const durationScale = Math.max(30, Math.ceil((weekLoad?.maxMinutes ?? 0) / 30) * 30);
-  const weekContext = !screen || isCurrentWeek
+  const weekContext = isCurrentWeek
     ? "This week"
     : isFutureWeek
       ? "Future"
       : `${Math.abs(differenceInCalendarWeeks(
-          parseISO(screen.selectedWeekStartDate),
-          parseISO(screen.todayWeekStartDate),
+          parseISO(screen?.selectedWeekStartDate ?? selectedWeekStartDate),
+          parseISO(screen?.todayWeekStartDate ?? targetWeekStartDate),
         ))}w ago`;
+  const className = mobile ? "weekly-plan weekly-plan--mobile" : "weekly-plan";
+  const refresh = () => {
+    if (!(isPreparing && isCurrentWeek)) void screenQuery.refetch();
+    void onRefresh();
+  };
   const header = (
-    <header className="weekly-header">
+    <header className="weekly-header" key="week-header">
       <div className={mobile ? "sr-only" : undefined}>
         <h1>Your training week</h1>
         {plan ? (
@@ -1391,6 +1446,8 @@ export default function WeeklyPlanScreen({
               ? ` · ${formatWeekType(phase)} phase`
               : null}
           </p>
+        ) : pending && !mobile ? (
+          <div className="mt-2 py-1"><PortalPlaceholder className="h-3.5 w-28" /></div>
         ) : null}
       </div>
       <WeekNavigator
@@ -1428,26 +1485,27 @@ export default function WeeklyPlanScreen({
     </header>
   );
 
-  if (
-    (isPreparing && isCurrentWeek) ||
-    screenQuery.isLoading ||
-    screenQuery.isError ||
-    !plan
-  ) {
+  if (pending) {
+    return (
+      <section className={className} aria-label="Weekly training plan">
+        {header}
+        <WeeklyPlanSkeleton mobile={mobile} />
+      </section>
+    );
+  }
+
+  if ((isPreparing && isCurrentWeek) || !plan) {
     const preparing = isPreparing && isCurrentWeek;
-    const loading = screenQuery.isLoading && !preparing;
-    const error = screenQuery.isError;
+    const error = screenQuery.isError || (screenQuery.isPending && !preparing);
     const title = preparing
       ? "Preparing your weekly plan"
-      : loading
-        ? "Loading your weekly plan…"
-        : error
-          ? "We couldn't load your weekly plan"
-          : isFutureWeek
-            ? "No plan yet"
-            : isPastWeek
-              ? "No data for this week"
-              : "We're syncing your weekly plan";
+      : error
+        ? "We couldn't load your weekly plan"
+        : isFutureWeek
+          ? "No plan yet"
+          : isPastWeek
+            ? "No data for this week"
+            : "We're syncing your weekly plan";
     const description = preparing
       ? `We're preparing your plan for ${weekRangeLabel}. First plans are generated automatically once onboarding is complete, and future plans are refreshed on Sunday night.`
       : error
@@ -1459,33 +1517,24 @@ export default function WeeklyPlanScreen({
             : "Your plan is not readable yet. Refresh in a moment and we'll check again.";
     return (
       <section
-        className={mobile ? `${screenShellClassName} weekly-plan--mobile` : screenShellClassName}
+        className={className}
         aria-label="Weekly training plan"
       >
         {header}
         <section
           className="weekly-empty"
-          aria-busy={loading || preparing}
+          aria-busy={preparing}
           aria-live="polite"
         >
-          {!loading ? (
-            <CalendarOff size={28} aria-hidden="true" />
-          ) : (
-            <div className="weekly-skeleton" aria-hidden="true">
-              {weekDayOrder.map(day => <span key={day} />)}
-            </div>
-          )}
+          <CalendarOff size={28} aria-hidden="true" />
           <h2 id="weekly-schedule-title" tabIndex={-1}>{title}</h2>
-          {!loading ? <p>{description}</p> : null}
-          {!loading && (error || (!isFutureWeek && !isPastWeek)) ? (
+          <p>{description}</p>
+          {error || (!isFutureWeek && !isPastWeek) ? (
             <Button
               type="button"
               variant="outline"
               disabled={screenQuery.isFetching}
-              onClick={() => {
-                if (!preparing) void screenQuery.refetch();
-                void onRefresh();
-              }}
+              onClick={refresh}
             >
               {screenQuery.isFetching
                 ? "Refreshing…"
@@ -1574,7 +1623,7 @@ export default function WeeklyPlanScreen({
           : "";
 
   return (
-    <section className={mobile ? "weekly-plan weekly-plan--mobile" : "weekly-plan"} aria-label="Weekly training plan">
+    <section className={className} aria-label="Weekly training plan">
       <a className="weekly-skip" href={mobileWorkout ? "#weekly-workout-title" : "#weekly-schedule-title"}>
         {mobileWorkout ? "Skip to workout" : "Skip to schedule"}
       </a>
@@ -1647,6 +1696,13 @@ export default function WeeklyPlanScreen({
           <h2 id="weekly-review-title">Week review</h2>
           {review}
         </section>
+      )}
+      {screenQuery.isRefetchError && (
+        <PortalRefreshNotice
+          message="Your weekly plan couldn’t refresh."
+          refreshing={screenQuery.isFetching}
+          onRetry={refresh}
+        />
       )}
     </section>
   );

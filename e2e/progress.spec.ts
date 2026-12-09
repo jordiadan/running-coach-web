@@ -457,6 +457,9 @@ test("retry recovers into restricted plan-only history and empty state", async (
     await expect(page.getByRole("status")).toContainText(
       "Loading training history",
     );
+    await expect(page.getByRole("heading", { name: "Progress", exact: true })).toBeVisible();
+    await expect(page.locator(".progress-chart-placeholder")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Loading training history…" })).toHaveCount(0);
   } finally {
     finishLoading();
   }

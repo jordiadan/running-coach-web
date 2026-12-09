@@ -157,6 +157,10 @@
   height: 1.125rem;
 }
 
+.portal-logout:disabled {
+  visibility: hidden;
+}
+
 .portal-logout span {
   position: absolute;
   width: 1px;
@@ -285,27 +289,6 @@
 
 .portal-state > button {
   justify-self: start;
-}
-
-.portal-skeleton {
-  width: 80%;
-  height: 1rem;
-  border-radius: 0.25rem;
-  background: var(--portal-line);
-}
-
-.portal-skeleton:last-child {
-  width: 55%;
-}
-
-.portal-spin {
-  animation: portal-spin 1s linear infinite;
-}
-
-@keyframes portal-spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 /* Provider identity and action have separate, stable positions. */
@@ -1068,64 +1051,84 @@
 }
 
 .portal-gate {
-  display: grid;
-  min-height: 100svh;
-  grid-template-rows: auto 1fr;
-  background: var(--course-night);
-  color: var(--course-paper);
-  padding: 1rem var(--course-gutter) 3rem;
+  margin-block: clamp(2rem, 12vh, 8rem);
 }
 
-.portal-gate .running-coach-brand svg { color: var(--course-signal); }
-.portal-gate :is(a, button):focus-visible { outline: 2px solid var(--course-signal); outline-offset: 4px; }
-
-.portal-gate-content {
-  align-self: center;
-  width: min(100%, 41rem);
-  margin-inline: auto;
-  padding-block: 2rem;
-  border-block: 1px solid var(--course-rule);
-}
-
-.portal-gate-content h1 {
-  font-size: clamp(3rem, 7vw, 5.5rem);
-  line-height: 0.94;
+.portal-gate h1 {
+  font-size: clamp(2.5rem, 6vw, 4rem);
+  line-height: 1;
   text-wrap: balance;
 }
 
-.portal-gate-content p {
+.portal-gate p {
   max-width: 50ch;
   margin-top: 1rem;
-  color: var(--course-muted);
-}
-.portal-gate-content [data-gate-primary] {
-  background: var(--course-signal);
-  color: var(--course-night);
-}
-.portal-gate-content [data-gate-primary]:hover {
-  background: color-mix(in srgb, var(--course-signal) 88%, white);
-}
-.portal-gate-content [data-gate-secondary] {
-  color: var(--course-paper);
-  border-color: var(--course-rule);
+  color: var(--portal-muted);
 }
 
-.portal-gate-progress {
+.portal-content.portal-content-opening {
+  display: grid;
+  min-height: calc(100svh - 4rem - 1px);
+  padding-block: 0;
+  place-items: center;
+}
+
+@media (min-width: 640px) {
+  .portal-content.portal-content-opening {
+    min-height: calc(100svh - 4.25rem - 1px);
+  }
+}
+
+.portal-opening-mark {
+  display: block;
+  width: 3.5rem;
+  height: 3.5rem;
+  color: var(--portal-primary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .portal-opening-mark {
+    animation: portal-mark-in 220ms var(--course-ease) 200ms both;
+  }
+
+  .portal-opening-mark path {
+    animation: portal-mark-track 1.45s ease-in-out 420ms 2;
+  }
+
+  .portal-opening-mark path:nth-child(2) { animation-delay: 540ms; }
+  .portal-opening-mark path:nth-child(3) { animation-delay: 660ms; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portal-app .portal-opening-mark {
+    /* Reveal the static mark only if the destination still needs time. */
+    animation: portal-mark-in 1ms step-end 200ms both !important;
+  }
+}
+
+@keyframes portal-mark-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes portal-mark-track {
+  50% { opacity: 0.42; }
+}
+
+.portal-refresh-notice {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: center;
-  background: linear-gradient(var(--course-rule), var(--course-rule)) center / 100% 1px no-repeat;
-  margin-top: 2rem;
+  column-gap: 1rem;
+  padding: 0.25rem 0.875rem;
+  border: 1px solid var(--portal-line);
+  border-radius: var(--portal-control-radius);
+  font-size: 0.875rem;
 }
 
-.portal-gate-progress span {
-  width: 0.5rem;
-  height: 0.5rem;
-  transform: rotate(45deg);
-  background: var(--course-night);
-  border: 1px solid var(--course-muted);
+.portal-refresh-notice button:disabled {
+  opacity: 0.65;
 }
-.portal-gate-progress span:first-child { background: var(--course-signal); border-color: var(--course-signal); }
 
 .portal-navigation-reconnect {
   grid-template-columns: repeat(2, minmax(0, 1fr));
