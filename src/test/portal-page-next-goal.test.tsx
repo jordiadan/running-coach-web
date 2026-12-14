@@ -1,5 +1,5 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { focusManager } from "@tanstack/react-query";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type React from "react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -63,21 +63,7 @@ vi.mock("@/components/ThemeSwitcher", () => ({
 const bootstrapPortalMock = vi.mocked(bootstrapPortal);
 
 function renderWithProviders(ui: React.ReactElement, entry = "/portal") {
-  const queryClient = new QueryClient({
-    defaultOptions: {
-      queries: {
-        retry: false,
-      },
-    },
-  });
-
-  return {
-    queryClient, ...render(
-      <QueryClientProvider client={queryClient}>
-        <MemoryRouter initialEntries={[entry]}>{ui}</MemoryRouter>
-      </QueryClientProvider>,
-    )
-  };
+  return render(<MemoryRouter initialEntries={[entry]}>{ui}</MemoryRouter>);
 }
 
 describe("PortalPage next goal navigation", () => {
@@ -116,12 +102,15 @@ describe("PortalPage next goal navigation", () => {
   });
 
   it("opens shared destination links and preserves them when bootstrap refreshes", async () => {
-    const { queryClient } = renderWithProviders(<PortalPage />, "/portal?view=connect");
+    renderWithProviders(<PortalPage />, "/portal?view=connect");
     expect(await screen.findByText("Connect screen")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Connect" })).toHaveAttribute("aria-current", "page");
     fireEvent.click(screen.getByRole("link", { name: "Profile" }));
     expect(await screen.findByText("Profile screen")).toBeInTheDocument();
-    await queryClient.invalidateQueries({ queryKey: ["portal", "bootstrap"] });
+    await act(async () => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
     await waitFor(() => expect(bootstrapPortalMock).toHaveBeenCalledTimes(2));
     expect(screen.getByRole("link", { name: "Profile" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByText("Profile screen")).toBeInTheDocument();

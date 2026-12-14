@@ -18,6 +18,8 @@ const titles: Record<State, string> = {
 async function fixture(page: Page, initial: State) {
   const model = {
     state: initial, bootstrapError: false, retryError: false, saveError: false,
+    bootstrapWait: undefined as Promise<void> | undefined,
+    planWait: undefined as Promise<void> | undefined,
     profileError: false, providerError: false, connectError: false, providerStatus: "ABSENT", oauth: false,
     provider: "intervals", connected: initial !== "connect", profileComplete: !["connect", "profile"].includes(initial),
     calls: [] as { method: string; path: string; body: unknown; }[],
@@ -34,6 +36,7 @@ async function fixture(page: Page, initial: State) {
     }
     model.calls.push({ method: req.method(), path: pathname, body: req.postData() });
     if (pathname.endsWith("/bootstrap")) {
+      await model.bootstrapWait;
       if (model.bootstrapError) return route.fulfill({ status: 503, json: { message: "Synthetic bootstrap failure" } });
       const state = model.state;
       return route.fulfill({ json: { athleteId: "demo-athlete", user: { userId: "demo-user", displayName: "Alex Morgan" }, profile: { isComplete: model.profileComplete }, trainingProvider: { connected: model.connected, activeProvider: model.connected ? model.provider : undefined, readinessCapability: model.provider === "strava" ? "limited" : "full" }, weeklyPlan: { targetWeekStartDate: "2026-10-12", status: ["connect", "profile", "missing"].includes(state) ? "missing" : state, hasPlan: state === "ready", failureCode: state === "failed" ? "GENERATION_FAILED" : undefined }, nextStep: state === "connect" ? "connect_training_source" : state === "profile" ? "complete_profile" : state === "ready" ? "view_weekly_plan" : "prepare_weekly_plan" } });
@@ -70,7 +73,10 @@ async function fixture(page: Page, initial: State) {
       if (model.profileError) return route.fulfill({ status: 503, json: { message: "Synthetic profile failure" } });
       return route.fulfill({ json: model.profile });
     }
-    if (pathname.endsWith("/screen")) return route.fulfill({ json: { viewType: "PLAN", selectedWeekStartDate: "2026-10-12", todayWeekStartDate: "2026-10-12", todaySessionDay: "MON", canGoPrevious: false, canGoNext: false, plan: { athleteId: "demo-athlete", weekStartDate: "2026-10-12", planId: "demo-plan", summary: {}, plan: { schemaVersion: "1.0", weekType: "BUILD", weekObjective: "Build a consistent running rhythm.", sessions: [{ day: "MON", modality: "RUN", type: "EASY", title: "Easy run", durationMinutes: 40, intensityCategory: "LOW", instructions: "Run 40 min at conversational effort.", notes: "Keep the effort comfortable." }], justification: [] } } } });
+    if (pathname.endsWith("/screen")) {
+      await model.planWait;
+      return route.fulfill({ json: { viewType: "PLAN", selectedWeekStartDate: "2026-10-12", todayWeekStartDate: "2026-10-12", todaySessionDay: "MON", canGoPrevious: false, canGoNext: false, plan: { athleteId: "demo-athlete", weekStartDate: "2026-10-12", planId: "demo-plan", summary: {}, plan: { schemaVersion: "1.0", weekType: "BUILD", weekObjective: "Build a consistent running rhythm.", sessions: [{ day: "MON", modality: "RUN", type: "EASY", title: "Easy run", durationMinutes: 40, intensityCategory: "LOW", instructions: "Run 40 min at conversational effort.", notes: "Keep the effort comfortable." }], justification: [] } } } });
+    }
     return route.fulfill({ json: {} });
   });
   return model;
@@ -88,6 +94,64 @@ async function open(page: Page, state: State) {
 async function capture(page: Page, name: string) {
   await page.screenshot({ path: `${evidence}/${process.env.CAPTURE_STAGE ?? "after"}-${name}.png`, fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+}
+
+for (const { size, width, height, theme, reducedMotion } of [
+  { size: "desktop", width: 1440, height: 900, theme: "warm", reducedMotion: "no-preference" },
+  { size: "mobile", width: 390, height: 844, theme: "dark", reducedMotion: "reduce" },
+] as const) {
+  test(`opening and plan loading preserve the portal shell on ${size}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion });
+    await page.addInitScript(theme => localStorage.setItem("rc-theme", theme), theme);
+    const model = await fixture(page, "ready");
+    let openPortal!: () => void;
+    let showPlan!: () => void;
+    model.bootstrapWait = new Promise<void>(resolve => { openPortal = resolve; });
+    model.planWait = new Promise<void>(resolve => { showPlan = resolve; });
+    await page.goto(size === "desktop" ? "/login" : "/portal");
+    await page.waitForURL("**/portal");
+
+    try {
+      const opening = page.getByText("Opening Running Coach…");
+      const mark = page.locator(".portal-opening-mark");
+      const themeButton = page.getByRole("button", { name: "Change theme", exact: true });
+      await expect(opening).toHaveCount(1);
+      await expect(page.getByRole("navigation", { name: "Main navigation" })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Log out" })).toHaveCount(0);
+      await page.evaluate(() => document.fonts.ready);
+      const themePosition = (await themeButton.boundingBox())!.x;
+      const background = await page.locator(".portal-app").evaluate(el => getComputedStyle(el).backgroundColor);
+      await expect(mark.locator("path").first()).toHaveCSS("animation-name", reducedMotion === "reduce" ? "none" : "portal-mark-track");
+      await expect(mark).toHaveCSS("opacity", "1");
+      if (size === "desktop") await capture(page, "startup-desktop");
+      await page.keyboard.press("Tab");
+      await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("main")).toBeFocused();
+
+      openPortal();
+      await expect(page.getByRole("link", { name: "Weekly Plan" })).toHaveAttribute("aria-current", "page");
+      await expect(page.getByText("Loading your weekly plan…")).toHaveCount(1);
+      await expect(opening).toHaveCount(0);
+      expect(Math.abs((await themeButton.boundingBox())!.x - themePosition)).toBeLessThan(1);
+      await expect(page.locator(".portal-app")).toHaveCSS("background-color", background);
+      await expect(page.getByRole("button", { name: "Previous week" })).toBeDisabled();
+      await expect(page.getByRole("button", { name: "Mark as complete" })).toHaveCount(0);
+      await expect(page.getByRole("main")).toBeFocused();
+      await page.getByRole("main").blur();
+      await capture(page, `plan-loading-${size}`);
+
+      showPlan();
+      await expect(page.getByRole("heading", { name: "Easy run", exact: true })).toBeVisible();
+      await expect(page.getByText("Loading your weekly plan…")).toHaveCount(0);
+      if (size === "mobile") await capture(page, "plan-ready-mobile");
+      expect(model.errors).toEqual([]);
+    } finally {
+      openPortal();
+      showPlan();
+    }
+  });
 }
 
 // Measures actual computed colors, compositing every ancestor surface. Disabled
@@ -324,9 +388,12 @@ test("profile, provider and initial bootstrap errors remain recoverable", async 
   // Reload resumes the source step when the backend asks for reconnection.
   model.state = "connect"; model.connected = false; model.providerError = true;
   await page.reload();
-  await expect(page.getByText("We couldn't load this source status.").first()).toBeVisible({ timeout: 15000 });
+  const checkStrava = page.getByRole("region", { name: "Strava", exact: true })
+    .getByRole("button", { name: "Check again", exact: true });
+  await expect(checkStrava).toBeEnabled({ timeout: 15000 });
+  await expect(page.getByText("Status unavailable")).toHaveCount(2);
   model.providerError = false;
-  await page.getByRole("button", { name: "Check again", exact: true }).first().click();
+  await checkStrava.click();
   await expect(page.getByText("Status unavailable")).toHaveCount(1);
   expect(model.errors).toEqual([]);
 });

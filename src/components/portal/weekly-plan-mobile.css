@@ -107,6 +107,16 @@
 
 .weekly-map[data-compact="true"] .weekly-map-station:nth-child(n + 5) { grid-column: span 4; }
 
+.weekly-map-placeholder[data-compact="true"] .weekly-map-station {
+  min-height: 6rem;
+  justify-items: center;
+}
+
+.weekly-map-placeholder[data-compact="true"] .weekly-map-station::before,
+.weekly-map-placeholder[data-compact="true"] .weekly-map-station::after {
+  border-top-color: var(--placeholder-ink);
+}
+
 .weekly-map[data-compact="true"] .weekly-map-station::before,
 .weekly-map[data-compact="true"] .weekly-map-station::after {
   inset-block: var(--station-y) auto;

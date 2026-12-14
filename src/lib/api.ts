@@ -14,6 +14,10 @@ export class ApiError extends Error {
   }
 }
 
+export function isAccessError(error: unknown) {
+  return error instanceof ApiError && (error.status === 401 || error.status === 403);
+}
+
 type RequestOptions = Omit<RequestInit, "body"> & {
   body?: unknown;
 };
