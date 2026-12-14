@@ -614,6 +614,29 @@
   color: var(--portal-danger);
   font-size: 0.875rem;
 }
+.weekly-unavailable {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  padding-block: clamp(1.25rem, 3vw, 2.5rem);
+  border-top: 1px solid var(--week-line);
+}
+
+.weekly-unavailable h2 {
+  font-family: var(--display-font);
+  font-size: clamp(1.8rem, 3vw, 2.75rem);
+  line-height: 1.05;
+}
+
+.weekly-unavailable p {
+  max-width: 52ch;
+  line-height: 1.65;
+}
+
+.weekly-unavailable button {
+  min-height: 2.75rem;
+}
+
 .weekly-empty {
   display: grid;
   justify-items: start;
@@ -632,19 +655,6 @@
   max-width: 52ch;
   line-height: 1.65;
   color: var(--course-muted);
-}
-.weekly-empty button {
-  min-height: 2.75rem;
-  border-color: transparent;
-  background: var(--course-signal);
-  color: var(--course-night);
-}
-.weekly-empty button:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--course-signal) 88%, white);
-  color: var(--course-night);
-}
-.weekly-empty :is(button, h2):focus-visible {
-  outline-color: var(--course-signal);
 }
 .weekly-map-placeholder {
   --placeholder-ink: color-mix(in srgb, var(--course-paper) 19%, transparent);

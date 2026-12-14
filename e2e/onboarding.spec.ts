@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { loadEnv } from "vite";
+import { addWeeks, format } from "date-fns";
 import { mkdirSync, writeFileSync } from "node:fs";
 
 // Synthetic authentication is supplied only in the browser test context. All API
@@ -8,18 +9,29 @@ const fixtureEnv = loadEnv("development", process.cwd(), "VITE_");
 const storageKey = `sb-${new URL(fixtureEnv.VITE_SUPABASE_URL).hostname.split(".")[0]}-auth-token`;
 const evidence = ".design-experiment/onboarding";
 mkdirSync(evidence, { recursive: true });
-type State = "connect" | "profile" | "missing" | "preparing" | "failed" | "ready";
+type State = "connect" | "profile" | "sync" | "missing" | "preparing" | "failed" | "ready";
 const titles: Record<State, string> = {
-  connect: "Connect your training source", profile: "Set up your athlete profile",
-  missing: "Waiting for your first week.", preparing: "Preparing your first week.",
-  failed: "Let’s get your plan ready.", ready: "Your first week is ready.",
+  connect: "Connect your training source",
+  profile: "Set up your athlete profile",
+  sync: "No plan for this week",
+  missing: "No plan for this week",
+  preparing: "Your plan is being prepared",
+  failed: "We couldn’t generate your plan",
+  ready: "Easy run",
 };
+const currentWeek = "2026-10-12";
+const historicalWeek = "2026-10-05";
+const futureWeek = "2026-10-19";
 
 async function fixture(page: Page, initial: State) {
   const model = {
     state: initial, bootstrapError: false, retryError: false, saveError: false,
     bootstrapWait: undefined as Promise<void> | undefined,
     planWait: undefined as Promise<void> | undefined,
+    screenError: null as number | "network" | null,
+    history: false, retryAvailable: true, todayWeek: currentWeek,
+    screenWeeks: [] as (string | null)[],
+    retryWeeks: [] as (string | null)[],
     profileError: false, providerError: false, connectError: false, providerStatus: "ABSENT", oauth: false,
     provider: "intervals", connected: initial !== "connect", profileComplete: !["connect", "profile"].includes(initial),
     calls: [] as { method: string; path: string; body: unknown; }[],
@@ -29,7 +41,7 @@ async function fixture(page: Page, initial: State) {
   page.on("pageerror", error => model.errors.push(error.message));
   await page.addInitScript(({ storageKey }) => localStorage.setItem(storageKey, JSON.stringify({ access_token: "synthetic-token", refresh_token: "synthetic-refresh", expires_at: 4102444800, token_type: "bearer", user: { id: "demo-user", aud: "authenticated", role: "authenticated", email: "runner@example.test" } })), { storageKey });
   await page.route("**/*", async route => {
-    const req = route.request(), { pathname, hostname } = new URL(req.url());
+    const req = route.request(), { pathname, hostname, searchParams } = new URL(req.url());
     if (!pathname.includes("/api/v1/")) {
       if (hostname === "127.0.0.1" || hostname.endsWith("googleapis.com") || hostname.endsWith("gstatic.com")) return route.continue();
       return route.abort();
@@ -39,9 +51,21 @@ async function fixture(page: Page, initial: State) {
       await model.bootstrapWait;
       if (model.bootstrapError) return route.fulfill({ status: 503, json: { message: "Synthetic bootstrap failure" } });
       const state = model.state;
-      return route.fulfill({ json: { athleteId: "demo-athlete", user: { userId: "demo-user", displayName: "Alex Morgan" }, profile: { isComplete: model.profileComplete }, trainingProvider: { connected: model.connected, activeProvider: model.connected ? model.provider : undefined, readinessCapability: model.provider === "strava" ? "limited" : "full" }, weeklyPlan: { targetWeekStartDate: "2026-10-12", status: ["connect", "profile", "missing"].includes(state) ? "missing" : state, hasPlan: state === "ready", failureCode: state === "failed" ? "GENERATION_FAILED" : undefined }, nextStep: state === "connect" ? "connect_training_source" : state === "profile" ? "complete_profile" : state === "ready" ? "view_weekly_plan" : "prepare_weekly_plan" } });
+      expect(searchParams.get("includeWeeklyPlan")).toBe("false");
+      return route.fulfill({ json: {
+        athleteId: "demo-athlete",
+        user: { userId: "demo-user", displayName: "Alex Morgan" },
+        profile: { isComplete: model.profileComplete },
+        trainingProvider: {
+          connected: model.connected,
+          activeProvider: model.connected ? model.provider : undefined,
+          readinessCapability: model.provider === "strava" ? "limited" : "full",
+        },
+        nextStep: state === "connect" ? "connect_training_source" : state === "profile" ? "complete_profile" : "view_weekly_plan",
+      } });
     }
     if (pathname.endsWith("weekly-plan:retry")) {
+      model.retryWeeks.push(searchParams.get("weekStartDate"));
       if (model.retryError) return route.fulfill({ status: 503, json: { message: "Synthetic retry failure" } });
       model.state = "preparing";
       return route.fulfill({ status: 204 });
@@ -67,15 +91,60 @@ async function fixture(page: Page, initial: State) {
         if (model.saveError) return route.fulfill({ status: 503, json: { message: "Synthetic save failure" } });
         const body = req.postDataJSON();
         model.profile = { ...model.profile, ...body, trainingGoalCode: body.trainingGoal };
-        model.profileComplete = true; model.state = "preparing";
+        model.profileComplete = true; model.state = "sync";
         return route.fulfill({ status: 204 });
       }
       if (model.profileError) return route.fulfill({ status: 503, json: { message: "Synthetic profile failure" } });
       return route.fulfill({ json: model.profile });
     }
     if (pathname.endsWith("/screen")) {
+      const requestedWeek = searchParams.get("weekStartDate");
+      model.screenWeeks.push(requestedWeek);
       await model.planWait;
-      return route.fulfill({ json: { viewType: "PLAN", selectedWeekStartDate: "2026-10-12", todayWeekStartDate: "2026-10-12", todaySessionDay: "MON", canGoPrevious: false, canGoNext: false, plan: { athleteId: "demo-athlete", weekStartDate: "2026-10-12", planId: "demo-plan", summary: {}, plan: { schemaVersion: "1.0", weekType: "BUILD", weekObjective: "Build a consistent running rhythm.", sessions: [{ day: "MON", modality: "RUN", type: "EASY", title: "Easy run", durationMinutes: 40, intensityCategory: "LOW", instructions: "Run 40 min at conversational effort.", notes: "Keep the effort comfortable." }], justification: [] } } } });
+      if (model.screenError === "network") return route.abort("internetdisconnected");
+      if (model.screenError) return route.fulfill({ status: model.screenError, json: { message: "Synthetic read failure" } });
+      const selectedWeek = requestedWeek ?? model.todayWeek;
+      const isCurrent = selectedWeek === model.todayWeek;
+      const isHistory = model.history && selectedWeek === historicalWeek;
+      const isFuture = selectedWeek > model.todayWeek;
+      const hasPlan = isHistory || (isCurrent && model.state === "ready");
+      const previousWeek = isCurrent && model.history ? historicalWeek : isFuture ? model.todayWeek : undefined;
+      const nextWeek = isHistory ? model.todayWeek : isCurrent && model.history ? futureWeek : undefined;
+      const preparationStatus = isCurrent && !hasPlan
+        ? { connect: undefined, profile: undefined, sync: "AWAITING_INITIAL_SYNC", missing: undefined, ready: undefined,
+            preparing: "PREPARING", failed: model.retryAvailable ? "RETRY_AVAILABLE" : "FAILED" }[model.state]
+        : undefined;
+      return route.fulfill({ json: {
+        viewType: hasPlan ? "PLAN" : isFuture ? "FUTURE_PREVIEW" : "EMPTY",
+        selectedWeekStartDate: selectedWeek,
+        todayWeekStartDate: model.todayWeek,
+        todaySessionDay: "MON",
+        preparationStatus,
+        previousWeekStartDate: previousWeek,
+        nextWeekStartDate: nextWeek,
+        canGoPrevious: Boolean(previousWeek),
+        canGoNext: Boolean(nextWeek),
+        plan: hasPlan ? {
+          athleteId: "demo-athlete", weekStartDate: selectedWeek, planId: `demo-plan-${selectedWeek}`, summary: {},
+          plan: { schemaVersion: "1.0", weekType: "BUILD", weekObjective: "Build a consistent running rhythm.",
+            sessions: [{
+              day: "MON", modality: "RUN", type: "EASY", title: isHistory ? "Historical easy run" : "Easy run",
+              durationMinutes: 40, intensityCategory: "LOW", instructions: "Run 40 min at conversational effort.",
+            }], justification: [] },
+        } : null,
+      } });
+    }
+    if (pathname.endsWith("/progress")) {
+      const start = new Date(2026, 7, 17);
+      return route.fulfill({ json: {
+        startDate: "2026-08-17",
+        endDateExclusive: currentWeek,
+        weeks: Array.from({ length: 8 }, (_, index) => ({
+          weekStartDate: format(addWeeks(start, index), "yyyy-MM-dd"), plan: null, recorded: null,
+        })),
+        recordedActivityAvailability: "OBSERVED_ONLY",
+        executionAvailability: "HISTORICAL_ONLY",
+      } });
     }
     return route.fulfill({ json: {} });
   });
@@ -207,13 +276,13 @@ for (const state of ["connect", "profile", "missing", "preparing", "failed"] as 
       }
     }
     expect(await page.getByRole("main").count()).toBe(1);
-    expect(await page.locator('[aria-current="step"]').count()).toBe(1);
+    expect(await page.locator('[aria-current="step"]').count()).toBe(state === "connect" || state === "profile" ? 1 : 0);
     expect(await page.getByRole("progressbar").count()).toBe(0);
     expect(model.errors).toEqual([]);
   });
 }
 
-test("complete journey, save recovery, focus, and ready handoff", async ({ page }) => {
+test("completes setup and opens the portal before sync and generation finish", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   const model = await open(page, "connect");
   await page.getByRole("radio", { name: "Intervals.icu", exact: true }).check();
@@ -241,53 +310,132 @@ test("complete journey, save recovery, focus, and ready handoff", async ({ page 
   await expect(page.getByLabel("Display name")).toHaveValue("Alex Runner");
   model.saveError = false;
   await page.getByRole("button", { name: "Save & continue", exact: true }).click();
-  await expect(page.getByRole("heading", { name: titles.preparing })).toBeFocused();
-  // A failed background bootstrap retains the existing journey and saved work.
-  model.bootstrapError = true;
-  await page.getByRole("button", { name: "Check status", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("We couldn’t check your setup.");
-  await expect(page.getByRole("heading", { name: titles.preparing })).toBeVisible();
-  model.bootstrapError = false; model.state = "ready";
-  await expect(page.getByRole("heading", { name: titles.ready })).toBeFocused({ timeout: 8000 });
-  await expect(page.getByRole("alert")).toHaveCount(0);
-  await expect(page.locator(".onboarding-plan-mark.is-ready")).toBeVisible();
-  for (const [size, width, height] of [["desktop", 1440, 1000], ["mobile", 390, 844]] as const) {
-    await page.setViewportSize({ width, height }); await page.waitForTimeout(400); await capture(page, `ready-${size}`);
-  }
-  await page.getByText("View your setup", { exact: true }).click();
-  await expect(page.locator(".onboarding-receipt")).toContainText("Strava");
-  await expect(page.locator(".onboarding-receipt")).toContainText("Saved");
-  await page.getByText("View your setup", { exact: true }).click();
-  await page.getByRole("button", { name: "Open weekly plan", exact: true }).click();
-  await expect(page.getByRole("region", { name: "Today's session" }).getByRole("heading", { name: "Easy run", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: titles.sync })).toBeVisible();
+  await expect(page.getByText(/initial training import.*pending/)).toBeVisible();
   await expect(page.getByRole("main")).toBeFocused();
   await expect(page.getByRole("link", { name: "Weekly Plan", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("navigation", { name: "Your setup" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Open weekly plan" })).toHaveCount(0);
   expect(model.calls.some(c => c.method === "PUT")).toBe(true);
   expect(model.errors).toEqual([]);
 });
 
-test("failed generation retries, interruption recovery, and reduced motion", async ({ page }) => {
+test("retry recovers failed generation and announces readiness with reduced motion", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.install();
   const model = await open(page, "failed");
   model.retryError = true;
-  await page.getByRole("button", { name: "Retry plan generation", exact: true }).click();
+  const retry = page.getByRole("button", { name: "Retry plan generation" });
+  await retry.focus();
+  await page.keyboard.press("Enter");
   await expect(page.getByRole("alert")).toContainText("We couldn’t restart your plan.");
   model.retryError = false;
-  await page.getByRole("button", { name: "Retry plan generation", exact: true }).click();
-  await expect(page.getByRole("heading", { name: titles.preparing })).toBeVisible();
-  await expect(page.locator(".onboarding-plan-mark")).toHaveCSS("animation-name", "none");
-  expect(await page.locator(".onboarding-layout").evaluate(el => [...el.querySelectorAll("*")].filter(node => getComputedStyle(node).animationName !== "none").length)).toBe(0);
-  await page.reload(); await expect(page.getByRole("heading", { name: titles.preparing })).toBeVisible();
-  // Polling discovers readiness without requiring the manual status button.
+  await retry.click();
+  const status = page.getByRole("heading", { name: titles.preparing });
+  await expect(status).toBeVisible();
+  await expect(status).toBeFocused();
+  await expect(page.getByRole("link", { name: "Profile", exact: true })).toBeVisible();
+
   model.state = "ready";
-  await expect(page.getByRole("heading", { name: titles.ready })).toBeVisible({ timeout: 8000 });
-  for (const label of ["Warm & Earthy", "Dark & Bold", "Clean & Bright", "Forest & Deep"]) {
-    await page.getByRole("button", { name: "Change theme", exact: true }).click();
-    await page.getByRole("menuitemradio", { name: label }).click();
-    await page.waitForTimeout(1000); expect((await contrast(page)).failures).toEqual([]);
-  }
-  expect(model.calls.filter(c => c.path.endsWith("weekly-plan:retry"))).toHaveLength(2);
+  await page.clock.fastForward(5100);
+  await expect(page.getByRole("heading", { name: titles.ready, exact: true })).toBeVisible();
+  await expect(page.getByText("Weekly plan available.", { exact: true })).toHaveAttribute("role", "status");
+  await expect(page.getByRole("button", { name: "Open weekly plan" })).toHaveCount(0);
+  expect(await page.locator(".weekly-plan").evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
+  expect(model.retryWeeks).toEqual([currentWeek, currentWeek]);
   expect(model.errors).toEqual([]);
+});
+
+test("keeps historical navigation through preparation, completion, and rollover", async ({ page }) => {
+  const model = await fixture(page, "preparing");
+  model.history = true;
+  await page.goto("/portal");
+  await expect(page.getByRole("heading", { name: titles.preparing })).toBeVisible();
+  const previous = page.getByRole("button", { name: "Previous week" });
+  await previous.focus();
+  await page.keyboard.press("Enter");
+  const history = page.getByRole("heading", { name: "Historical easy run" });
+  await expect(history).toBeVisible();
+
+  model.state = "ready";
+  model.todayWeek = futureWeek;
+  const reads = model.screenWeeks.length;
+  await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+  await expect.poll(() => model.screenWeeks.length).toBeGreaterThan(reads);
+  await expect(history).toBeVisible();
+  expect(model.screenWeeks.slice(1)).toEqual(expect.arrayContaining([historicalWeek]));
+  expect(model.screenWeeks.slice(1).every(week => week === historicalWeek)).toBe(true);
+  await page.getByRole("button", { name: "This week", exact: true }).click();
+  await expect(page.getByRole("heading", { name: titles.ready, exact: true })).toBeVisible();
+  expect(model.screenWeeks.at(-1)).toBeNull();
+});
+
+test("distinguishes missing, historical, future, network, and generation failures", async ({ page }) => {
+  await page.clock.install();
+  const model = await fixture(page, "missing");
+  model.history = true;
+  await page.goto("/portal");
+  await expect(page.getByRole("heading", { name: titles.missing })).toBeVisible();
+  await expect(page.getByText(/syncing|being prepared/i)).toHaveCount(0);
+  await page.getByRole("button", { name: "Previous week" }).click();
+  await expect(page.getByRole("heading", { name: "Historical easy run" })).toBeVisible();
+  await page.getByRole("button", { name: "Next week" }).click();
+  await expect(page.getByRole("heading", { name: titles.missing })).toBeVisible();
+  await page.getByRole("button", { name: "Next week" }).click();
+  await expect(page.getByRole("heading", { name: "No plan yet" })).toBeVisible();
+
+  model.screenError = "network";
+  await page.goto("/portal?view=plan&week=2026-09-28");
+  const error = page.getByRole("heading", { name: "We couldn’t load your weekly plan" });
+  await expect(error).toBeVisible();
+  model.screenError = 503;
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(error).toBeVisible();
+  model.screenError = null;
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("heading", { name: "No plan for this week" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retry plan generation" })).toHaveCount(0);
+
+  model.state = "failed";
+  model.retryAvailable = false;
+  await page.getByRole("button", { name: "This week", exact: true }).click();
+  await expect(page.getByRole("heading", { name: titles.failed })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retry plan generation" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Connect", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Connect your data" })).toBeVisible();
+});
+
+for (const tab of ["progress", "profile"] as const) {
+  test(`plan completion preserves the ${tab} destination`, async ({ page }) => {
+    await page.clock.install();
+    const model = await fixture(page, "preparing");
+    await page.goto(`/portal?view=${tab}`);
+    const navigation = page.getByRole("navigation", { name: "Main navigation" });
+    const destination = navigation.getByRole("link", { name: tab === "progress" ? "Progress" : "Profile", exact: true });
+    await expect(destination).toHaveAttribute("aria-current", "page");
+    if (tab === "profile") await expect(page.getByLabel("Display name")).toHaveValue("Alex Morgan");
+    else await expect(page.getByText("8 completed weeks")).toBeVisible();
+    model.state = "ready";
+    await page.clock.fastForward(35000);
+    await expect(destination).toHaveAttribute("aria-current", "page");
+    await expect(page).toHaveURL(new RegExp(`view=${tab}$`));
+    expect(model.screenWeeks).toEqual([]);
+    await navigation.getByRole("link", { name: "Weekly Plan" }).click();
+    await expect(page.getByRole("heading", { name: titles.ready, exact: true })).toBeVisible();
+  });
+}
+
+test("a missing current plan appears automatically without implying active generation", async ({ page }) => {
+  await page.clock.install();
+  const model = await open(page, "missing");
+  expect(model.screenWeeks).toEqual([null]);
+  model.state = "ready";
+  await page.clock.fastForward(31000);
+  await expect(page.getByRole("heading", { name: titles.ready, exact: true })).toBeVisible();
+  await page.clock.fastForward(35000);
+  expect(model.screenWeeks).toEqual([null, null]);
+  expect(model.calls.filter(call => call.path.endsWith("/bootstrap"))).toHaveLength(1);
 });
 
 test("onboarding draft exit guard and keyboard access", async ({ page }) => {

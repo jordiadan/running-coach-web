@@ -19,13 +19,7 @@ export type PortalBootstrapResponse = {
     lastProvider?: string;
     lastStatus?: string;
   };
-  weeklyPlan: {
-    targetWeekStartDate: string;
-    hasPlan: boolean;
-    status: "missing" | "preparing" | "failed" | "ready";
-    failureCode?: string;
-  };
-  nextStep: "connect_training_source" | "complete_profile" | "prepare_weekly_plan" | "view_weekly_plan";
+  nextStep: "connect_training_source" | "complete_profile" | "view_weekly_plan";
 };
 
 export type TrainingProviderId = "intervals" | "strava";
@@ -273,7 +267,10 @@ export type GoalTimelineState =
 
 export type GoalOutcomeStatus = "UNKNOWN" | "COMPLETED" | "SKIPPED";
 
+const weeklyPreparationStatuses = ["AWAITING_INITIAL_SYNC", "PREPARING", "FAILED", "RETRY_AVAILABLE"] as const;
+
 export type CurrentUserWeeklyCoachScreen = {
+  preparationStatus?: (typeof weeklyPreparationStatuses)[number];
   viewType: CurrentUserWeeklyCoachScreenViewType;
   selectedWeekStartDate: string;
   todayWeekStartDate: string;
@@ -449,23 +446,19 @@ function asRaceTargetType(value: unknown): RaceTargetType {
   return "FINISH_ONLY";
 }
 
-function asBootstrapNextStep(value: unknown): PortalBootstrapResponse["nextStep"] {
-  const nextStep = asString(value);
-
-  if (nextStep === "connect_intervals") {
-    return "connect_training_source";
+function asBootstrapNextStep(value: unknown): PortalBootstrapResponse["nextStep"] | undefined {
+  switch (value) {
+    case "connect_intervals":
+      return "connect_training_source";
+    case "prepare_weekly_plan":
+      return "view_weekly_plan";
+    case "connect_training_source":
+    case "complete_profile":
+    case "view_weekly_plan":
+      return value;
+    default:
+      return undefined;
   }
-
-  if (
-    nextStep === "connect_training_source" ||
-    nextStep === "complete_profile" ||
-    nextStep === "prepare_weekly_plan" ||
-    nextStep === "view_weekly_plan"
-  ) {
-    return nextStep;
-  }
-
-  return "" as PortalBootstrapResponse["nextStep"];
 }
 
 function getApiErrorCode(error: unknown): string | undefined {
@@ -483,8 +476,16 @@ export function isWeeklyCoachPlanNotFoundError(error: unknown) {
   );
 }
 
+export function isWeeklyCoachScreenNotFoundError(error: unknown) {
+  return (
+    error instanceof ApiError &&
+    error.status === 404 &&
+    getApiErrorCode(error) === "WEEKLY_COACH_SCREEN_NOT_FOUND"
+  );
+}
+
 export async function bootstrapPortal(): Promise<PortalBootstrapResponse> {
-  const payload = await apiRequest<unknown>("/api/v1/me/bootstrap", {
+  const payload = await apiRequest<unknown>("/api/v1/me/bootstrap?includeWeeklyPlan=false", {
     method: "POST",
   });
   const record = asRecord(payload);
@@ -492,30 +493,14 @@ export async function bootstrapPortal(): Promise<PortalBootstrapResponse> {
   const profile = asRecord(record.profile);
   const trainingProvider = asRecord(record.trainingProvider);
   const legacyIntervals = asRecord(record.intervals);
-  const weeklyPlan = asRecord(record.weeklyPlan);
   const athleteId = asString(record.athleteId);
   const userId = asString(user.userId);
   const nextStep = asBootstrapNextStep(record.nextStep);
-  const targetWeekStartDate = asString(weeklyPlan.targetWeekStartDate);
-  const weeklyPlanStatus = asString(weeklyPlan.status);
   const readinessCapability =
     asString(trainingProvider.readinessCapability) ||
     (legacyIntervals.connected ? "full" : "unavailable");
 
-  if (
-    !athleteId ||
-    !userId ||
-    !targetWeekStartDate ||
-    !readinessCapability ||
-    (weeklyPlanStatus !== "missing" &&
-      weeklyPlanStatus !== "preparing" &&
-      weeklyPlanStatus !== "failed" &&
-      weeklyPlanStatus !== "ready") ||
-    (nextStep !== "connect_training_source" &&
-      nextStep !== "complete_profile" &&
-      nextStep !== "prepare_weekly_plan" &&
-      nextStep !== "view_weekly_plan")
-  ) {
+  if (!athleteId || !userId || !nextStep) {
     throw new Error("Missing bootstrap metadata in /api/v1/me/bootstrap");
   }
 
@@ -542,18 +527,13 @@ export async function bootstrapPortal(): Promise<PortalBootstrapResponse> {
       lastProvider: asString(trainingProvider.lastProvider) || undefined,
       lastStatus: asString(trainingProvider.lastStatus) || undefined,
     },
-    weeklyPlan: {
-      targetWeekStartDate,
-      hasPlan: Boolean(weeklyPlan.hasPlan),
-      status: weeklyPlanStatus,
-      failureCode: asString(weeklyPlan.failureCode) || undefined,
-    },
     nextStep,
   } satisfies PortalBootstrapResponse;
 }
 
-export async function retryCurrentUserWeeklyPlanGeneration() {
-  await apiRequest<void>("/api/v1/me/onboarding/weekly-plan:retry", {
+export async function retryCurrentUserWeeklyPlanGeneration(weekStartDate: string) {
+  const week = encodeURIComponent(weekStartDate);
+  await apiRequest<void>(`/api/v1/me/onboarding/weekly-plan:retry?weekStartDate=${week}`, {
     method: "POST",
   });
 }
@@ -763,9 +743,9 @@ export async function getWeeklyCoachPlan(athleteId: string, weekStartDate: strin
   } satisfies WeeklyCoachPlan;
 }
 
-export async function getCurrentUserWeeklyCoachScreen(weekStartDate?: string): Promise<CurrentUserWeeklyCoachScreen> {
+export async function getCurrentUserWeeklyCoachScreen(weekStartDate?: string, signal?: AbortSignal): Promise<CurrentUserWeeklyCoachScreen> {
   const search = weekStartDate ? `?weekStartDate=${encodeURIComponent(weekStartDate)}` : "";
-  const payload = await apiRequest<unknown>(`/api/v1/me/weekly-coach/screen${search}`);
+  const payload = await apiRequest<unknown>(`/api/v1/me/weekly-coach/screen${search}`, signal ? { signal } : undefined);
   const record = asRecord(payload);
   const goal = asRecord(record.goal);
   const primaryGoal = asRecord(goal.primaryGoal);
@@ -797,6 +777,7 @@ export async function getCurrentUserWeeklyCoachScreen(weekStartDate?: string): P
 
   return {
     viewType,
+    preparationStatus: weeklyPreparationStatuses.find(status => status === record.preparationStatus),
     selectedWeekStartDate,
     todayWeekStartDate,
     latestGeneratedWeekStartDate: asString(record.latestGeneratedWeekStartDate) || undefined,

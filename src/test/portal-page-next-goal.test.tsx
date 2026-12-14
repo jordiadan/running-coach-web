@@ -83,11 +83,6 @@ describe("PortalPage next goal navigation", () => {
         connected: true,
         readinessCapability: "full",
       },
-      weeklyPlan: {
-        targetWeekStartDate: "2026-04-27",
-        hasPlan: true,
-        status: "ready",
-      },
       nextStep: "view_weekly_plan",
     });
   });

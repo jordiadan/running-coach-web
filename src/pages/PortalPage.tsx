@@ -139,9 +139,8 @@ function PortalContent({ userId }: { userId: string | null | undefined }) {
   const hasUnsavedProfile = profileDirty || profileDraft !== null;
   const [pendingNavigation, setPendingNavigation] = useState<Tab | "home" | "logout" | null>(null);
   const [profileFocusTarget, setProfileFocusTarget] = useState<ProfileFocusTarget>(null);
-  const [showReadyTransition, setShowReadyTransition] = useState(false);
   const [previousNextStep, setPreviousNextStep] = useState<Awaited<ReturnType<typeof bootstrapPortal>>["nextStep"] | null>(null);
-  const focusPortalOnMountRef = useRef(false);
+  const wasInSetup = useRef(false);
   const reduceMotion = useReducedMotion();
 
   const bootstrapQuery = useQuery({
@@ -155,13 +154,11 @@ function PortalContent({ userId }: { userId: string | null | undefined }) {
     },
     enabled: Boolean(userId),
     retry: false,
-    refetchInterval: (query) =>
-      query.state.data?.nextStep === "prepare_weekly_plan" ? 5000 : false,
   });
   const bootstrap = userId && !isAccessError(bootstrapQuery.error) ? bootstrapQuery.data : undefined;
   const athleteId = bootstrap?.athleteId;
   const nextStep = bootstrap?.nextStep;
-  const isPortalReady = nextStep === "view_weekly_plan" && !showReadyTransition;
+  const isPortalReady = nextStep === "view_weekly_plan";
 
   if (isAccessError(bootstrapQuery.error) && (hasUnsavedProfile || pendingNavigation)) {
     setProfileDirty(false);
@@ -176,11 +173,15 @@ function PortalContent({ userId }: { userId: string | null | undefined }) {
       setProfileDirty(false);
       setProfileDraft(null);
     }
-
-    if (previousNextStep !== null && nextStep === "view_weekly_plan") {
-      setShowReadyTransition(true);
-    }
   }
+
+  useEffect(() => {
+    if (isPortalReady && wasInSetup.current) {
+      document.getElementById("portal-content")?.focus({ preventScroll: true });
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+    wasInSetup.current = Boolean(nextStep && !isPortalReady);
+  }, [isPortalReady, nextStep]);
 
   useEffect(() => {
     if (!hasUnsavedProfile) return;
@@ -306,12 +307,6 @@ function PortalContent({ userId }: { userId: string | null | undefined }) {
         {!bootstrap || !athleteId ? gate : isPortalReady || progressOpen ? (
           <motion.div
             key={activeTab}
-            ref={node => {
-              if (node && focusPortalOnMountRef.current) {
-                focusPortalOnMountRef.current = false;
-                document.getElementById("portal-content")?.focus();
-              }
-            }}
             initial={reduceMotion ? false : { opacity: 0.92 }}
             animate={{ opacity: 1 }}
             transition={{ duration: reduceMotion ? 0 : 0.16 }}
@@ -322,9 +317,6 @@ function PortalContent({ userId }: { userId: string | null | undefined }) {
                 initialWeekStartDate={searchParams.get("week")}
                 initialSessionDate={searchParams.get("date")}
                 athleteId={athleteId}
-                targetWeekStartDate={bootstrap.weeklyPlan.targetWeekStartDate}
-                isPreparing={false}
-                onRefresh={() => bootstrapQuery.refetch()}
                 onSetNextGoal={handleSetNextGoal}
               />
             )}
@@ -370,12 +362,6 @@ function PortalContent({ userId }: { userId: string | null | undefined }) {
               profileDraft={profileDraft}
               onProfileDraftChange={setProfileDraft}
               onProfileDirtyChange={setProfileDirty}
-              onEnterPortal={() => {
-                focusPortalOnMountRef.current = true;
-                setActiveTab("plan");
-                setShowReadyTransition(false);
-                window.scrollTo({ top: 0, behavior: "instant" });
-              }}
             />
           </motion.div>
         )}

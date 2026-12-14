@@ -38,10 +38,13 @@ not evidence of improved performance or a validated commercial promise.
 - One activity source, Strava or Intervals.icu, can be active at a time. The
   portal supports connection, replacement and disconnection; provider capabilities
   and available recovery data are not assumed identical.
-- Onboarding uses the backend bootstrap's next step and generation status. The
-  frontend polls while preparing the first plan and offers retry after failure.
-- Weekly navigation and future preview availability come from the backend screen
-  contract; a preview is not an already-generated future plan.
+- Onboarding uses bootstrap to identify any remaining provider or profile setup.
+  Configured athletes can enter the portal while initial import and plan
+  generation proceed independently.
+- The weekly screen contract supplies navigation, plan availability, generation
+  status and retry eligibility for the selected week. The frontend refreshes an
+  unfinished current week or future preview while it is visible. Historical
+  weeks remain independently accessible.
 
 ## Capabilities and Constraints
 
@@ -49,7 +52,7 @@ not evidence of improved performance or a validated commercial promise.
 
 - `/`: public product page. `/privacy`: trust/privacy information. `/login`:
   Google sign-in. `/portal`: session-gated onboarding and the Weekly Plan,
-  Connect and Profile tabs. There are no separate calendar or session-detail
+  Progress, Connect and Profile tabs. There are no separate calendar or session-detail
   routes; sessions expand within the weekly plan.
 - Profile: display name, training goal, running days and preferred long-run day.
   The current UI requires at least four running days; the long-run day must be

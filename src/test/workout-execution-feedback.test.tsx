@@ -79,10 +79,9 @@ function renderWeek(
   const ui = (athlete: string, week = "2026-03-23") => (
     <QueryClientProvider client={queryClient}>
       <WeeklyPlanScreen
+        key={week}
         athleteId={athlete}
-        targetWeekStartDate={week}
-        isPreparing={false}
-        onRefresh={vi.fn()}
+        initialWeekStartDate={week}
       />
     </QueryClientProvider>
   );
@@ -103,6 +102,7 @@ describe("weekly execution feedback API", () => {
       });
       expect(request).toHaveBeenCalledWith(
         "/api/v1/me/weekly-coach/screen?weekStartDate=2026-03-23",
+        undefined,
       );
     },
   );
@@ -415,6 +415,7 @@ describe("weekly execution feedback screen", () => {
     await waitFor(() =>
       expect(request).toHaveBeenLastCalledWith(
         "/api/v1/me/weekly-coach/screen?weekStartDate=2026-03-16",
+        { signal: expect.any(AbortSignal) },
       ),
     );
     expect(screen.queryByLabelText(/Execution score/)).not.toBeInTheDocument();

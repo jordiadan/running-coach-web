@@ -93,8 +93,10 @@ colors and the course retains the shared cobalt palette.
 
 Week review holds the objective, metrics and race goal. On phones it starts
 expanded when the race goal has an available action. Navigation moves from the
-bottom bar to the header at 900px. Loading, unavailable, empty and error states
-retain week navigation and expose a retry where the existing workflow allows it.
+bottom bar to the header at 900px. A dated skeleton covers the first read.
+Preparation, unavailable plans and read errors sit directly below the week
+navigator, with one recovery action when available. Ready sessions replace the
+status in place and the selected destination stays put.
 
 ## Setup and settings
 
@@ -102,9 +104,8 @@ Setup uses a labeled checkpoint line above the task on phones and to its left
 on desktop. The line and completed checkpoints reflect server progression.
 The desktop index includes the selected source and saved profile status.
 The current task owns its heading and primary action. Source selection uses one
-set of native radios and one
-authorization action. First-plan preparation, failure and readiness show the
-next available action and keep the saved setup available on demand.
+set of native radios and one authorization action. After the profile is saved
+and setup is complete, the portal opens the requested destination.
 
 Connections put the active provider in a Course Trace field and give the
 available provider a separate action row. Switching guidance opens on demand.
@@ -124,10 +125,9 @@ same header with a focused reading layout.
 Motion explains selection or progress. A shared spring moves the guide
 between workout dates. The selected workout settles over 220ms and the
 execution rail fills once over 360ms. Recorded duration bars fill over 260ms.
-Destination changes swap the content immediately. The setup heading and action
-communicate readiness immediately,
-as the check draws in once. Reduced motion keeps the guide, check and rail in
-their final position and suppresses spatial transitions.
+Destination changes swap the content immediately. Setup advances when a
+checkpoint completes. Reduced motion keeps the guide, check and rail in their
+final position and suppresses spatial transitions.
 
 ## Public landing page
 

@@ -113,7 +113,6 @@ const bootstrap: PortalBootstrapResponse = {
   user: { userId: "user-1", displayName: "Test Runner" },
   profile: { isComplete: true },
   trainingProvider: { connected: true, activeProvider: "strava", readinessCapability: "limited" },
-  weeklyPlan: { targetWeekStartDate: "2026-10-12", hasPlan: true, status: "ready" },
   nextStep: "view_weekly_plan",
 };
 
@@ -208,7 +207,7 @@ describe("portal profile navigation", () => {
   it("keeps a single main landmark for the plan and its error state", async () => {
     api.plan.mockRejectedValueOnce(new Error("Unavailable"));
     openPortal("/portal?view=plan");
-    await screen.findByRole("heading", { name: "We couldn't load your weekly plan" });
+    await screen.findByRole("heading", { name: "We couldn’t load your weekly plan" });
     expect(screen.getAllByRole("main")).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await screen.findByRole("heading", { name: "Your schedule" });
@@ -311,7 +310,7 @@ describe("portal loading and account changes", () => {
     expect(screen.queryByRole("heading", { name: "Easy run" })).not.toBeInTheDocument();
 
     await act(async () => newRequest.reject(new ApiError("Temporarily unavailable", 503, null)));
-    await screen.findByRole("heading", { name: "We couldn't load your weekly plan" });
+    await screen.findByRole("heading", { name: "We couldn’t load your weekly plan" });
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("heading", { name: "Easy run" })).toBeVisible();
   });
@@ -437,7 +436,7 @@ describe("portal loading and account changes", () => {
 
     api.plan.mockRejectedValueOnce(new ApiError("Access denied", status, null));
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    const error = await screen.findByRole("heading", { name: "We couldn't load your weekly plan" });
+    const error = await screen.findByRole("heading", { name: "We couldn’t load your weekly plan" });
     expect(overview).not.toBeInTheDocument();
 
     const retry = deferred<CurrentUserWeeklyCoachScreen>();
@@ -461,7 +460,7 @@ describe("portal loading and account changes", () => {
 
     api.plan.mockRejectedValueOnce(new ApiError("Access denied", 403, null));
     await refocusWindow();
-    const error = await screen.findByRole("heading", { name: "We couldn't load your weekly plan" });
+    const error = await screen.findByRole("heading", { name: "We couldn’t load your weekly plan" });
     api.plan.mockRejectedValueOnce(new ApiError("Temporarily unavailable", 503, null));
     await act(async () => completion.reject(new Error("Network failure")));
     await waitFor(() => expect(api.plan).toHaveBeenCalledTimes(3));

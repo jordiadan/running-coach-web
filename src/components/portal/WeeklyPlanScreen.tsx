@@ -1,13 +1,12 @@
 import {
   useEffect,
   useId,
-  useMemo,
   useRef,
   useState,
   type CSSProperties,
   type KeyboardEvent,
 } from "react";
-import { addDays, differenceInCalendarWeeks, format, parseISO } from "date-fns";
+import { addDays, differenceInCalendarWeeks, format, parseISO, startOfWeek } from "date-fns";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   Activity,
@@ -33,6 +32,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, isAccessError } from "@/lib/api";
 import {
   getCurrentUserWeeklyCoachScreen,
+  isWeeklyCoachScreenNotFoundError,
+  retryCurrentUserWeeklyPlanGeneration,
   setCurrentUserRaceGoalOutcome,
   setCurrentUserWeeklyCoachSessionCompletion,
   type CurrentUserWeeklyCoachScreen,
@@ -53,9 +54,6 @@ import "./selected-workout.css";
 
 type WeeklyPlanScreenProps = {
   athleteId: string;
-  targetWeekStartDate: string;
-  isPreparing: boolean;
-  onRefresh: () => void | Promise<unknown>;
   onSetNextGoal?: () => void;
   initialWeekStartDate?: string | null;
   initialSessionDate?: string | null;
@@ -1152,7 +1150,6 @@ function RaceGoalCard({
 function WeeklyPlanSkeleton({ mobile }: { mobile: boolean }) {
   return (
     <div className="weekly-schedule">
-      <span className="sr-only" role="status">Loading your weekly plan…</span>
       <div className="weekly-map-total space-y-2 py-1">
         <PortalPlaceholder className="h-4 w-52" />
         <PortalPlaceholder className="h-3 w-36" />
@@ -1200,21 +1197,16 @@ function WeeklyPlanSkeleton({ mobile }: { mobile: boolean }) {
 
 export default function WeeklyPlanScreen({
   athleteId,
-  targetWeekStartDate,
-  isPreparing,
-  onRefresh,
   onSetNextGoal,
   initialWeekStartDate,
   initialSessionDate,
 }: WeeklyPlanScreenProps) {
   const mobile = useIsMobile(861);
-  const [previousTargetWeek, setPreviousTargetWeek] = useState(targetWeekStartDate);
   const requestedWeek = initialWeekStartDate && /^\d{4}-\d{2}-\d{2}$/.test(initialWeekStartDate)
     ? parseISO(initialWeekStartDate)
     : null;
-  const validWeek = requestedWeek?.getDay() === 1 && initialWeekStartDate <= targetWeekStartDate;
-  const [selectedWeekStartDate, setSelectedWeekStartDate] =
-    useState(validWeek ? initialWeekStartDate : targetWeekStartDate);
+  const validWeek = requestedWeek?.getDay() === 1;
+  const [selectedWeek, setSelectedWeek] = useState(validWeek ? initialWeekStartDate : null);
   const [selectedDay, setSelectedDay] = useState<string | null>(() =>
     validWeek && initialSessionDate
       ? weekDayOrder.find((_, index) => format(addDays(requestedWeek, index), "yyyy-MM-dd") === initialSessionDate) ?? null
@@ -1228,26 +1220,43 @@ export default function WeeklyPlanScreen({
   );
   const queryClient = useQueryClient();
 
-  function selectWeek(weekStartDate: string) {
-    if (weekStartDate === selectedWeekStartDate) return;
-    setSelectedWeekStartDate(weekStartDate);
+  function selectWeek(weekStartDate: string | null) {
+    setSelectedWeek(weekStartDate);
     setSelectedDay(null);
     setOutcomeError(undefined);
   }
 
-  if (targetWeekStartDate !== previousTargetWeek) {
-    setPreviousTargetWeek(targetWeekStartDate);
-    selectWeek(targetWeekStartDate);
-  }
-
-  const screenKey = ["portal", "weekly-coach-screen", athleteId, selectedWeekStartDate] as const;
+  const screenKey = ["portal", "weekly-coach-screen", athleteId, selectedWeek] as const;
   const screenQuery = useQuery({
     queryKey: screenKey,
-    queryFn: () => getCurrentUserWeeklyCoachScreen(selectedWeekStartDate),
-    enabled:
-      Boolean(selectedWeekStartDate) &&
-      !(isPreparing && selectedWeekStartDate === targetWeekStartDate),
+    queryFn: ({ signal }) => getCurrentUserWeeklyCoachScreen(selectedWeek ?? undefined, signal),
     retry: false,
+    refetchInterval: ({ state }) => {
+      const current = state.data;
+      if (!current || current.plan || isAccessError(state.error) || isWeeklyCoachScreenNotFoundError(state.error)) {
+        return false;
+      }
+      switch (current.preparationStatus) {
+        case "PREPARING":
+          return 5000;
+        case "AWAITING_INITIAL_SYNC":
+          return 15000;
+        case "FAILED":
+        case "RETRY_AVAILABLE":
+          return false;
+        default:
+          // An event can request generation after an empty read. Check less often
+          // while a current or upcoming week is visible.
+          return current.selectedWeekStartDate >= current.todayWeekStartDate ? 30000 : false;
+      }
+    },
+  });
+  const retryGeneration = useMutation({
+    mutationFn: retryCurrentUserWeeklyPlanGeneration,
+    onSettled: (_result, _error, weekStartDate) => queryClient.invalidateQueries({
+      queryKey: ["portal", "weekly-coach-screen", athleteId],
+      predicate: ({ queryKey }) => queryKey[3] === null || queryKey[3] === weekStartDate,
+    }),
   });
 
   const completionMutation = useMutation({
@@ -1323,41 +1332,27 @@ export default function WeeklyPlanScreen({
     },
   });
 
-  const screen = !isAccessError(screenQuery.error) ? screenQuery.data : undefined;
+  const unavailable = isWeeklyCoachScreenNotFoundError(screenQuery.error);
+  const screen = !isAccessError(screenQuery.error) && !unavailable ? screenQuery.data : undefined;
   const plan = screen?.plan;
   const pending = screenQuery.isLoading && screenQuery.errorUpdatedAt === 0;
-  const isCurrentWeek = screen
-    ? screen.selectedWeekStartDate === screen.todayWeekStartDate
-    : selectedWeekStartDate === targetWeekStartDate;
+  const todayWeek = screen?.todayWeekStartDate ?? format(startOfWeek(new Date(), { weekStartsOn: 1 }), "yyyy-MM-dd");
+  const selectedWeekStartDate = screen?.selectedWeekStartDate ?? selectedWeek ?? todayWeek;
+  const isCurrentWeek = selectedWeekStartDate === todayWeek;
+  const isFutureWeek = screen?.viewType === "FUTURE_PREVIEW" || selectedWeekStartDate > todayWeek;
+  const isPastWeek = selectedWeekStartDate < todayWeek;
 
   useEffect(() => {
-    if (!focusTodayOnLoad.current || !isCurrentWeek || pending) return;
+    if (!focusTodayOnLoad.current || selectedWeek !== null || pending) return;
     focusTodayOnLoad.current = false;
     const heading = document.getElementById("weekly-workout-title") ??
       document.getElementById("weekly-schedule-title");
     heading?.focus({ preventScroll: true });
     heading?.scrollIntoView({ block: "nearest" });
-  }, [isCurrentWeek, pending, selectedWeekStartDate]);
-  const isFutureWeek = screen
-    ? differenceInCalendarWeeks(
-        parseISO(screen.selectedWeekStartDate),
-        parseISO(screen.todayWeekStartDate),
-      ) > 0
-    : selectedWeekStartDate > targetWeekStartDate;
-  const isPastWeek = screen
-    ? differenceInCalendarWeeks(
-        parseISO(screen.selectedWeekStartDate),
-        parseISO(screen.todayWeekStartDate),
-      ) < 0
-    : selectedWeekStartDate < targetWeekStartDate;
-  const weekRangeLabel = useMemo(() => {
-    if (!selectedWeekStartDate) return undefined;
+  }, [selectedWeek, pending]);
 
-    const start = parseISO(selectedWeekStartDate);
-    const end = new Date(start);
-    end.setDate(end.getDate() + 6);
-    return formatWeekRangeLabel(start, end);
-  }, [selectedWeekStartDate]);
+  const weekStart = parseISO(selectedWeekStartDate);
+  const weekRangeLabel = formatWeekRangeLabel(weekStart, addDays(weekStart, 6));
 
   const toggleComplete = (day: string) => {
     if (!isCurrentWeek || completionMutation.isPending) return;
@@ -1391,15 +1386,28 @@ export default function WeeklyPlanScreen({
     ? "This week"
     : isFutureWeek
       ? "Future"
-      : `${Math.abs(differenceInCalendarWeeks(
-          parseISO(screen?.selectedWeekStartDate ?? selectedWeekStartDate),
-          parseISO(screen?.todayWeekStartDate ?? targetWeekStartDate),
-        ))}w ago`;
+      : `${Math.abs(differenceInCalendarWeeks(weekStart, parseISO(todayWeek)))}w ago`;
   const className = mobile ? "weekly-plan weekly-plan--mobile" : "weekly-plan";
-  const refresh = () => {
-    if (!(isPreparing && isCurrentWeek)) void screenQuery.refetch();
-    void onRefresh();
-  };
+  const refresh = () => { void screenQuery.refetch(); };
+  const error = screenQuery.isError && !unavailable;
+  const preparationStatus = screen?.preparationStatus;
+  const failed = preparationStatus === "FAILED" || preparationStatus === "RETRY_AVAILABLE";
+  const retryAvailable = !error && preparationStatus === "RETRY_AVAILABLE";
+  const retryError = retryGeneration.isError && retryGeneration.variables === selectedWeekStartDate;
+  let statusTitle = isFutureWeek ? "No plan yet" : "No plan for this week";
+  let statusDescription: string | undefined;
+  if (error) {
+    statusTitle = "We couldn’t load your weekly plan";
+  } else if (unavailable) {
+    statusTitle = "This week is unavailable";
+  } else if (preparationStatus === "PREPARING") {
+    statusTitle = "Your plan is being prepared";
+    statusDescription = "Your sessions will appear here when the plan is ready.";
+  } else if (failed) {
+    statusTitle = "We couldn’t generate your plan";
+  } else if (preparationStatus === "AWAITING_INITIAL_SYNC") {
+    statusDescription = "Your first plan depends on your initial training import, which is pending.";
+  }
   const header = (
     <header className="weekly-header" key="week-header">
       <div className={mobile ? "sr-only" : undefined}>
@@ -1415,21 +1423,23 @@ export default function WeeklyPlanScreen({
           <div className="mt-2 py-1"><PortalPlaceholder className="h-3.5 w-28" /></div>
         ) : null}
       </div>
+      <span className="sr-only" role="status">
+        {pending ? "Loading your weekly plan…" : plan ? "Weekly plan available." : statusTitle}
+      </span>
       <WeekNavigator
         onPrevious={() => {
           if (screen?.previousWeekStartDate)
-            selectWeek(screen.previousWeekStartDate);
+            selectWeek(screen.previousWeekStartDate === todayWeek ? null : screen.previousWeekStartDate);
         }}
         onNext={() => {
           if (screen?.nextWeekStartDate)
-            selectWeek(screen.nextWeekStartDate);
+            selectWeek(screen.nextWeekStartDate === todayWeek ? null : screen.nextWeekStartDate);
         }}
         onCurrent={() => {
           focusTodayOnLoad.current = mobile;
-          setSelectedDay(null);
-          selectWeek(screen?.todayWeekStartDate ?? targetWeekStartDate);
+          selectWeek(null);
         }}
-        weekLabel={weekRangeLabel ?? ""}
+        weekLabel={weekRangeLabel}
         weekContext={mobile && weekType ? `${weekContext} · ${weekType}` : weekContext}
         returnLabel={mobile ? "Today" : undefined}
         canGoPrevious={
@@ -1442,10 +1452,7 @@ export default function WeeklyPlanScreen({
           !completionMutation.isPending &&
           !raceGoalOutcomeMutation.isPending
         }
-        showReturnToCurrent={
-          selectedWeekStartDate !==
-          (screen?.todayWeekStartDate ?? targetWeekStartDate)
-        }
+        showReturnToCurrent={selectedWeek !== null && !isCurrentWeek}
       />
     </header>
   );
@@ -1459,55 +1466,32 @@ export default function WeeklyPlanScreen({
     );
   }
 
-  if ((isPreparing && isCurrentWeek) || !plan) {
-    const preparing = isPreparing && isCurrentWeek;
-    const error = screenQuery.isError || (screenQuery.isPending && !preparing);
-    const title = preparing
-      ? "Preparing your weekly plan"
-      : error
-        ? "We couldn't load your weekly plan"
-        : isFutureWeek
-          ? "No plan yet"
-          : isPastWeek
-            ? "No data for this week"
-            : "We're syncing your weekly plan";
-    const description = preparing
-      ? `We're preparing your plan for ${weekRangeLabel}. First plans are generated automatically once onboarding is complete, and future plans are refreshed on Sunday night.`
-      : error
-        ? "Your plan may still be syncing. Try again in a moment."
-        : isFutureWeek
-          ? "Future plans are generated automatically at the end of each week based on your recent training context."
-          : isPastWeek
-            ? "Historical weekly plan data is not available here yet."
-            : "Your plan is not readable yet. Refresh in a moment and we'll check again.";
+  if (!plan) {
     return (
-      <section
-        className={className}
-        aria-label="Weekly training plan"
-      >
+      <section className={className} aria-label="Weekly training plan">
         {header}
-        <section
-          className="weekly-empty"
-          aria-busy={preparing}
-          aria-live="polite"
-        >
-          <CalendarOff size={28} aria-hidden="true" />
-          <h2 id="weekly-schedule-title" tabIndex={-1}>{title}</h2>
-          <p>{description}</p>
-          {error || (!isFutureWeek && !isPastWeek) ? (
+        <section className="weekly-unavailable" aria-labelledby="weekly-schedule-title">
+          <h2 id="weekly-schedule-title" tabIndex={-1}>{statusTitle}</h2>
+          {statusDescription && <p>{statusDescription}</p>}
+          {error && (
+            <Button type="button" variant="outline" disabled={screenQuery.isFetching} onClick={refresh}>
+              {screenQuery.isFetching ? "Trying again…" : "Try again"}
+            </Button>
+          )}
+          {retryAvailable && (
             <Button
               type="button"
               variant="outline"
-              disabled={screenQuery.isFetching}
-              onClick={refresh}
+              disabled={retryGeneration.isPending}
+              onClick={() => {
+                document.getElementById("weekly-schedule-title")?.focus({ preventScroll: true });
+                retryGeneration.mutate(selectedWeekStartDate);
+              }}
             >
-              {screenQuery.isFetching
-                ? "Refreshing…"
-                : error
-                  ? "Try again"
-                  : "Refresh"}
+              {retryGeneration.isPending ? "Retrying…" : "Retry plan generation"}
             </Button>
-          ) : null}
+          )}
+          {retryAvailable && retryError && <p className="weekly-error" role="alert">We couldn’t restart your plan. Try again.</p>}
         </section>
       </section>
     );
