@@ -19,6 +19,7 @@ import { isAccessError, requestErrorMessage } from "@/lib/api";
 import { googleCallback, loginDestination } from "@/lib/auth-destination";
 import { assertActive, currentSessionScope, requireReauthentication, signOut, useAuthState } from "@/lib/auth-session";
 import { bootstrapPortal } from "@/lib/portal-api";
+import { evictDeniedQuery, portalQuerySignal } from "@/lib/portal-query";
 
 type Tab = "plan" | "progress" | "connect" | "profile";
 type ProfileFocusTarget = "race-goal" | null;
@@ -67,15 +68,7 @@ function PortalSession({ scope }: { scope: SessionScope }) {
   const [client] = useState(() => {
     const queryCache = new QueryCache({
       onError: (error, query) => {
-        if (!isAccessError(error)) return;
-        // Keep the error and retry state, but remove the last authorized result.
-        query.setState({ data: undefined });
-        if (query.queryKey[1] === "bootstrap") {
-          // A denied portal gate also invalidates data loaded behind it.
-          for (const otherQuery of queryCache.getAll()) {
-            if (otherQuery !== query) queryCache.remove(otherQuery);
-          }
-        }
+        if (isAccessError(error)) evictDeniedQuery(queryCache, query);
       },
     });
     return new QueryClient({
@@ -127,8 +120,8 @@ function PortalContent({ scope }: { scope: SessionScope }) {
 
   const bootstrapQuery = useQuery({
     queryKey: bootstrapKey,
-    queryFn: async ({ signal }) => {
-      const bootstrap = await bootstrapPortal(signal);
+    queryFn: async context => {
+      const bootstrap = await bootstrapPortal(portalQuerySignal(context));
       assertActive(scope.controller.signal);
       if (bootstrap.user.userId !== scope.userId) {
         requireReauthentication(scope, "identity-mismatch");

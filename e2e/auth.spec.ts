@@ -45,6 +45,8 @@ async function observeAuthScreens(page: Page) {
   });
 }
 
+type RequestFailure = 401 | 503 | "network" | undefined;
+
 async function mockServices(context: BrowserContext) {
   const model = {
     requests: [] as { path: string; token?: string; week: string | null }[],
@@ -57,7 +59,7 @@ async function mockServices(context: BrowserContext) {
     callbackFailed: false,
     logoutFailed: false,
     unauthorized: new Set<string>(),
-    requestFailure: undefined as ((path: string, token?: string) => 401 | 503 | "network" | undefined) | undefined,
+    requestFailure: undefined as ((path: string, token?: string) => RequestFailure | Promise<RequestFailure>) | undefined,
     logoutWait: undefined as Promise<void> | undefined,
   };
 
@@ -66,7 +68,7 @@ async function mockServices(context: BrowserContext) {
     const token = route.request().headers().authorization;
     model.requests.push({ path: pathname, token, week: searchParams.get("weekStartDate") });
     if (model.unauthorized.has(token)) return route.fulfill({ status: 401, json: {} });
-    const failure = model.requestFailure?.(pathname, token);
+    const failure = await model.requestFailure?.(pathname, token);
     if (failure === "network") return route.abort("failed");
     if (failure) return route.fulfill({ status: failure, json: {} });
 
@@ -295,6 +297,67 @@ test("a successful authorized replay refreshes an already visible workout", asyn
   expect(model.refreshCalls).toBe(1);
   await expect(page).toHaveURL(destination);
 });
+
+for (const stage of ["refresh", "replay", "ordinary read"] as const) {
+  test(`returning to Weekly Plan after cancelling a pending ${stage} during navigation`, async ({ page, context }) => {
+    await seedSession(page);
+    const model = await mockServices(context);
+    const workout = selectedWorkout(page);
+    const screenRequests = () => model.requests.filter(({ path }) => path.endsWith("/screen"));
+    const denied = stage !== "ordinary read";
+
+    await page.goto(destination);
+    await expect(workout.getByText("50 min", { exact: true })).toBeVisible();
+
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    let failReturnRead!: () => void;
+    const returnRead = new Promise<503>(resolve => { failReturnRead = () => resolve(503); });
+    if (stage === "refresh") model.refreshWait = pending;
+    model.requestFailure = async (path, token) => {
+      if (!path.endsWith("/screen")) return;
+      if (denied && token === bearer(stored)) return 401;
+      await pending;
+      return 503;
+    };
+
+    try {
+      await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+      if (stage === "refresh") await expect.poll(() => model.refreshCalls).toBe(1);
+      else await expect.poll(() => screenRequests().length).toBe(stage === "replay" ? 3 : 2);
+      await page.getByRole("link", { name: "Profile", exact: true }).click();
+      await expect(page).toHaveURL(/\/portal\?view=profile$/);
+      await expect(workout).toHaveCount(0);
+
+      const previousReads = screenRequests().length;
+      model.requestFailure = path => path.endsWith("/screen") ? returnRead : undefined;
+      await page.goBack();
+      await expect(page).toHaveURL(destination);
+      release();
+      await expect.poll(() => screenRequests().length).toBe(previousReads + 1);
+      if (denied) await expect(workout).toHaveCount(0);
+      else await expect(workout.getByText("50 min", { exact: true })).toBeVisible();
+      failReturnRead();
+
+      if (denied) {
+        await expect(page.getByRole("heading", { name: "We couldn’t load your weekly plan" })).toBeVisible();
+        await expect(workout).toHaveCount(0);
+      } else {
+        await expect(page.getByText("Your weekly plan couldn’t refresh.")).toBeVisible();
+        await expect(workout.getByText("50 min", { exact: true })).toBeVisible();
+      }
+      expect(model.refreshCalls).toBe(denied ? 1 : 0);
+
+      model.thursdayMinutes = 55;
+      model.requestFailure = undefined;
+      await page.getByRole("button", { name: "Try again", exact: true }).click();
+      await expect(workout.getByText("55 min", { exact: true })).toBeVisible();
+    } finally {
+      release();
+      failReturnRead();
+    }
+  });
+}
 
 test("tabs with simultaneous backend 401s share the same refreshed token", async ({ page, context }) => {
   await seedSession(page);

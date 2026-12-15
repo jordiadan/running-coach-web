@@ -3,6 +3,7 @@ import { addDays, format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { PortalPlaceholder, PortalRefreshNotice } from "@/components/portal/PortalLoading";
 import { isAccessError, isForbidden, requestErrorMessage } from "@/lib/api";
+import { portalQuerySignal } from "@/lib/portal-query";
 import { getAthleteProgress } from "@/lib/progress-api";
 import PerformanceDashboard from "./PerformanceDashboard";
 import { weekDate } from "./performance-data";
@@ -18,7 +19,7 @@ export default function ProgressScreen({
 }) {
   const { data, error, errorUpdatedAt, isLoading, isRefetchError, isFetching, refetch } = useQuery({
     queryKey: ["portal", "progress", athleteId],
-    queryFn: ({ signal }) => getAthleteProgress(signal),
+    queryFn: context => getAthleteProgress(portalQuerySignal(context)),
     retry: false,
     gcTime: 0,
   });

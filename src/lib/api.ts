@@ -44,6 +44,12 @@ export function requestErrorMessage(error: unknown, fallback: string, forbidden:
   return fallback;
 }
 
+const deniedQueryCancellationHandlers = new WeakMap<AbortSignal, () => void>();
+
+export function onDeniedQueryCancellation(signal: AbortSignal, evict: () => void) {
+  deniedQueryCancellationHandlers.set(signal, evict);
+}
+
 type RequestOptions = Omit<RequestInit, "body"> & {
   body?: unknown;
   replayAfterAuthentication?: boolean;
@@ -94,6 +100,14 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     const token = scope.session.access_token;
     let response = await send(token);
     assertActive(signal);
+    if (requestSignal && (response.status === 401 || response.status === 403)) {
+      const evict = deniedQueryCancellationHandlers.get(requestSignal);
+      if (evict) {
+        requestSignal.addEventListener("abort", () => {
+          if (!sessionSignal.aborted) evict();
+        }, { once: true });
+      }
+    }
     if (response.status === 401) {
       const recovered = await recover(token);
       assertActive(signal);

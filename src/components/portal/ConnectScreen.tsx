@@ -6,6 +6,7 @@ import { PortalPlaceholder } from "@/components/portal/PortalLoading";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import "./portal.css";
 import { ApiError, isAccessError, requestErrorMessage } from "@/lib/api";
+import { portalQuerySignal } from "@/lib/portal-query";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -188,13 +189,13 @@ export default function ConnectScreen({
 
   const intervalsQuery = useQuery({
     queryKey: ["portal", "training-provider", "intervals", athleteId],
-    queryFn: ({ signal }) => getTrainingProviderIntegrationStatus("intervals", athleteId, signal),
+    queryFn: context => getTrainingProviderIntegrationStatus("intervals", athleteId, portalQuerySignal(context)),
     enabled: Boolean(athleteId),
     refetchInterval: (query) => shouldPollStatus(awaitingOAuthCompletion, query.state.data) ? 3000 : false,
   });
   const stravaQuery = useQuery({
     queryKey: ["portal", "training-provider", "strava", athleteId],
-    queryFn: ({ signal }) => getTrainingProviderIntegrationStatus("strava", athleteId, signal),
+    queryFn: context => getTrainingProviderIntegrationStatus("strava", athleteId, portalQuerySignal(context)),
     enabled: Boolean(athleteId),
     refetchInterval: (query) => shouldPollStatus(awaitingOAuthCompletion, query.state.data) ? 3000 : false,
   });

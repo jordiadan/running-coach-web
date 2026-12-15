@@ -1,6 +1,6 @@
 import { AuthApiError, AuthRetryableFetchError, type AuthChangeEvent, type Session } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { apiRequest, isAccessError } from "@/lib/api";
+import { apiRequest, isAccessError, onDeniedQueryCancellation } from "@/lib/api";
 import { currentSessionScope, signOut, startAuth } from "@/lib/auth-session";
 import { googleCallback, loginDestination, portalDestination } from "@/lib/auth-destination";
 
@@ -247,13 +247,18 @@ describe("authenticated requests", () => {
       }));
     vi.stubGlobal("fetch", fetch);
 
-    const result = expect(apiRequest("/plan")).rejects.toMatchObject({ name: "AbortError" });
+    const request = new AbortController();
+    const evict = vi.fn();
+    onDeniedQueryCancellation(request.signal, evict);
+    const result = expect(apiRequest("/plan", { signal: request.signal })).rejects.toMatchObject({ name: "AbortError" });
     await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
     notify("SIGNED_IN", second);
+    request.abort();
     failReplay();
 
     await result;
     expect(currentSessionScope()?.session).toBe(second);
+    expect(evict).not.toHaveBeenCalled();
   });
 
   it("retains the session on logout failure and retires it on success", async () => {

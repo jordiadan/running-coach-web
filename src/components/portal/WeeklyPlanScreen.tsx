@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, isAccessError, requestErrorMessage } from "@/lib/api";
+import { portalQuerySignal } from "@/lib/portal-query";
 import {
   getCurrentUserWeeklyCoachScreen,
   isWeeklyCoachScreenNotFoundError,
@@ -1230,7 +1231,7 @@ export default function WeeklyPlanScreen({
   const screenKey = ["portal", "weekly-coach-screen", athleteId, selectedWeek] as const;
   const screenQuery = useQuery({
     queryKey: screenKey,
-    queryFn: ({ signal }) => getCurrentUserWeeklyCoachScreen(selectedWeek ?? undefined, signal),
+    queryFn: context => getCurrentUserWeeklyCoachScreen(selectedWeek ?? undefined, portalQuerySignal(context)),
     retry: false,
     refetchInterval: ({ state }) => {
       const current = state.data;

@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import HeartRateZones from "@/components/portal/HeartRateZones";
 import { PortalPlaceholder, PortalRefreshNotice } from "@/components/portal/PortalLoading";
 import { isAccessError, requestErrorMessage } from "@/lib/api";
+import { portalQuerySignal } from "@/lib/portal-query";
 import {
   getAthleteProfile,
   isProfileUpdateComplete,
@@ -112,7 +113,7 @@ export default function ProfileScreen({
   const reduceMotion = useReducedMotion();
   const profileQuery = useQuery({
     queryKey: ["portal", "athlete", athleteId],
-    queryFn: ({ signal }) => getAthleteProfile(athleteId, signal),
+    queryFn: context => getAthleteProfile(athleteId, portalQuerySignal(context)),
     enabled: Boolean(athleteId),
     // Zone calculation is asynchronous. Poll briefly only while a newer threshold is pending.
     refetchInterval: (query) =>
