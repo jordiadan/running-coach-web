@@ -18,7 +18,8 @@ const api = vi.hoisted(() => ({
   complete: vi.fn(),
   outcome: vi.fn(),
 }));
-vi.mock("@/lib/portal-api", () => ({
+vi.mock("@/lib/portal-api", async () => ({
+  ...await vi.importActual<typeof import("@/lib/portal-api")>("@/lib/portal-api"),
   getCurrentUserWeeklyCoachScreen: api.getScreen,
   setCurrentUserWeeklyCoachSessionCompletion: api.complete,
   setCurrentUserRaceGoalOutcome: api.outcome,
@@ -67,7 +68,7 @@ function payload(sessions = [run]): CurrentUserWeeklyCoachScreen {
 
 function open(
   data = payload(),
-  targetWeekStartDate = data.selectedWeekStartDate,
+  initialWeekStartDate?: string,
 ) {
   api.getScreen.mockResolvedValue(data);
   const client = new QueryClient({
@@ -77,9 +78,7 @@ function open(
     <QueryClientProvider client={client}>
       <WeeklyPlanScreen
         athleteId="athlete"
-        targetWeekStartDate={targetWeekStartDate}
-        isPreparing={false}
-        onRefresh={vi.fn()}
+        initialWeekStartDate={initialWeekStartDate}
       />
     </QueryClientProvider>,
   );
@@ -160,23 +159,17 @@ describe("weekly training redesign regressions", () => {
     expect(within(screen.getByRole("tabpanel")).queryByRole("heading", { name: "Execution feedback" })).not.toBeInTheDocument();
   });
 
-  it("refreshes preparation through the parent without fetching an unready plan", async () => {
-    const onRefresh = vi.fn();
-    const client = new QueryClient();
-    render(
-      <QueryClientProvider client={client}>
-        <WeeklyPlanScreen
-          athleteId="athlete"
-          targetWeekStartDate="2026-10-12"
-          isPreparing
-          onRefresh={onRefresh}
-        />
-      </QueryClientProvider>,
-    );
-    expect(screen.getByText("Preparing your weekly plan")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
-    expect(onRefresh).toHaveBeenCalledOnce();
-    expect(api.getScreen).not.toHaveBeenCalled();
+  it("uses the weekly read to distinguish preparation from a missing plan", async () => {
+    const data: CurrentUserWeeklyCoachScreen = { ...payload(), viewType: "EMPTY", plan: undefined };
+    const client = open({ ...data, preparationStatus: "PREPARING" });
+
+    expect(await screen.findByRole("heading", { name: "Your plan is being prepared" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: /refresh|retry/i })).not.toBeInTheDocument();
+
+    api.getScreen.mockResolvedValue(data);
+    await client.invalidateQueries();
+    expect(await screen.findByRole("heading", { name: "No plan for this week" })).toBeVisible();
+    expect(screen.queryByText(/syncing|in progress/i)).not.toBeInTheDocument();
   });
 
   it("never offers completion for today's rest day even when other sessions support it", async () => {
@@ -662,7 +655,7 @@ describe("weekly training redesign regressions", () => {
       expect(
         await screen.findByRole("heading", { name: "Your schedule" }),
       ).toBeVisible();
-      expect(api.getScreen).toHaveBeenLastCalledWith(week);
+      expect(api.getScreen).toHaveBeenLastCalledWith(week, expect.any(AbortSignal));
     },
   );
 });

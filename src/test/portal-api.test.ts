@@ -183,8 +183,8 @@ describe("portal-api weekly coach helpers", () => {
     await expect(getWeeklyCoachPlan("athlete-1", "2026-03-23")).rejects.toBe(error);
   });
 
-  it("maps weekly plan metadata from portal bootstrap", async () => {
-    apiRequestMock.mockResolvedValueOnce({
+  it("opens configured portals with setup-only and legacy bootstrap responses", async () => {
+    const setup = {
       athleteId: "athlete-1",
       user: {
         userId: "supabase-user-id",
@@ -202,14 +202,11 @@ describe("portal-api weekly coach helpers", () => {
         lastProvider: null,
         lastStatus: null,
       },
-      weeklyPlan: {
-        targetWeekStartDate: "2026-03-23",
-        hasPlan: false,
-        status: "preparing",
-        failureCode: null,
-      },
-      nextStep: "prepare_weekly_plan",
+    };
+    apiRequestMock.mockResolvedValueOnce({
+      ...setup, nextStep: "prepare_weekly_plan", weeklyPlan: { status: "preparing" },
     });
+    apiRequestMock.mockResolvedValueOnce({ ...setup, nextStep: "view_weekly_plan" });
 
     await expect(bootstrapPortal()).resolves.toEqual({
       athleteId: "athlete-1",
@@ -229,14 +226,10 @@ describe("portal-api weekly coach helpers", () => {
         lastProvider: undefined,
         lastStatus: undefined,
       },
-      weeklyPlan: {
-        targetWeekStartDate: "2026-03-23",
-        hasPlan: false,
-        status: "preparing",
-        failureCode: undefined,
-      },
-      nextStep: "prepare_weekly_plan",
+      nextStep: "view_weekly_plan",
     });
+    await expect(bootstrapPortal()).resolves.toMatchObject({ nextStep: "view_weekly_plan" });
+    expect(apiRequestMock).toHaveBeenCalledWith("/api/v1/me/bootstrap?includeWeeklyPlan=false", { method: "POST" });
   });
 
   it("maps weekly plan summary fields when reading a plan", async () => {
@@ -765,9 +758,9 @@ describe("portal-api weekly coach helpers", () => {
   it("calls the weekly plan retry endpoint", async () => {
     apiRequestMock.mockResolvedValueOnce(undefined);
 
-    await retryCurrentUserWeeklyPlanGeneration();
+    await retryCurrentUserWeeklyPlanGeneration("2026-03-23");
 
-    expect(apiRequestMock).toHaveBeenCalledWith("/api/v1/me/onboarding/weekly-plan:retry", {
+    expect(apiRequestMock).toHaveBeenCalledWith("/api/v1/me/onboarding/weekly-plan:retry?weekStartDate=2026-03-23", {
       method: "POST",
     });
   });

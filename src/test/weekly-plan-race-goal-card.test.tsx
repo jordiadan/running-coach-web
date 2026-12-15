@@ -108,9 +108,7 @@ function renderWeeklyPlan(screenData: CurrentUserWeeklyCoachScreen, onSetNextGoa
   const queryClient = renderWithQueryClient(
     <WeeklyPlanScreen
       athleteId="athlete-1"
-      targetWeekStartDate={screenData.selectedWeekStartDate}
-      isPreparing={false}
-      onRefresh={vi.fn()}
+      initialWeekStartDate={screenData.selectedWeekStartDate}
       onSetNextGoal={onSetNextGoal}
     />,
   );
@@ -124,9 +122,7 @@ function renderWeeklyPlanWithoutSetNextGoal(screenData: CurrentUserWeeklyCoachSc
   renderWithQueryClient(
     <WeeklyPlanScreen
       athleteId="athlete-1"
-      targetWeekStartDate={screenData.selectedWeekStartDate}
-      isPreparing={false}
-      onRefresh={vi.fn()}
+      initialWeekStartDate={screenData.selectedWeekStartDate}
     />,
   );
 }
