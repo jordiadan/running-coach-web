@@ -1,9 +1,10 @@
 import { focusManager } from "@tanstack/react-query";
 import type { Session } from "@supabase/supabase-js";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, useNavigate } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import PortalPage from "@/pages/PortalPage";
+import AuthProvider from "@/components/AuthProvider";
 import { supabase } from "@/integrations/supabase/client";
 import { ApiError } from "@/lib/api";
 import type { AthleteProfile, CurrentUserWeeklyCoachScreen, PortalBootstrapResponse } from "@/lib/portal-api";
@@ -99,11 +100,21 @@ function HistoryControls() {
   </>;
 }
 
+function LoginFixture() {
+  const navigate = useNavigate();
+  return <><h1>Sign in</h1><button onClick={() => navigate("/portal")}>Open portal</button></>;
+}
+
 function openPortal(entry = "/portal?view=profile") {
   return render(
     <MemoryRouter initialEntries={[entry]}>
       <HistoryControls />
-      <PortalPage />
+      <AuthProvider>
+        <Routes>
+          <Route path="/portal" element={<PortalPage />} />
+          <Route path="/login" element={<LoginFixture />} />
+        </Routes>
+      </AuthProvider>
     </MemoryRouter>,
   );
 }
@@ -216,20 +227,19 @@ describe("portal profile navigation", () => {
 });
 
 describe("portal loading and account changes", () => {
-  it("keeps the same opening state until session and bootstrap resolve", async () => {
+  it("waits for the session before loading portal setup", async () => {
     const session = deferred<Awaited<ReturnType<typeof supabase.auth.getSession>>>();
     const setup = deferred<PortalBootstrapResponse>();
     vi.mocked(supabase.auth.getSession).mockReturnValueOnce(session.promise);
     api.bootstrap.mockReturnValueOnce(setup.promise);
     openPortal();
 
-    const opening = screen.getByText("Opening Running Coach…");
     expect(api.bootstrap).not.toHaveBeenCalled();
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
 
     await act(async () => session.resolve({ data: { session: { user: { id: "user-1" } } as Session }, error: null }));
     await waitFor(() => expect(api.bootstrap).toHaveBeenCalledOnce());
-    expect(screen.getByText("Opening Running Coach…")).toBe(opening);
+    const opening = screen.getByText("Opening Running Coach…");
     expect(api.profile).not.toHaveBeenCalled();
 
     await act(async () => setup.resolve(bootstrap));
@@ -246,25 +256,16 @@ describe("portal loading and account changes", () => {
     act(() => onAuthChange("SIGNED_OUT", null));
     await act(async () => session.resolve({ data: { session: { user: { id: "user-1" } } as Session }, error: null }));
 
-    expect(screen.getByRole("link", { name: "Back to login" })).toHaveAttribute("href", "/login");
+    expect(screen.getByRole("heading", { name: "Sign in" })).toBeVisible();
     expect(api.bootstrap).not.toHaveBeenCalled();
   });
 
-  it("rejects setup for a different account and keeps the retry in place", async () => {
+  it("requires reauthentication when setup belongs to a different account", async () => {
     api.bootstrap.mockResolvedValueOnce({ ...bootstrap, user: { userId: "user-2", displayName: "Another Runner" } });
     openPortal();
-    const error = await screen.findByRole("heading", { name: "We couldn't open your portal" });
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeVisible();
     expect(api.profile).not.toHaveBeenCalled();
-
-    const retry = deferred<PortalBootstrapResponse>();
-    api.bootstrap.mockReturnValueOnce(retry.promise);
-    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByRole("button", { name: "Trying again…" })).toBeDisabled();
-    expect(error).toBeVisible();
-    expect(screen.queryByText("Opening Running Coach…")).not.toBeInTheDocument();
-
-    await act(async () => retry.resolve(bootstrap));
-    await waitFor(() => expect(screen.getByLabelText("Display name")).toHaveValue("Test Runner"));
+    expect(screen.queryByText("Another Runner")).not.toBeInTheDocument();
   });
 
   it("discards the prior profile and draft when the user changes", async () => {
@@ -299,12 +300,13 @@ describe("portal loading and account changes", () => {
 
     const onAuthChange = vi.mocked(supabase.auth.onAuthStateChange).mock.lastCall![0];
     act(() => onAuthChange("SIGNED_OUT", null));
-    expect(screen.getByRole("link", { name: "Back to login" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Sign in" })).toBeVisible();
     expect(screen.queryByRole("heading", { name: "Easy run" })).not.toBeInTheDocument();
 
     const newRequest = deferred<CurrentUserWeeklyCoachScreen>();
     api.plan.mockReturnValueOnce(newRequest.promise);
     act(() => onAuthChange("SIGNED_IN", authSession("second")));
+    fireEvent.click(screen.getByRole("button", { name: "Open portal" }));
     await screen.findByText("Loading your weekly plan…");
     await act(async () => oldRequest.resolve(weeklyPlan));
     expect(screen.queryByRole("heading", { name: "Easy run" })).not.toBeInTheDocument();

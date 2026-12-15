@@ -46,7 +46,7 @@ describe("training provider integration API", () => {
       providerAccountRef: "account-42",
       authorizationStateExpiresAt: undefined,
     });
-    expect(apiRequestMock).toHaveBeenLastCalledWith(path);
+    expect(apiRequestMock).toHaveBeenLastCalledWith(path, undefined);
 
     apiRequestMock.mockResolvedValueOnce({ authorizationUrl: "https://provider.test/authorize" });
     await expect(connectTrainingProvider(provider, "athlete-1")).resolves.toEqual({
@@ -229,7 +229,7 @@ describe("portal-api weekly coach helpers", () => {
       nextStep: "view_weekly_plan",
     });
     await expect(bootstrapPortal()).resolves.toMatchObject({ nextStep: "view_weekly_plan" });
-    expect(apiRequestMock).toHaveBeenCalledWith("/api/v1/me/bootstrap?includeWeeklyPlan=false", { method: "POST" });
+    expect(apiRequestMock).toHaveBeenCalledWith("/api/v1/me/bootstrap?includeWeeklyPlan=false", { method: "POST", replayAfterAuthentication: true });
   });
 
   it("maps weekly plan summary fields when reading a plan", async () => {

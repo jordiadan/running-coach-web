@@ -485,9 +485,12 @@ export function isWeeklyCoachScreenNotFoundError(error: unknown) {
   );
 }
 
-export async function bootstrapPortal(): Promise<PortalBootstrapResponse> {
+export async function bootstrapPortal(signal?: AbortSignal): Promise<PortalBootstrapResponse> {
   const payload = await apiRequest<unknown>("/api/v1/me/bootstrap?includeWeeklyPlan=false", {
     method: "POST",
+    signal,
+    // The backend ensures one account under a per-user transaction lock.
+    replayAfterAuthentication: true,
   });
   const record = asRecord(payload);
   const user = asRecord(record.user);
@@ -557,8 +560,8 @@ export async function setCurrentUserRaceGoalOutcome(outcome: Exclude<GoalOutcome
   });
 }
 
-export async function getTrainingProviderIntegrationStatus(provider: TrainingProviderId, athleteId: string) {
-  const payload = await apiRequest<unknown>(trainingProviderIntegrationPath(provider, athleteId));
+export async function getTrainingProviderIntegrationStatus(provider: TrainingProviderId, athleteId: string, signal?: AbortSignal) {
+  const payload = await apiRequest<unknown>(trainingProviderIntegrationPath(provider, athleteId), signal ? { signal } : undefined);
   const record = asRecord(payload);
   const status = asString(record.status);
 
@@ -594,11 +597,11 @@ export async function disconnectTrainingProvider(provider: TrainingProviderId, a
   });
 }
 
-export async function getAthleteProfile(athleteId: string): Promise<AthleteProfile | undefined> {
+export async function getAthleteProfile(athleteId: string, signal?: AbortSignal): Promise<AthleteProfile | undefined> {
   let payload: unknown;
 
   try {
-    payload = await apiRequest<unknown>(`/api/v1/athletes/${athleteId}`);
+    payload = await apiRequest<unknown>(`/api/v1/athletes/${athleteId}`, signal ? { signal } : undefined);
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) {
       return undefined;

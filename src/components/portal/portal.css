@@ -161,6 +161,11 @@
   visibility: hidden;
 }
 
+.portal-logout[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: wait;
+}
+
 .portal-logout span {
   position: absolute;
   width: 1px;

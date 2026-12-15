@@ -1,10 +1,11 @@
+import { usePortalMutation } from "@/hooks/usePortalMutation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { AlertTriangle, ArrowLeftRight, Check, ChevronDown, ArrowUpRight, Unplug } from "lucide-react";
 import { PortalPlaceholder } from "@/components/portal/PortalLoading";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import "./portal.css";
-import { ApiError, isAccessError } from "@/lib/api";
+import { ApiError, isAccessError, requestErrorMessage } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -187,13 +188,13 @@ export default function ConnectScreen({
 
   const intervalsQuery = useQuery({
     queryKey: ["portal", "training-provider", "intervals", athleteId],
-    queryFn: () => getTrainingProviderIntegrationStatus("intervals", athleteId),
+    queryFn: ({ signal }) => getTrainingProviderIntegrationStatus("intervals", athleteId, signal),
     enabled: Boolean(athleteId),
     refetchInterval: (query) => shouldPollStatus(awaitingOAuthCompletion, query.state.data) ? 3000 : false,
   });
   const stravaQuery = useQuery({
     queryKey: ["portal", "training-provider", "strava", athleteId],
-    queryFn: () => getTrainingProviderIntegrationStatus("strava", athleteId),
+    queryFn: ({ signal }) => getTrainingProviderIntegrationStatus("strava", athleteId, signal),
     enabled: Boolean(athleteId),
     refetchInterval: (query) => shouldPollStatus(awaitingOAuthCompletion, query.state.data) ? 3000 : false,
   });
@@ -214,7 +215,7 @@ export default function ConnectScreen({
     await queryClient.invalidateQueries({ queryKey: ["portal", "training-provider"] });
   };
 
-  const connectMutation = useMutation({
+  const connectMutation = usePortalMutation({
     mutationFn: ({ provider, replaceExistingProvider = false }: ConnectRequest) =>
       connectTrainingProvider(provider, athleteId, replaceExistingProvider),
     onSuccess: async (result, variables) => {
@@ -249,7 +250,7 @@ export default function ConnectScreen({
     },
   });
 
-  const disconnectMutation = useMutation({
+  const disconnectMutation = usePortalMutation({
     mutationFn: (provider: TrainingProviderId) => disconnectTrainingProvider(provider, athleteId),
     onSuccess: async () => {
       setDisconnectCandidate(null);
@@ -335,6 +336,9 @@ export default function ConnectScreen({
             const query = source.id === "intervals" ? intervalsQuery : stravaQuery;
             const isLoadingStatus = query.isLoading && query.errorUpdatedAt === 0;
             const isStatusError = query.isError || (query.isPending && !isLoadingStatus);
+            const statusErrorMessage = requestErrorMessage(query.error, "We couldn't load this source status.", "This account can’t view this source status.");
+            const connectionError = requestErrorMessage(connectMutation.error, "We couldn't connect this source. Try again.", "This account can’t connect this source.");
+            const disconnectionError = requestErrorMessage(disconnectMutation.error, "We couldn't disconnect this source. Try again.", "This account can’t disconnect this source.");
             const checkingStatus = <span className="sr-only" role="status">Checking {source.name} connection…</span>;
             const accountRef = providerStatus?.providerAccountRef ??
               (isActive && providerStatus?.connected ? trainingProvider.activeProviderAccountRef : undefined);
@@ -364,8 +368,8 @@ export default function ConnectScreen({
                 {(isStatusError || badge) && (
                   <p className="onboarding-source-status" role="status">{badge?.label ?? "Status unavailable"}</p>
                 )}
-                {isStatusError && <div className="portal-inline-error" role="alert"><p>We couldn't load this source status.</p><button type="button" className="portal-text-action" onClick={() => void query.refetch()} disabled={query.isFetching}>Check again</button></div>}
-                {connectionFailed && <div className="portal-inline-error" role="alert"><p>{connectionErrorCode === "PROVIDER_CONNECTION_CONFLICT" ? "Another source is already connected. Check your setup to continue." : "We couldn't connect this source. Try again."}</p>{connectionErrorCode === "PROVIDER_CONNECTION_CONFLICT" && <button type="button" className="portal-text-action" onClick={() => void onComplete?.()}>Check setup</button>}</div>}
+                {isStatusError && <div className="portal-inline-error" role="alert"><p>{statusErrorMessage}</p><button type="button" className="portal-text-action" onClick={() => void query.refetch()} disabled={query.isFetching}>Check again</button></div>}
+                {connectionFailed && <div className="portal-inline-error" role="alert"><p>{connectionErrorCode === "PROVIDER_CONNECTION_CONFLICT" ? "Another source is already connected. Check your setup to continue." : connectionError}</p>{connectionErrorCode === "PROVIDER_CONNECTION_CONFLICT" && <button type="button" className="portal-text-action" onClick={() => void onComplete?.()}>Check setup</button>}</div>}
                 {selected && (awaitingOAuthCompletion === source.id || choiceStatus === "auth_failed") && <p className="onboarding-source-status">{resolveDescription(source, providerStatus, false, accountRef)}</p>}
               </section>;
             }
@@ -405,11 +409,11 @@ export default function ConnectScreen({
                     : source.readiness}</p>
                 </div>
                 {isStatusError && <div className="portal-inline-error" role="alert">
-                  <p>We couldn't load this source status.</p>
+                  <p>{statusErrorMessage}</p>
                   <button type="button" className="portal-text-action" onClick={() => void query.refetch()} disabled={query.isFetching}>Check again</button>
                 </div>}
-                {connectionFailed && <p className="portal-inline-error" role="alert">{connectionErrorCode === "PROVIDER_CONNECTION_CONFLICT" ? "Another source is already connected. Use replace to switch sources." : "We couldn't connect this source. Try again."}</p>}
-                {disconnectionFailed && <p className="portal-inline-error" role="alert">We couldn't disconnect this source. Try again.</p>}
+                {connectionFailed && <p className="portal-inline-error" role="alert">{connectionErrorCode === "PROVIDER_CONNECTION_CONFLICT" ? "Another source is already connected. Use replace to switch sources." : connectionError}</p>}
+                {disconnectionFailed && <p className="portal-inline-error" role="alert">{disconnectionError}</p>}
                 <div className="connect-provider-action">
                   {isActive ? (
                     <Button type="button" variant="ghost" className="connect-disconnect" onClick={() => setDisconnectCandidate(source.id)} disabled={isMutating}>
@@ -462,7 +466,7 @@ export default function ConnectScreen({
             <AlertDialogCancel disabled={disconnectMutation.isPending}>Keep connected</AlertDialogCancel>
             <AlertDialogAction className="portal-dialog-confirm" onClick={event => { event.preventDefault(); if (disconnectCandidate) disconnectMutation.mutate(disconnectCandidate); }} disabled={disconnectMutation.isPending}>{disconnectMutation.isPending ? "Disconnecting…" : "Disconnect source"}</AlertDialogAction>
           </AlertDialogFooter>
-          {disconnectMutation.isError && <p className="text-sm text-destructive" role="alert">We couldn't disconnect this source. Try again.</p>}
+          {disconnectMutation.isError && <p className="text-sm text-destructive" role="alert">{requestErrorMessage(disconnectMutation.error, "We couldn't disconnect this source. Try again.", "This account can’t disconnect this source.")}</p>}
         </AlertDialogContent>
       </AlertDialog>
       <AlertDialog
@@ -491,7 +495,7 @@ export default function ConnectScreen({
               {connectMutation.isPending ? "Replacing…" : `Replace with ${pendingSource?.name}`}
             </AlertDialogAction>
           </AlertDialogFooter>
-          {connectMutation.isError && <p className="text-sm text-destructive" role="alert">We couldn't replace this source. Try again.</p>}
+          {connectMutation.isError && <p className="text-sm text-destructive" role="alert">{requestErrorMessage(connectMutation.error, "We couldn't replace this source. Try again.", "This account can’t replace this source.")}</p>}
         </AlertDialogContent>
       </AlertDialog>
 

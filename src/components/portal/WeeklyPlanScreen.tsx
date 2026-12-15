@@ -1,3 +1,4 @@
+import { usePortalMutation } from "@/hooks/usePortalMutation";
 import {
   useEffect,
   useId,
@@ -28,8 +29,8 @@ import {
   ChevronDown,
   CornerUpLeft,
 } from "lucide-react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ApiError, isAccessError } from "@/lib/api";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ApiError, isAccessError, requestErrorMessage } from "@/lib/api";
 import {
   getCurrentUserWeeklyCoachScreen,
   isWeeklyCoachScreenNotFoundError,
@@ -485,7 +486,7 @@ function goalOutcomeErrorMessage(error: unknown) {
     return "Race outcome can only be set on or after race day.";
   }
 
-  return "Could not update race outcome. Try again.";
+  return requestErrorMessage(error, "Could not update race outcome. Try again.", "This account can’t update the race outcome.");
 }
 
 function WorkoutGuidance({ session, mobile }: { session: WeeklyCoachSession; mobile: boolean }) {
@@ -1256,7 +1257,7 @@ export default function WeeklyPlanScreen({
       }
     },
   });
-  const retryGeneration = useMutation({
+  const retryGeneration = usePortalMutation({
     mutationFn: retryCurrentUserWeeklyPlanGeneration,
     onSettled: (_result, _error, weekStartDate) => queryClient.invalidateQueries({
       queryKey: ["portal", "weekly-coach-screen", athleteId],
@@ -1264,7 +1265,7 @@ export default function WeeklyPlanScreen({
     }),
   });
 
-  const completionMutation = useMutation({
+  const completionMutation = usePortalMutation({
     mutationFn: ({
       weekStartDate,
       day,
@@ -1319,7 +1320,7 @@ export default function WeeklyPlanScreen({
     },
   });
 
-  const raceGoalOutcomeMutation = useMutation({
+  const raceGoalOutcomeMutation = usePortalMutation({
     mutationFn: (outcome: GoalOutcomeAction) =>
       setCurrentUserRaceGoalOutcome(outcome),
     onMutate: (outcome) => {
@@ -1403,6 +1404,7 @@ export default function WeeklyPlanScreen({
   let statusDescription: string | undefined;
   if (error) {
     statusTitle = "We couldn’t load your weekly plan";
+    statusDescription = requestErrorMessage(screenQuery.error, "", "This account doesn’t have access to this plan.");
   } else if (unavailable) {
     statusTitle = "This week is unavailable";
   } else if (preparationStatus === "PREPARING") {
@@ -1496,7 +1498,7 @@ export default function WeeklyPlanScreen({
               {retryGeneration.isPending ? "Retrying…" : "Retry plan generation"}
             </Button>
           )}
-          {retryAvailable && retryError && <p className="weekly-error" role="alert">We couldn’t restart your plan. Try again.</p>}
+          {retryAvailable && retryError && <p className="weekly-error" role="alert">{requestErrorMessage(retryGeneration.error, "We couldn’t restart your plan. Try again.", "This account can’t restart plan generation.")}</p>}
         </section>
       </section>
     );
@@ -1571,7 +1573,7 @@ export default function WeeklyPlanScreen({
     : completionMutation.isPending
       ? "Saving completion…"
       : completionMutation.isError
-        ? "Could not save completion. Please try again."
+        ? requestErrorMessage(completionMutation.error, "Could not save completion. Please try again.", "This account can’t change workout completion.")
         : completionMutation.isSuccess
           ? "Completion saved."
           : "";

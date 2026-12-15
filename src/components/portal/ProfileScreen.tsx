@@ -1,8 +1,9 @@
+import { usePortalMutation } from "@/hooks/usePortalMutation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { format, parseISO, startOfToday } from "date-fns";
 import { motion, useReducedMotion } from "framer-motion";
 import { CalendarIcon, Check, Flag } from "lucide-react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import "./portal.css";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,7 +20,7 @@ import {
 import { cn } from "@/lib/utils";
 import HeartRateZones from "@/components/portal/HeartRateZones";
 import { PortalPlaceholder, PortalRefreshNotice } from "@/components/portal/PortalLoading";
-import { isAccessError } from "@/lib/api";
+import { isAccessError, requestErrorMessage } from "@/lib/api";
 import {
   getAthleteProfile,
   isProfileUpdateComplete,
@@ -111,7 +112,7 @@ export default function ProfileScreen({
   const reduceMotion = useReducedMotion();
   const profileQuery = useQuery({
     queryKey: ["portal", "athlete", athleteId],
-    queryFn: () => getAthleteProfile(athleteId),
+    queryFn: ({ signal }) => getAthleteProfile(athleteId, signal),
     enabled: Boolean(athleteId),
     // Zone calculation is asynchronous. Poll briefly only while a newer threshold is pending.
     refetchInterval: (query) =>
@@ -178,7 +179,7 @@ export default function ProfileScreen({
     setPaceInputValue(restoredDraft?.paceInputValue ?? formatRacePace(profileQuery.data.targetPaceSecondsPerKm));
   }, [accessDenied, profileQuery.data]);
 
-  const saveMutation = useMutation({
+  const saveMutation = usePortalMutation({
     mutationFn: (values: AthleteProfileUpdate) => updateAthleteProfile(athleteId, values),
     onSuccess: async (_result, values) => {
       setSavedForm(values);
@@ -444,7 +445,11 @@ export default function ProfileScreen({
         <div className="portal-state" role="alert">
           <h2 className="font-serif text-2xl text-foreground">We couldn't load your profile</h2>
           <p className="text-sm leading-relaxed text-muted-foreground">
-            Your training settings are unavailable. Try loading them again.
+            {requestErrorMessage(
+              profileQuery.error,
+              "Your training settings are unavailable. Try loading them again.",
+              "This account doesn’t have access to this profile.",
+            )}
           </p>
           <Button type="button" variant="outline" disabled={profileQuery.isFetching} onClick={() => void profileQuery.refetch()}>
             {profileQuery.isFetching ? "Refreshing…" : "Try again"}
@@ -728,7 +733,7 @@ export default function ProfileScreen({
           </fieldset>
           <div className={`profile-save-bar ${isDirty || saveMutation.isPending || saveMutation.isError ? "is-active" : ""}`}>
             <div className="profile-save-feedback" aria-live="polite" aria-atomic="true">
-              {saveMutation.isPending ? <p>Saving your profile…</p> : saveMutation.isError ? <p className="portal-inline-error" role="alert">We couldn't save your profile. Try again.</p> : isDirty ? <p>Unsaved changes</p> : saveMutation.isSuccess ? <p className="profile-saved">
+              {saveMutation.isPending ? <p>Saving your profile…</p> : saveMutation.isError ? <p className="portal-inline-error" role="alert">{requestErrorMessage(saveMutation.error, "We couldn't save your profile. Try again.", "This account can’t edit this profile.")}</p> : isDirty ? <p>Unsaved changes</p> : saveMutation.isSuccess ? <p className="profile-saved">
                 <Check size={16} aria-hidden="true" /> Profile saved.</p> : null}
               {!isFormComplete && <p className="profile-validation-hint">Complete the required fields to save.</p>}
             </div>

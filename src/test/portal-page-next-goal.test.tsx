@@ -4,6 +4,7 @@ import type React from "react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import PortalPage from "@/pages/PortalPage";
+import AuthProvider from "@/components/AuthProvider";
 import { bootstrapPortal } from "@/lib/portal-api";
 
 vi.mock("@/lib/portal-api", async () => {
@@ -63,7 +64,7 @@ vi.mock("@/components/ThemeSwitcher", () => ({
 const bootstrapPortalMock = vi.mocked(bootstrapPortal);
 
 function renderWithProviders(ui: React.ReactElement, entry = "/portal") {
-  return render(<MemoryRouter initialEntries={[entry]}>{ui}</MemoryRouter>);
+  return render(<MemoryRouter initialEntries={[entry]}><AuthProvider>{ui}</AuthProvider></MemoryRouter>);
 }
 
 describe("PortalPage next goal navigation", () => {
