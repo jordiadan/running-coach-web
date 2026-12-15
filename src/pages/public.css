@@ -255,6 +255,8 @@
   letter-spacing: -0.03em;
 }
 .sign-in-form h1 { font-size: clamp(4.5rem, 9vw, 6rem); }
+/* Route changes focus the heading for announcement. Interactive controls keep their focus rings. */
+.sign-in-form h1:focus { outline: none; }
 .sign-in-form p {
   margin-top: 1rem;
   color: var(--course-muted);

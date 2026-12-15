@@ -104,7 +104,7 @@ describe("ConnectScreen", () => {
     fireEvent.click(connectButton);
 
     await waitFor(() => expect(connectTrainingProviderMock).toHaveBeenCalledWith(provider, "athlete-1", false));
-    expect(getTrainingProviderIntegrationStatusMock).toHaveBeenCalledWith(provider, "athlete-1");
+    expect(getTrainingProviderIntegrationStatusMock).toHaveBeenCalledWith(provider, "athlete-1", expect.any(AbortSignal));
   });
 
   it.each(["strava", "intervals"] as const)("shows %s connection status and disconnects it", async (provider) => {

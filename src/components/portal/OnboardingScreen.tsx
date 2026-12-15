@@ -1,7 +1,7 @@
+import { usePortalMutation } from "@/hooks/usePortalMutation";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { LayoutGroup, MotionConfig, motion, useReducedMotion } from "framer-motion";
 import { Check } from "lucide-react";
-import { useMutation } from "@tanstack/react-query";
 import type { PortalBootstrapResponse } from "@/lib/portal-api";
 import ConnectScreen from "@/components/portal/ConnectScreen";
 import ProfileScreen, { type ProfileDraft } from "@/components/portal/ProfileScreen";
@@ -41,7 +41,7 @@ export default function OnboardingScreen({ bootstrap, onRefresh, refreshFailed, 
   const reduceMotion = useReducedMotion();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const previousStep = useRef(bootstrap.nextStep);
-  const refresh = useMutation({ mutationFn: onRefresh });
+  const refresh = usePortalMutation({ mutationFn: onRefresh });
   // Refresh errors belong to the journey, not the child component's save/connect operation.
   const refreshSetup = async () => {
     try { return await refresh.mutateAsync(); } catch { return undefined; }

@@ -572,7 +572,8 @@ test("Progress is gated when signed out", async ({ page }) => {
   const mock = await mockPortal(page, () => ({ json: observed }), false);
   await page.goto("/portal?view=progress");
   await expect(
-    page.getByRole("heading", { name: "You need to sign in first" }),
+    page.getByRole("heading", { name: "Sign in", exact: true }),
   ).toBeVisible();
+  await expect(page).toHaveURL(/\/login\?next=%2Fportal%3Fview%3Dprogress$/);
   expect(mock.requests()).toBe(0);
 });

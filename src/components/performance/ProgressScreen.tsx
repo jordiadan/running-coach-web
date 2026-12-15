@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { addDays, format } from "date-fns";
-import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { PortalPlaceholder, PortalRefreshNotice } from "@/components/portal/PortalLoading";
-import { ApiError, isAccessError } from "@/lib/api";
+import { isAccessError, isForbidden, requestErrorMessage } from "@/lib/api";
+import { portalQuerySignal } from "@/lib/portal-query";
 import { getAthleteProgress } from "@/lib/progress-api";
 import PerformanceDashboard from "./PerformanceDashboard";
 import { weekDate } from "./performance-data";
@@ -19,7 +19,7 @@ export default function ProgressScreen({
 }) {
   const { data, error, errorUpdatedAt, isLoading, isRefetchError, isFetching, refetch } = useQuery({
     queryKey: ["portal", "progress", athleteId],
-    queryFn: ({ signal }) => getAthleteProgress(signal),
+    queryFn: context => getAthleteProgress(portalQuerySignal(context)),
     retry: false,
     gcTime: 0,
   });
@@ -27,8 +27,8 @@ export default function ProgressScreen({
   const loadingHistory = isLoading && errorUpdatedAt === 0;
   const start = history && weekDate(history.startDate);
   const end = history && addDays(weekDate(history.endDateExclusive), -1);
-  const expired = error instanceof ApiError && error.status === 401;
-  const forbidden = error instanceof ApiError && error.status === 403;
+  const forbidden = isForbidden(error);
+  const recoveryMessage = requestErrorMessage(error, "", "");
   const attribution =
     history &&
     garminAttribution(
@@ -102,22 +102,13 @@ export default function ProgressScreen({
       ) : (
         <section className="progress-state progress-shell" role="alert">
           <h2>
-            {expired
-              ? "Your session has expired"
-              : forbidden
-                ? "Progress is unavailable for this account"
-                : "Training history couldn’t load"}
+            {forbidden ? "Progress is unavailable for this account" : "Training history couldn’t load"}
           </h2>
-          {expired ? (
-            <Button asChild>
-              <Link to="/login">Sign in</Link>
+          {recoveryMessage && <p>{recoveryMessage}</p>}
+          {!forbidden && (
+            <Button disabled={isFetching} onClick={() => void refetch()}>
+              {isFetching ? "Refreshing…" : "Try again"}
             </Button>
-          ) : (
-            !forbidden && (
-              <Button disabled={isFetching} onClick={() => void refetch()}>
-                {isFetching ? "Refreshing…" : "Try again"}
-              </Button>
-            )
           )}
         </section>
       )}

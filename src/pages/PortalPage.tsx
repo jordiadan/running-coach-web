@@ -1,10 +1,11 @@
+import { PortalMutationScope } from "@/hooks/usePortalMutation";
+import { PortalRefreshNotice } from "@/components/portal/PortalLoading";
 import RunningCoachBrand, { RunningCoachMark } from "@/components/RunningCoachBrand";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { Calendar, ChartNoAxesCombined, User, Link2, LogOut } from "lucide-react";
 import { QueryCache, QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Session } from "@supabase/supabase-js";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import ThemeSwitcher from "@/components/ThemeSwitcher";
 import ConnectScreen from "@/components/portal/ConnectScreen";
@@ -14,26 +15,16 @@ import ProgressScreen from "@/components/performance/ProgressScreen";
 import WeeklyPlanScreen from "@/components/portal/WeeklyPlanScreen";
 import "@/components/portal/portal.css";
 import { Button } from "@/components/ui/button";
-import { ApiError, isAccessError } from "@/lib/api";
+import { isAccessError, requestErrorMessage } from "@/lib/api";
+import { googleCallback, loginDestination } from "@/lib/auth-destination";
+import { assertActive, currentSessionScope, requireReauthentication, signOut, useAuthState } from "@/lib/auth-session";
 import { bootstrapPortal } from "@/lib/portal-api";
-import { supabase } from "@/integrations/supabase/client";
+import { evictDeniedQuery, portalQuerySignal } from "@/lib/portal-query";
 
 type Tab = "plan" | "progress" | "connect" | "profile";
 type ProfileFocusTarget = "race-goal" | null;
 
 const bootstrapKey = ["portal", "bootstrap"] as const;
-
-function getSessionId(session: Session | null) {
-  try {
-    // Supabase keeps this claim stable across access-token refreshes.
-    const payload = session?.access_token?.split(".")[1];
-    if (!payload) return null;
-    const { session_id } = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/")));
-    return typeof session_id === "string" ? session_id : null;
-  } catch {
-    return null;
-  }
-}
 
 const tabs: { id: Tab; label: string; icon: React.ElementType }[] = [
   { id: "plan", label: "Weekly Plan", icon: Calendar },
@@ -51,64 +42,33 @@ function PortalGate({ title, children }: { title: string; children: ReactNode })
   );
 }
 
+type SessionScope = NonNullable<ReturnType<typeof currentSessionScope>>;
+
 export default function PortalPage() {
-  const [session, setSession] = useState<{ userId: string | null | undefined; sessionId: string | null; scope: number }>({
-    userId: undefined,
-    sessionId: null,
-    scope: 0,
-  });
-
-  useEffect(() => {
-    let mounted = true;
-    let receivedAuthEvent = false;
-
-    const updateSession = (session: Session | null) => {
-      if (!mounted) return;
-      const userId = session?.user?.id ?? null;
-      const sessionId = getSessionId(session);
-      setSession(current => current.userId === userId && current.sessionId === sessionId ? current : {
-        userId,
-        sessionId,
-        scope: current.userId ? current.scope + 1 : current.scope,
-      });
-    };
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      receivedAuthEvent = true;
-      updateSession(session);
-    });
-
-    void supabase.auth.getSession().then(({ data, error }) => {
-      if (!receivedAuthEvent) updateSession(error ? null : data.session);
-    }, () => {
-      if (!receivedAuthEvent) updateSession(null);
-    });
-
-    return () => {
-      mounted = false;
-      subscription.unsubscribe();
-    };
-  }, []);
-
-  return <PortalSession key={session.scope} userId={session.userId} />;
+  const auth = useAuthState();
+  const location = useLocation();
+  const callback = googleCallback(location) ? auth.callback : undefined;
+  if (auth.pending) return null;
+  if (callback && auth.scope) {
+    return <Navigate to={callback.destination} state={{ fromSignIn: true }} replace />;
+  }
+  if (!auth.scope) {
+    const next = callback?.destination ?? location.pathname + location.search + location.hash;
+    return <Navigate
+      to={loginDestination(auth.reason === "logout" ? undefined : next)}
+      state={{ oauthNotice: callback?.notice }}
+      replace
+    />;
+  }
+  return <PortalSession key={auth.scope.key} scope={auth.scope} />;
 }
 
-function PortalSession({ userId }: { userId: string | null | undefined }) {
+function PortalSession({ scope }: { scope: SessionScope }) {
   // Keep queries, mutations and drafts within the current authenticated session.
   const [client] = useState(() => {
     const queryCache = new QueryCache({
       onError: (error, query) => {
-        if (!isAccessError(error)) return;
-        // Keep the error and retry state, but remove the last authorized result.
-        query.setState({ data: undefined });
-        if (query.queryKey[1] === "bootstrap") {
-          // A denied portal gate also invalidates data loaded behind it.
-          for (const otherQuery of queryCache.getAll()) {
-            if (otherQuery !== query) queryCache.remove(otherQuery);
-          }
-        }
+        if (isAccessError(error)) evictDeniedQuery(queryCache, query);
       },
     });
     return new QueryClient({
@@ -116,18 +76,30 @@ function PortalSession({ userId }: { userId: string | null | undefined }) {
       defaultOptions: { queries: { retry: (count, error) => !isAccessError(error) && count < 3 } },
     });
   });
-  useEffect(() => () => client.clear(), [client]);
+  useEffect(() => {
+    const clear = () => client.clear();
+    const signal = scope.controller.signal;
+    if (signal.aborted) clear();
+    signal.addEventListener("abort", clear, { once: true });
+    return () => {
+      signal.removeEventListener("abort", clear);
+      clear();
+    };
+  }, [client, scope]);
 
   return (
     <QueryClientProvider client={client}>
-      <PortalContent userId={userId} />
+      <PortalMutationScope.Provider value={scope.controller.signal}>
+        <PortalContent scope={scope} />
+      </PortalMutationScope.Provider>
     </QueryClientProvider>
   );
 }
 
-function PortalContent({ userId }: { userId: string | null | undefined }) {
+function PortalContent({ scope }: { scope: SessionScope }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get("view");
   const activeTab: Tab = requestedTab === "profile" || requestedTab === "connect" || requestedTab === "progress" ? requestedTab : "plan";
@@ -141,21 +113,25 @@ function PortalContent({ userId }: { userId: string | null | undefined }) {
   const [profileFocusTarget, setProfileFocusTarget] = useState<ProfileFocusTarget>(null);
   const [previousNextStep, setPreviousNextStep] = useState<Awaited<ReturnType<typeof bootstrapPortal>>["nextStep"] | null>(null);
   const wasInSetup = useRef(false);
+  const focusOnOpen = useRef(Boolean(location.state?.fromSignIn));
+  const logoutPending = useRef(false);
+  const [logoutState, setLogoutState] = useState<"idle" | "pending" | "failed">("idle");
   const reduceMotion = useReducedMotion();
 
   const bootstrapQuery = useQuery({
     queryKey: bootstrapKey,
-    queryFn: async () => {
-      const bootstrap = await bootstrapPortal();
-      if (bootstrap.user.userId !== userId) {
-        throw new ApiError("Portal account does not match the session", 403, null);
+    queryFn: async context => {
+      const bootstrap = await bootstrapPortal(portalQuerySignal(context));
+      assertActive(scope.controller.signal);
+      if (bootstrap.user.userId !== scope.userId) {
+        requireReauthentication(scope, "identity-mismatch");
+        assertActive(scope.controller.signal);
       }
       return bootstrap;
     },
-    enabled: Boolean(userId),
     retry: false,
   });
-  const bootstrap = userId && !isAccessError(bootstrapQuery.error) ? bootstrapQuery.data : undefined;
+  const bootstrap = !isAccessError(bootstrapQuery.error) ? bootstrapQuery.data : undefined;
   const athleteId = bootstrap?.athleteId;
   const nextStep = bootstrap?.nextStep;
   const isPortalReady = nextStep === "view_weekly_plan";
@@ -176,32 +152,46 @@ function PortalContent({ userId }: { userId: string | null | undefined }) {
   }
 
   useEffect(() => {
-    if (isPortalReady && wasInSetup.current) {
+    if ((bootstrap && focusOnOpen.current) || (isPortalReady && wasInSetup.current)) {
+      focusOnOpen.current = false;
       document.getElementById("portal-content")?.focus({ preventScroll: true });
       window.scrollTo({ top: 0, behavior: "instant" });
     }
     wasInSetup.current = Boolean(nextStep && !isPortalReady);
-  }, [isPortalReady, nextStep]);
+  }, [bootstrap, isPortalReady, nextStep]);
 
   useEffect(() => {
-    if (!hasUnsavedProfile) return;
+    if (!hasUnsavedProfile || logoutState === "pending") return;
     const preventDraftLoss = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
     window.addEventListener("beforeunload", preventDraftLoss);
     return () => window.removeEventListener("beforeunload", preventDraftLoss);
-  }, [hasUnsavedProfile]);
+  }, [hasUnsavedProfile, logoutState]);
 
   const handleLogout = async () => {
-    await supabase.auth.signOut();
-    navigate("/login", { replace: true });
+    if (logoutPending.current) return;
+    logoutPending.current = true;
+    setLogoutState("pending");
+    try {
+      await signOut(scope);
+    } catch {
+      if (!scope.controller.signal.aborted) {
+        logoutPending.current = false;
+        setLogoutState("failed");
+        document.getElementById("portal-logout")?.focus({ preventScroll: true });
+      }
+    }
   };
 
   const confirmNavigation = () => {
     const destination = pendingNavigation;
     setPendingNavigation(null);
+    if (destination === "logout") {
+      void handleLogout();
+      return;
+    }
     setProfileDirty(false);
     setProfileDraft(null);
     if (destination === "home") navigate("/");
-    else if (destination === "logout") void handleLogout();
     else if (destination) { setActiveTab(destination); window.scrollTo({ top: 0, behavior: "instant" }); }
   };
 
@@ -224,8 +214,7 @@ function PortalContent({ userId }: { userId: string | null | undefined }) {
     setProfileFocusTarget(null);
   }, []);
 
-  const pending = userId === undefined ||
-    (bootstrapQuery.isLoading && bootstrapQuery.errorUpdatedAt === 0);
+  const pending = bootstrapQuery.isLoading && bootstrapQuery.errorUpdatedAt === 0;
   let gate: ReactNode;
   if (pending) {
     gate = (
@@ -234,24 +223,16 @@ function PortalContent({ userId }: { userId: string | null | undefined }) {
         <RunningCoachMark className="portal-opening-mark" />
       </div>
     );
-  } else if (userId === null) {
-    gate = (
-      <PortalGate title="You need to sign in first">
-        <p>Continue with Google to open your training plan.</p>
-        <Button asChild className="mt-6">
-          <Link to="/login" replace>Back to login</Link>
-        </Button>
-      </PortalGate>
-    );
   } else if (!bootstrap || !athleteId) {
     gate = (
       <PortalGate title="We couldn't open your portal">
-        <p role="alert">We couldn't load your setup. Try again to pick up where you left off.</p>
+        <p role="alert">{requestErrorMessage(
+          bootstrapQuery.error,
+          "We couldn’t load your setup. Try again to pick up where you left off.",
+          "This account doesn’t have access to the portal.",
+        )}</p>
         <Button className="mt-6 mr-3" disabled={bootstrapQuery.isFetching} onClick={() => void bootstrapQuery.refetch()}>
           {bootstrapQuery.isFetching ? "Trying again…" : "Try again"}
-        </Button>
-        <Button className="mt-6" variant="hero-outline" onClick={handleLogout}>
-          Sign out
         </Button>
       </PortalGate>
     );
@@ -295,15 +276,39 @@ function PortalContent({ userId }: { userId: string | null | undefined }) {
           )}
           <div className="portal-account-actions">
             <ThemeSwitcher />
-            <button type="button" disabled={!bootstrap} onClick={() => hasUnsavedProfile ? setPendingNavigation("logout") : void handleLogout()} className="portal-logout">
+            <button
+              id="portal-logout"
+              type="button"
+              disabled={pending}
+              aria-disabled={logoutState === "pending"}
+              aria-busy={logoutState === "pending"}
+              onClick={() => {
+                if (!logoutPending.current) {
+                  if (hasUnsavedProfile) setPendingNavigation("logout");
+                  else void handleLogout();
+                }
+              }}
+              className="portal-logout"
+            >
               <LogOut aria-hidden="true" />
               <span>Log out</span>
             </button>
+            {logoutState === "pending" && <span className="sr-only" role="status">Signing out…</span>}
           </div>
         </div>
       </header>
 
       <main id="portal-content" tabIndex={-1} className={`portal-content ${pending ? "portal-content-opening" : progressOpen ? "portal-content-progress" : isPortalReady ? "" : "portal-content-onboarding"}`}>
+        {logoutState === "failed" && (
+          <p className="portal-inline-error" role="alert">We couldn’t sign you out. Try again.</p>
+        )}
+        {bootstrap && (isPortalReady || progressOpen) && bootstrapQuery.isRefetchError && (
+          <PortalRefreshNotice
+            message="Your portal setup couldn’t refresh."
+            refreshing={bootstrapQuery.isFetching}
+            onRetry={() => void bootstrapQuery.refetch()}
+          />
+        )}
         {!bootstrap || !athleteId ? gate : isPortalReady || progressOpen ? (
           <motion.div
             key={activeTab}
