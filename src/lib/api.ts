@@ -22,12 +22,20 @@ class SessionRecoveryError extends ApiError {
   }
 }
 
+class AuthenticationReplayError extends Error {
+  constructor(readonly cause: unknown) {
+    super("Could not verify access after session recovery.");
+    this.name = "AuthenticationReplayError";
+  }
+}
+
 export function isForbidden(error: unknown) {
   return error instanceof ApiError && error.status === 403;
 }
 
 export function isAccessError(error: unknown) {
-  return (error instanceof ApiError && error.status === 401) || isForbidden(error);
+  return error instanceof AuthenticationReplayError ||
+    (error instanceof ApiError && error.status === 401) || isForbidden(error);
 }
 
 export function requestErrorMessage(error: unknown, fallback: string, forbidden: string) {
@@ -79,8 +87,10 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     }
   };
 
+  let replaying = false;
   try {
-    if (scope.recovery) await recover(scope.session.access_token);
+    // Only this request’s own 401 marks its resource as denied.
+    if (scope.recovery) await scope.recovery;
     const token = scope.session.access_token;
     let response = await send(token);
     assertActive(signal);
@@ -92,6 +102,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
         if (method !== "GET" && method !== "HEAD" && !replayAfterAuthentication) {
           throw new SessionRecoveryError(true);
         }
+        replaying = true;
         response = await send(recovered.access_token);
         assertActive(signal);
         if (response.status === 401 && scope.session.access_token === recovered.access_token) {
@@ -102,9 +113,8 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     }
 
     const contentType = response.headers.get("content-type") ?? "";
-    const payload = contentType.includes("application/json")
-      ? await response.json().catch(() => null)
-      : await response.text().catch(() => null);
+    const bodyRead = contentType.includes("application/json") ? response.json() : response.text();
+    const payload = await (replaying && response.ok ? bodyRead : bodyRead.catch(() => null));
     assertActive(signal);
 
     if (!response.ok) {
@@ -118,6 +128,13 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     }
 
     return payload as T;
+  } catch (error) {
+    assertActive(signal);
+    if (replaying && !isAccessError(error)) {
+      // The failed replay did not re-establish access to the cached resource.
+      throw new AuthenticationReplayError(error);
+    }
+    throw error;
   } finally {
     requestSignal?.removeEventListener("abort", abort);
     sessionSignal.removeEventListener("abort", abort);

@@ -49,6 +49,7 @@ async function mockServices(context: BrowserContext) {
   const model = {
     requests: [] as { path: string; token?: string; week: string | null }[],
     refreshCalls: 0,
+    thursdayMinutes: 50,
     exchangeCalls: 0,
     logoutCalls: 0,
     refreshDenied: false,
@@ -56,6 +57,7 @@ async function mockServices(context: BrowserContext) {
     callbackFailed: false,
     logoutFailed: false,
     unauthorized: new Set<string>(),
+    requestFailure: undefined as ((path: string, token?: string) => 401 | 503 | "network" | undefined) | undefined,
     logoutWait: undefined as Promise<void> | undefined,
   };
 
@@ -64,6 +66,9 @@ async function mockServices(context: BrowserContext) {
     const token = route.request().headers().authorization;
     model.requests.push({ path: pathname, token, week: searchParams.get("weekStartDate") });
     if (model.unauthorized.has(token)) return route.fulfill({ status: 401, json: {} });
+    const failure = model.requestFailure?.(pathname, token);
+    if (failure === "network") return route.abort("failed");
+    if (failure) return route.fulfill({ status: failure, json: {} });
 
     if (pathname.endsWith("/bootstrap")) {
       expect(searchParams.get("includeWeeklyPlan")).toBe("false");
@@ -91,7 +96,7 @@ async function mockServices(context: BrowserContext) {
             weekObjective: "Build a steady training rhythm.",
             sessions: [
               { day: "MON", modality: "RUN", type: "EASY", title: "Monday easy run", durationMinutes: 45 },
-              { day: "THU", modality: "RUN", type: "EASY", title: "Thursday workout", durationMinutes: 50 },
+              { day: "THU", modality: "RUN", type: "EASY", title: "Thursday workout", durationMinutes: model.thursdayMinutes },
             ],
           },
         },
@@ -210,6 +215,85 @@ test("a backend 401 refreshes a still-stored token and recovers bootstrap", asyn
   await expect(page).toHaveURL(destination);
   expect(model.refreshCalls).toBe(1);
   expect(model.requests.map(request => request.token)).toEqual([bearer(stored), bearer(refreshed), bearer(refreshed)]);
+});
+
+for (const { endpoint, replayFailure, refreshNotice, errorHeading } of [
+  {
+    endpoint: "/screen", replayFailure: 503,
+    refreshNotice: "Your weekly plan couldn’t refresh.", errorHeading: "We couldn’t load your weekly plan",
+  },
+  {
+    endpoint: "/bootstrap", replayFailure: "network",
+    refreshNotice: "Your portal setup couldn’t refresh.", errorHeading: "We couldn't open your portal",
+  },
+] as const) {
+  test(`hides cached content after a ${replayFailure} replay failure on ${endpoint}`, async ({ page, context }) => {
+    await seedSession(page);
+    const model = await mockServices(context);
+    const applies = (path: string) => path.endsWith(endpoint);
+    const refocus = () => page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+    const retry = page.getByRole("button", { name: "Try again", exact: true });
+    const workout = selectedWorkout(page);
+
+    await page.goto(destination);
+    await expect(workout).toBeVisible();
+
+    model.requestFailure = path => applies(path) ? 503 : undefined;
+    await refocus();
+    await expect(page.getByText(refreshNotice)).toBeVisible();
+    await expect(workout).toBeVisible();
+    expect(model.refreshCalls).toBe(0);
+
+    const beforeReplay = model.requests.length;
+    model.requestFailure = (path, token) => {
+      if (applies(path)) return token === bearer(stored) ? 401 : replayFailure;
+    };
+    await retry.click();
+    await expect(page.getByRole("heading", { name: errorHeading })).toBeVisible();
+    await expect(workout).toHaveCount(0);
+    expect(model.refreshCalls).toBe(1);
+    expect(model.requests.slice(beforeReplay).filter(({ path }) => applies(path)).map(({ token }) => token))
+      .toEqual([bearer(stored), bearer(refreshed)]);
+
+    model.requestFailure = path => applies(path) ? 503 : undefined;
+    await Promise.all([
+      page.waitForResponse(response => applies(new URL(response.url()).pathname) && response.status() === 503),
+      retry.click(),
+    ]);
+    await expect(retry).toBeEnabled();
+    await expect(workout).toHaveCount(0);
+
+    if (endpoint === "/bootstrap") {
+      model.requestFailure = path => path.endsWith("/screen") ? 503 : undefined;
+      await retry.click();
+      await expect(page.getByRole("heading", { name: "We couldn’t load your weekly plan" })).toBeVisible();
+      await expect(workout).toHaveCount(0);
+    }
+
+    model.requestFailure = undefined;
+    await retry.click();
+    await expect(workout).toBeVisible();
+    await expect(page).toHaveURL(destination);
+    expect(model.refreshCalls).toBe(1);
+  });
+}
+
+test("a successful authorized replay refreshes an already visible workout", async ({ page, context }) => {
+  await seedSession(page);
+  const model = await mockServices(context);
+  const workout = selectedWorkout(page);
+  await page.goto(destination);
+  await expect(workout.getByText("50 min", { exact: true })).toBeVisible();
+
+  model.thursdayMinutes = 55;
+  model.requestFailure = (path, token) => path.endsWith("/screen") && token === bearer(stored) ? 401 : undefined;
+  await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+
+  const planTokens = () => model.requests.filter(({ path }) => path.endsWith("/screen")).map(({ token }) => token);
+  await expect.poll(planTokens).toEqual([bearer(stored), bearer(stored), bearer(refreshed)]);
+  await expect(workout.getByText("55 min", { exact: true })).toBeVisible();
+  expect(model.refreshCalls).toBe(1);
+  await expect(page).toHaveURL(destination);
 });
 
 test("tabs with simultaneous backend 401s share the same refreshed token", async ({ page, context }) => {

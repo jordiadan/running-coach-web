@@ -1,6 +1,6 @@
 import { AuthApiError, AuthRetryableFetchError, type AuthChangeEvent, type Session } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { apiRequest } from "@/lib/api";
+import { apiRequest, isAccessError } from "@/lib/api";
 import { currentSessionScope, signOut, startAuth } from "@/lib/auth-session";
 import { googleCallback, loginDestination, portalDestination } from "@/lib/auth-destination";
 
@@ -108,6 +108,30 @@ describe("authenticated requests", () => {
     expect(auth.refreshSession).toHaveBeenCalledOnce();
   });
 
+  it.each(["503", "network", "response body"] as const)("preserves the access denial when replay fails with %s", async failure => {
+    const scope = await start();
+    auth.refreshSession.mockResolvedValue(authResponse(refreshed));
+    const networkError = new TypeError("Connection lost");
+    const interrupted = response(200);
+    vi.spyOn(interrupted, "json").mockRejectedValue(networkError);
+    const fetch = vi.fn().mockResolvedValueOnce(response(401));
+    if (failure === "network") fetch.mockRejectedValueOnce(networkError);
+    else fetch.mockResolvedValueOnce(failure === "503" ? response(503) : interrupted);
+    vi.stubGlobal("fetch", fetch);
+
+    const error = await apiRequest("/plan").catch(error => error);
+
+    expect(isAccessError(error)).toBe(true);
+    if (failure === "503") {
+      expect(error).toHaveProperty("cause.status", 503);
+    } else {
+      expect(error).toHaveProperty("cause", networkError);
+    }
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(auth.refreshSession).toHaveBeenCalledOnce();
+    expect(currentSessionScope()).toBe(scope);
+  });
+
   it("quarantines a repeatedly rejected stored session across app reloads", async () => {
     await start();
     auth.refreshSession.mockResolvedValue(authResponse(refreshed));
@@ -148,11 +172,36 @@ describe("authenticated requests", () => {
       .mockResolvedValueOnce(response(401)));
 
     await expect(apiRequest("/progress")).rejects.toMatchObject({ status: 403 });
-    await expect(apiRequest("/plan")).rejects.toMatchObject({ status: 503 });
-    await expect(apiRequest("/plan")).rejects.toThrow("Network unavailable");
+    const outage = await apiRequest("/plan").catch(error => error);
+    expect(outage).toMatchObject({ status: 503 });
+    expect(isAccessError(outage)).toBe(false);
+    const offline = await apiRequest("/plan").catch(error => error);
+    expect(offline).toMatchObject({ message: "Network unavailable" });
+    expect(isAccessError(offline)).toBe(false);
     expect(auth.refreshSession).not.toHaveBeenCalled();
     await expect(apiRequest("/plan")).rejects.toMatchObject({ status: 401, message: /Check your connection/ });
     expect(currentSessionScope()).toBe(scope);
+  });
+
+  it("keeps a temporary refresh failure separate from the denial of another resource", async () => {
+    await start();
+    const outage = new AuthRetryableFetchError("Offline", 503);
+    let failRefresh!: () => void;
+    auth.refreshSession.mockImplementation(() => new Promise(resolve => {
+      failRefresh = () => resolve({ data: { session: null }, error: outage });
+    }));
+    const fetch = vi.fn().mockResolvedValueOnce(response(401));
+    vi.stubGlobal("fetch", fetch);
+
+    const denied = apiRequest("/plan").catch(error => error);
+    await vi.waitFor(() => expect(auth.refreshSession).toHaveBeenCalledOnce());
+    const waiting = apiRequest("/progress").catch(error => error);
+    failRefresh();
+
+    expect(isAccessError(await denied)).toBe(true);
+    expect(await waiting).toBe(outage);
+    expect(isAccessError(await waiting)).toBe(false);
+    expect(fetch).toHaveBeenCalledOnce();
   });
 
   it("discards late read, write and recovery results after a session change", async () => {
@@ -185,6 +234,26 @@ describe("authenticated requests", () => {
     }
     expect(currentSessionScope()?.session).toBe(second);
     expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it("treats a failed replay from the previous account as cancelled", async () => {
+    await start();
+    auth.refreshSession.mockResolvedValue(authResponse(refreshed));
+    let failReplay!: () => void;
+    const fetch = vi.fn()
+      .mockResolvedValueOnce(response(401))
+      .mockImplementationOnce(() => new Promise((_resolve, reject) => {
+        failReplay = () => reject(new TypeError("Connection lost"));
+      }));
+    vi.stubGlobal("fetch", fetch);
+
+    const result = expect(apiRequest("/plan")).rejects.toMatchObject({ name: "AbortError" });
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+    notify("SIGNED_IN", second);
+    failReplay();
+
+    await result;
+    expect(currentSessionScope()?.session).toBe(second);
   });
 
   it("retains the session on logout failure and retires it on success", async () => {
