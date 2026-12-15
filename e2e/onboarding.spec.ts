@@ -30,6 +30,8 @@ async function fixture(page: Page, initial: State) {
     planWait: undefined as Promise<void> | undefined,
     screenError: null as number | "network" | null,
     history: false, retryAvailable: true, todayWeek: currentWeek,
+    generationWeek: undefined as string | undefined,
+    automaticRecoveryUntil: undefined as string | undefined,
     screenWeeks: [] as (string | null)[],
     retryWeeks: [] as (string | null)[],
     profileError: false, providerError: false, connectError: false, providerStatus: "ABSENT", oauth: false,
@@ -107,10 +109,11 @@ async function fixture(page: Page, initial: State) {
       const isCurrent = selectedWeek === model.todayWeek;
       const isHistory = model.history && selectedWeek === historicalWeek;
       const isFuture = selectedWeek > model.todayWeek;
-      const hasPlan = isHistory || (isCurrent && model.state === "ready");
+      const isGenerationWeek = selectedWeek === (model.generationWeek ?? model.todayWeek);
+      const hasPlan = isHistory || (isGenerationWeek && model.state === "ready");
       const previousWeek = isCurrent && model.history ? historicalWeek : isFuture ? model.todayWeek : undefined;
       const nextWeek = isHistory ? model.todayWeek : isCurrent && model.history ? futureWeek : undefined;
-      const preparationStatus = isCurrent && !hasPlan
+      const preparationStatus = isGenerationWeek && !hasPlan
         ? { connect: undefined, profile: undefined, sync: "AWAITING_INITIAL_SYNC", missing: undefined, ready: undefined,
             preparing: "PREPARING", failed: model.retryAvailable ? "RETRY_AVAILABLE" : "FAILED" }[model.state]
         : undefined;
@@ -120,6 +123,7 @@ async function fixture(page: Page, initial: State) {
         todayWeekStartDate: model.todayWeek,
         todaySessionDay: "MON",
         preparationStatus,
+        automaticRecoveryUntil: isGenerationWeek && model.state === "failed" ? model.automaticRecoveryUntil : undefined,
         previousWeekStartDate: previousWeek,
         nextWeekStartDate: nextWeek,
         canGoPrevious: Boolean(previousWeek),
@@ -345,6 +349,83 @@ test("retry recovers failed generation and announces readiness with reduced moti
   expect(await page.locator(".weekly-plan").evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
   expect(model.retryWeeks).toEqual([currentWeek, currentWeek]);
   expect(model.errors).toEqual([]);
+});
+
+test("a failed upcoming plan appears automatically on its selected week after rollover", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-10-18T23:59:30Z") });
+  const model = await fixture(page, "failed");
+  model.history = true;
+  model.generationWeek = futureWeek;
+  model.retryAvailable = false;
+  model.automaticRecoveryUntil = "2026-10-19T22:00:00Z";
+  const destination = `/portal?view=plan&week=${futureWeek}`;
+  await page.goto(destination);
+  await expect(page.getByRole("heading", { name: titles.failed })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retry plan generation" })).toHaveCount(0);
+
+  model.todayWeek = futureWeek;
+  model.state = "ready";
+  await page.clock.fastForward(61_000);
+  await expect(page.getByRole("heading", { name: titles.ready, exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Weekly Plan", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("button", { name: "Previous week" })).toBeEnabled();
+  await expect(page).toHaveURL(destination);
+  await page.clock.fastForward(120_000);
+  expect(model.screenWeeks).toEqual([futureWeek, futureWeek]);
+  expect(model.retryWeeks).toEqual([]);
+});
+
+test("a manually retryable plan switches to preparation and readiness during automatic recovery", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.install({ time: new Date("2026-10-12T10:00:00Z") });
+  const model = await fixture(page, "failed");
+  model.automaticRecoveryUntil = "2026-10-12T22:00:00Z";
+  await page.goto("/portal");
+  await expect(page.getByRole("button", { name: "Retry plan generation" })).toBeVisible();
+
+  model.state = "preparing";
+  await page.clock.fastForward(61_000);
+  await expect(page.getByRole("heading", { name: titles.preparing })).toBeVisible();
+  model.state = "ready";
+  await page.clock.fastForward(5100);
+  await expect(page.getByRole("heading", { name: titles.ready, exact: true })).toBeVisible();
+  await expect(page.getByText("Weekly plan available.", { exact: true })).toHaveAttribute("role", "status");
+  expect(model.screenWeeks).toEqual([null, null, null]);
+  expect(model.retryWeeks).toEqual([]);
+});
+
+test("polling stops when automatic recovery fails even if manual retry stays available", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-10-12T10:00:00Z") });
+  const model = await fixture(page, "failed");
+  model.automaticRecoveryUntil = "2026-10-12T22:00:00Z";
+  await page.goto("/portal");
+  await expect(page.getByRole("button", { name: "Retry plan generation" })).toBeVisible();
+
+  model.state = "preparing";
+  await page.clock.fastForward(61_000);
+  await expect(page.getByRole("heading", { name: titles.preparing })).toBeVisible();
+  model.state = "failed";
+  model.automaticRecoveryUntil = undefined;
+  await page.clock.fastForward(5100);
+  await expect(page.getByRole("heading", { name: titles.failed })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retry plan generation" })).toBeVisible();
+  await page.clock.fastForward(120_000);
+  expect(model.screenWeeks).toEqual([null, null, null]);
+  expect(model.retryWeeks).toEqual([]);
+});
+
+test("an expired recovery window stops polling through a read outage", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-10-12T21:59:30Z") });
+  const model = await fixture(page, "failed");
+  model.automaticRecoveryUntil = "2026-10-12T22:00:00Z";
+  await page.goto("/portal");
+  await expect(page.getByRole("heading", { name: titles.failed })).toBeVisible();
+
+  model.screenError = 503;
+  await page.clock.fastForward(61_000);
+  await expect(page.getByRole("heading", { name: "We couldn’t load your weekly plan" })).toBeVisible();
+  await page.clock.fastForward(120_000);
+  expect(model.screenWeeks).toEqual([null, null]);
 });
 
 test("keeps historical navigation through preparation, completion, and rollover", async ({ page }) => {

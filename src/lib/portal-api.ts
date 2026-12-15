@@ -271,6 +271,7 @@ const weeklyPreparationStatuses = ["AWAITING_INITIAL_SYNC", "PREPARING", "FAILED
 
 export type CurrentUserWeeklyCoachScreen = {
   preparationStatus?: (typeof weeklyPreparationStatuses)[number];
+  automaticRecoveryUntil?: string;
   viewType: CurrentUserWeeklyCoachScreenViewType;
   selectedWeekStartDate: string;
   todayWeekStartDate: string;
@@ -778,6 +779,7 @@ export async function getCurrentUserWeeklyCoachScreen(weekStartDate?: string, si
   return {
     viewType,
     preparationStatus: weeklyPreparationStatuses.find(status => status === record.preparationStatus),
+    automaticRecoveryUntil: asString(record.automaticRecoveryUntil) || undefined,
     selectedWeekStartDate,
     todayWeekStartDate,
     latestGeneratedWeekStartDate: asString(record.latestGeneratedWeekStartDate) || undefined,

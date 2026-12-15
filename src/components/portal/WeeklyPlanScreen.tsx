@@ -1242,8 +1242,13 @@ export default function WeeklyPlanScreen({
         case "AWAITING_INITIAL_SYNC":
           return 15000;
         case "FAILED":
-        case "RETRY_AVAILABLE":
-          return false;
+        case "RETRY_AVAILABLE": {
+          // A slow check follows the backend's recovery window and expires even
+          // if failed reads leave the old recovery deadline in the cache.
+          const recoveryUntil = Date.parse(current.automaticRecoveryUntil ?? "");
+          const lastReadAt = Math.max(state.dataUpdatedAt, state.errorUpdatedAt);
+          return lastReadAt < recoveryUntil ? 60_000 : false;
+        }
         default:
           // An event can request generation after an empty read. Check less often
           // while a current or upcoming week is visible.
